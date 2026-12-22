@@ -81,3 +81,17 @@ h1{font-size:21px;letter-spacing:3px;margin:14px 0}
  .bottomnav a.on{color:var(--green)}
  .candle{height:340px}
 }
+.themebtn{position:fixed;top:12px;right:12px;z-index:60;width:40px;height:40px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--txt);display:flex;align-items:center;justify-content:center}
+[data-theme="light"]{--bg:#f3f6f9;--panel:#ffffff;--line:#c9d6e2;--cyan:#0077a8;--green:#007a52;--red:#cf2447;--txt:#12202e;--dim:#5b7185}
+[data-theme="light"] .menu.on{background:#e3eef6;color:var(--txt)}
+[data-theme="light"] .row{border-bottom-color:#e2eaf1}
+[data-theme="light"] .conf{background:#f8fbfd}
+[data-theme="light"] .skorbar{background:#dbe7f0}
+[data-theme="light"] .badges em{border-color:#9fc9dd}
+[data-theme="light"] .search,[data-theme="light"] .chartbar select{color:var(--txt)}
+[data-theme="light"] .chips button.on{color:#fff}
+[data-theme="light"] .click:hover{background:#eef4f9}
+[data-theme="light"] .drawer{background:#fff}
+[data-theme="light"] .detail b{color:var(--txt)}
+[data-theme="light"] .bottomnav{background:#fff}
+@media(max-width:760px){.main{padding-top:58px}}
