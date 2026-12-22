@@ -192,3 +192,9 @@ h1{font-size:18px;margin:10px 0}
 .kartu .skorbar{height:5px}.kartu .skorbar i{background:var(--aksen)}
 .kartu .skorbar b{display:none}
 @media(max-width:760px){.kolom{flex-basis:82vw}}
+
+/* judul kolom putih, grup abu-abu, warna hanya aksen */
+.kolomhead h2{color:var(--txt);display:flex;align-items:center;gap:8px}
+.kolomhead h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--aksen)}
+.kolom .aturan{color:var(--dim)}
+.kartuangka b{white-space:nowrap;font-size:11px}
