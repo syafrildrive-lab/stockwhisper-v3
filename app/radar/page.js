@@ -2,6 +2,7 @@
 import {useState} from "react";
 import {SCREENERS,anggota} from "@/lib/data";
 import {Row,Badges} from "@/components/ui";
+const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
 export default function Radar(){
  const [grup,setGrup]=useState("Semua"),[q,setQ]=useState(""),[sel,setSel]=useState(null);
@@ -12,18 +13,25 @@ export default function Radar(){
     value={q} onChange={e=>setQ(e.target.value.toUpperCase())}/>
   <div className="chips">{GRUP.map(g=><button key={g}
     className={grup===g?"on":""} onClick={()=>setGrup(g)}>{g}</button>)}</div>
-  {GRUP.slice(1).filter(g=>grup==="Semua"||grup===g).map(g=><section key={g}>
-    <h3 className="grup">{g.toUpperCase()}</h3>
-    <div className="radargrid">{list.filter(s=>s.grup===g).map(sc=>{
-      const rows=anggota(sc.id).filter(s=>!q||s.ticker.includes(q)).slice(0,5);
-      return <div className="panel" key={sc.id}>
-        <div className="phead"><h2>{sc.nama}</h2><span>{anggota(sc.id).length} saham</span></div>
-        <p className="aturan">{sc.aturan}</p>
-        {rows.length?rows.map(s=><div key={s.ticker} onClick={()=>setSel(s)} className="click">
-          <Row s={s} right={sc.label(s)}/></div>)
-          :<p className="kosong">Tidak ada yang cocok</p>}
-      </div>;})}
-    </div></section>)}
+  <div className="kolomwrap">{list.map(sc=>{
+      const rows=anggota(sc.id).filter(s=>!q||s.ticker.includes(q)).slice(0,8);
+      return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
+        <div className="kolomhead"><h2>{sc.nama}</h2><span>{anggota(sc.id).length} saham</span></div>
+        <p className="aturan">{sc.grup} · {sc.aturan}</p>
+        {rows.length?rows.map((s,i)=><div key={s.ticker} onClick={()=>setSel(s)} className="kartu">
+          <div className="kartuhead"><span className="rank">#{i+1}</span><b>{s.ticker}</b>
+            <span className="skorchip">{s.skor}</span></div>
+          <small className="kartunama">{s.nama}</small>
+          <div className="kartuangka">
+            <span>Harga<b>Rp{s.price.toLocaleString("id-ID")}</b></span>
+            <span>Naik<b className={s.chg>=0?"up":"down"}>{s.chg>0?"+":""}{s.chg.toFixed(2)}%</b></span>
+            <span>RSI<b>{s.rsi}</b></span>
+            <span>Sinyal<b className="aksentxt">{sc.label(s)}</b></span>
+          </div>
+          <div className="skorbar"><i style={{width:s.skor+"%"}}/></div>
+        </div>):<p className="kosong">Tidak ada yang cocok</p>}
+      </section>;})}
+  </div>
   {sel&&<div className="overlay" onClick={()=>setSel(null)}>
     <div className="drawer" onClick={e=>e.stopPropagation()}>
       <button className="x" onClick={()=>setSel(null)}>✕</button>
