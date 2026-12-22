@@ -157,3 +157,15 @@ h1{font-size:18px;margin:10px 0}
 @media(min-width:761px) and (max-width:1099px){
  .stats{grid-template-columns:repeat(4,1fr)}
 }
+
+/* panel detail: kanan di laptop, bawah di HP */
+.drawerbtn{display:flex;gap:8px;margin-top:16px}
+.drawerbtn button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--txt);font-weight:700}
+.drawerbtn .btnutama{background:var(--cyan);border-color:var(--cyan);color:#03222e}
+@media(min-width:761px){
+ .overlay{align-items:stretch;justify-content:flex-end;padding:0}
+ .drawer{width:380px;max-width:92vw;height:100%;max-height:none;border-radius:0;overflow:auto}
+ @keyframes drawerKanan{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+ .drawer{animation:drawerKanan .28s ease both}
+ .drawer .detail{grid-template-columns:1fr 1fr}
+}

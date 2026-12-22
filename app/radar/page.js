@@ -34,6 +34,10 @@ export default function Radar(){
         <span>Volx<b>{sel.volx.toFixed(1)}x</b></span>
       </div><Badges list={sel.badge}/>
       <p className="aturan">Entry / SL / TP menyusul setelah screener disambung.</p>
+      <div className="drawerbtn">
+        <button className="btnutama" onClick={()=>{localStorage.setItem("sw-ticker",sel.ticker);location.href="/chart";}}>Lihat Chart</button>
+        <button onClick={()=>{const w=JSON.parse(localStorage.getItem("sw-watch")||'["BBCA","ANTM","BRMS"]');if(!w.includes(sel.ticker))w.push(sel.ticker);localStorage.setItem("sw-watch",JSON.stringify(w));alert(sel.ticker+" masuk Watchlist");}}>+ Watchlist</button>
+      </div>
     </div></div>}
  </>;
 }
