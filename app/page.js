@@ -1,6 +1,7 @@
 import {STOCKS,SCREENERS,anggota,rp,pct,cls} from "@/lib/data";
 import {Badges,SkorBar} from "@/components/ui";
 import IhsgChart from "@/components/IhsgChart";
+import AiPanel from "@/components/AiPanel";
 export default function Dashboard(){
  const conf=[...STOCKS].filter(s=>s.badge.length>=3).sort((a,b)=>b.skor-a.skor).slice(0,5);
  const naik=[...STOCKS].sort((a,b)=>b.chg-a.chg).slice(0,6);
@@ -13,6 +14,7 @@ export default function Dashboard(){
     {SCREENERS.slice(0,7).map(sc=><div className="stat" key={sc.id}>
       <small>{sc.nama}</small><b>{anggota(sc.id).length}</b><span>{sc.aturan}</span></div>)}
   </section>
+  <AiPanel/>
   <section className="grid2">
     <div className="panel"><div className="phead"><h2>IHSG</h2><span className="live">data contoh</span></div>
       <div className="ihsg">7.284,15 <span className="up">+30,42 ▲ 0,42%</span></div>

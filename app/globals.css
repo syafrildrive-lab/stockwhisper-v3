@@ -198,3 +198,16 @@ h1{font-size:18px;margin:10px 0}
 .kolomhead h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--aksen)}
 .kolom .aturan{color:var(--dim)}
 .kartuangka b{white-space:nowrap;font-size:11px}
+
+/* panel AI */
+.aipanel{border-top:3px solid #b388ff}
+.airingkas{line-height:1.55;margin:4px 0 12px}
+.ailist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.airow{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.airow small{flex-basis:100%;color:var(--dim);line-height:1.45}
+.ailabel{font-size:10px;font-weight:800;letter-spacing:1px;border:1px solid;border-radius:99px;padding:2px 9px}
+.ailabel.layak{color:var(--green);border-color:var(--green)}
+.ailabel.pantau{color:#ffd60a;border-color:#ffd60a}
+.ailabel.lewati{color:var(--red);border-color:var(--red)}
+.aidrawer{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;line-height:1.5}
+.aidrawer p{margin:8px 0 0}

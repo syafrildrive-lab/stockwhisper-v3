@@ -1,11 +1,13 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {SCREENERS,anggota} from "@/lib/data";
 import {Row,Badges} from "@/components/ui";
 const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
 export default function Radar(){
- const [grup,setGrup]=useState("Semua"),[q,setQ]=useState(""),[sel,setSel]=useState(null);
+ const [grup,setGrup]=useState("Semua"),[q,setQ]=useState(""),[sel,setSel]=useState(null),[ai,setAi]=useState(null);
+ useEffect(()=>{fetch("/api/ai").then(r=>r.json()).then(setAi).catch(()=>{});},[]);
+ const aiSel=sel?ai?.saham?.find(x=>x.ticker===sel.ticker):null;
  const list=SCREENERS.filter(s=>grup==="Semua"||s.grup===grup);
  return <>
   <h1>RADAR <span className="live">● 13 SCREENER</span></h1>
@@ -41,6 +43,10 @@ export default function Radar(){
         <span>Skor<b>{sel.skor}</b></span><span>RSI<b>{sel.rsi}</b></span>
         <span>Volx<b>{sel.volx.toFixed(1)}x</b></span>
       </div><Badges list={sel.badge}/>
+      {aiSel?<div className="aidrawer">
+        <span className={"ailabel "+(aiSel.label==="LAYAK DIPANTAU"?"layak":aiSel.label==="PANTAU"?"pantau":"lewati")}>{aiSel.label}</span>
+        <p>{aiSel.alasan}</p><p className="aturan">Risiko: {aiSel.risiko}</p>
+      </div>:<p className="aturan">Saham ini belum masuk paket analisa AI scan ini.</p>}
       <p className="aturan">Entry / SL / TP menyusul setelah screener disambung.</p>
       <div className="drawerbtn">
         <button className="btnutama" onClick={()=>{localStorage.setItem("sw-ticker",sel.ticker);location.href="/chart";}}>Lihat Chart</button>
