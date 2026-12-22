@@ -14,11 +14,11 @@ export default function Candle({base}){
   c.forEach((x,i)=>{const up=x.c>=x.o;ctx.strokeStyle=ctx.fillStyle=up?"#22e6a1":"#ff4d6d";
     ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(i*bw+bw/2,Y(x.h));ctx.lineTo(i*bw+bw/2,Y(x.l));ctx.stroke();
     ctx.fillRect(i*bw+2,Y(Math.max(x.o,x.c)),bw-4,Math.max(3,Math.abs(Y(x.o)-Y(x.c))));});
-  [[8,"#ffffff"],[20,"#22e6a1"],[50,"#ffd60a"],[200,"#ff4d6d"]].forEach(([n,col])=>{
+  [[8,document.documentElement.dataset.theme==="light"?"#12202e":"#ffffff"],[20,"#22e6a1"],[50,"#ffd60a"],[200,"#ff4d6d"]].forEach(([n,col])=>{
     const e=ema(n);ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2.5;
     e.forEach((v,i)=>i?ctx.lineTo(i*bw+bw/2,Y(v)):ctx.moveTo(bw/2,Y(v)));ctx.stroke();});
   ctx.font="22px monospace";
-  [["EMA 8","#fff"],["EMA 20","#22e6a1"],["EMA 50","#ffd60a"],["EMA 200","#ff4d6d"]]
+  [["EMA 8",document.documentElement.dataset.theme==="light"?"#12202e":"#fff"],["EMA 20","#22e6a1"],["EMA 50","#ffd60a"],["EMA 200","#ff4d6d"]]
    .forEach(([t,col],i)=>{ctx.fillStyle=col;ctx.fillText(t,16,34+i*28);});
  },[base]);
  return <canvas ref={ref} className="candle"/>;

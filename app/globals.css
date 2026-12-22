@@ -81,7 +81,7 @@ h1{font-size:21px;letter-spacing:3px;margin:14px 0}
  .bottomnav a.on{color:var(--green)}
  .candle{height:340px}
 }
-.themebtn{position:fixed;top:12px;right:12px;z-index:60;width:40px;height:40px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--txt);display:flex;align-items:center;justify-content:center}
+.themebtn{flex:none;width:40px;height:40px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--txt);display:flex;align-items:center;justify-content:center}
 [data-theme="light"]{--bg:#f3f6f9;--panel:#ffffff;--line:#c9d6e2;--cyan:#0077a8;--green:#007a52;--red:#cf2447;--txt:#12202e;--dim:#5b7185}
 [data-theme="light"] .menu.on{background:#e3eef6;color:var(--txt)}
 [data-theme="light"] .row{border-bottom-color:#e2eaf1}
@@ -94,4 +94,54 @@ h1{font-size:21px;letter-spacing:3px;margin:14px 0}
 [data-theme="light"] .drawer{background:#fff}
 [data-theme="light"] .detail b{color:var(--txt)}
 [data-theme="light"] .bottomnav{background:#fff}
-@media(max-width:760px){.main{padding-top:58px}}
+
+
+/* tampilan ala contoh: sidebar + topbar + panel rapat */
+.shell{align-items:stretch}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.main{max-width:none;margin:0;padding:14px 16px;width:100%}
+.side{width:196px;padding:16px 12px;background:var(--panel)}
+.logo{font-size:17px}.tag{margin-bottom:18px}
+.menu{padding:9px 10px;font-size:14px}
+.sideihsg{margin-top:26px;border:1px solid var(--line);border-radius:10px;padding:12px}
+.sideihsg small{color:var(--dim);letter-spacing:2px;font-size:10px}
+.sideihsg b{display:block;font-size:21px;font-family:monospace;margin:3px 0}
+.topbar{position:sticky;top:0;z-index:45;display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar .mlogo{display:none;font-weight:900;letter-spacing:1px}.topbar .mlogo span{color:var(--cyan)}
+.topsearch{flex:1;max-width:420px;margin-left:auto;position:relative}
+.topsearch input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:99px;color:var(--txt);padding:9px 16px;font-size:14px;outline:none}
+.topsearch input:focus{border-color:var(--cyan)}
+.suggest{position:absolute;top:44px;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.suggest button{display:flex;justify-content:space-between;width:100%;background:none;border:0;color:var(--txt);padding:10px 14px;text-align:left}
+.suggest button:hover{background:rgba(25,211,255,.1)}
+.suggest small{color:var(--dim)}
+h1{font-size:18px;margin:10px 0}
+.stats{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+.stat{padding:10px}.stat b{font-size:21px}.stat span{font-size:10px}
+.panel{padding:13px;margin-bottom:12px;border-radius:12px}
+.grid2{gap:12px;margin-bottom:12px}
+.row{padding:6px 0;gap:10px}
+.tk b{font-size:14px}.pr b{font-size:13px}.pr span{font-size:12px}
+.conf{padding:12px}.confhead{font-size:16px}
+.star.on{color:var(--cyan)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel,.stat,.conf{animation:fadeUp .45s ease both}
+.stats .stat:nth-child(2){animation-delay:.04s}.stats .stat:nth-child(3){animation-delay:.08s}
+.stats .stat:nth-child(4){animation-delay:.12s}.stats .stat:nth-child(5){animation-delay:.16s}
+.stats .stat:nth-child(6){animation-delay:.2s}.stats .stat:nth-child(7){animation-delay:.24s}
+.stats .stat:nth-child(8){animation-delay:.28s}
+.confgrid .conf:nth-child(2){animation-delay:.07s}.confgrid .conf:nth-child(3){animation-delay:.14s}
+.confgrid .conf:nth-child(4){animation-delay:.21s}.confgrid .conf:nth-child(5){animation-delay:.28s}
+@keyframes skorJalan{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.skorbar i{transform-origin:left;animation:skorJalan .8s ease both}
+@keyframes drawerNaik{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.drawer{animation:drawerNaik .28s ease both}
+@keyframes overlayMasuk{from{opacity:0}to{opacity:1}}
+.overlay{animation:overlayMasuk .2s ease both}
+.live{animation:overlayMasuk 1.6s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:760px){
+ .topbar{padding:8px 12px}.topbar .mlogo{display:block;font-size:13px}
+ .main{padding:10px 10px 84px}.stats{grid-template-columns:repeat(2,1fr)}
+ .ihsg{font-size:27px}.panel{padding:11px}
+}

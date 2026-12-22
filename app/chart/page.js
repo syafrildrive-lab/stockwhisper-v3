@@ -1,9 +1,10 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {STOCKS} from "@/lib/data";
 import Candle from "@/components/Candle";
 export default function Chart(){
  const [t,setT]=useState("BBCA");
+ useEffect(()=>{const s=localStorage.getItem("sw-ticker");if(s&&STOCKS.some(x=>x.ticker===s))setT(s);},[]);
  const s=STOCKS.find(x=>x.ticker===t);
  return <>
   <div className="chartbar">
