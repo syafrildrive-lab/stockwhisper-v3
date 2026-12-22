@@ -211,3 +211,15 @@ h1{font-size:18px;margin:10px 0}
 .ailabel.lewati{color:var(--red);border-color:var(--red)}
 .aidrawer{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;line-height:1.5}
 .aidrawer p{margin:8px 0 0}
+
+/* menu HP geser */
+.burger{display:none;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;width:40px;height:40px;place-items:center;flex:none}
+.menuback{display:none}
+@media(max-width:760px){
+ .burger{display:grid}
+ .topsearch{min-width:0}
+ .side{display:flex;position:fixed;left:0;top:0;height:100dvh;width:240px;z-index:80;
+  transform:translateX(-105%);transition:transform .28s ease;box-shadow:18px 0 40px rgba(0,0,0,.45)}
+ .side.open{transform:none}
+ .menuback{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75;animation:overlayMasuk .2s ease both}
+}

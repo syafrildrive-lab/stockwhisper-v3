@@ -13,6 +13,8 @@ export function Topbar(){
  const buka=t=>{localStorage.setItem("sw-ticker",t);setQ("");router.push("/chart");};
  return <>
   <div className="topbar">
+    <button className="burger" aria-label="Buka menu" onClick={()=>window.dispatchEvent(new Event("sw-menu"))}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <div className="mlogo">STOCK<span>WHISPER</span></div>
     <div className="topsearch">
       <input placeholder="Cari kode atau nama saham (cth. BBCA)" value={q}
@@ -33,8 +35,25 @@ export function Topbar(){
 }
 export default function Nav(){
  const path=usePathname();
+ const [open,setOpen]=useState(false);
+ useEffect(()=>{setOpen(false);},[path]);
+ useEffect(()=>{
+  const toggle=()=>setOpen(o=>!o);
+  window.addEventListener("sw-menu",toggle);
+  let x0=null,y0=null;
+  const ts=e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;};
+  const te=e=>{if(x0===null)return;
+   const dx=e.changedTouches[0].clientX-x0,dy=Math.abs(e.changedTouches[0].clientY-y0);
+   if(dy<60){if(x0<28&&dx>60)setOpen(true);if(dx<-70)setOpen(false);}
+   x0=null;};
+  window.addEventListener("touchstart",ts,{passive:true});
+  window.addEventListener("touchend",te,{passive:true});
+  return ()=>{window.removeEventListener("sw-menu",toggle);
+   window.removeEventListener("touchstart",ts);window.removeEventListener("touchend",te);};
+ },[]);
  return <>
-  <aside className="side">
+  {open&&<div className="menuback" onClick={()=>setOpen(false)}/>}
+  <aside className={"side"+(open?" open":"")}>
     <div className="logo">STOCK<span>WHISPER</span></div>
     <div className="tag">IDX SCREENER RADAR</div>
     <nav>{MENU.map(([href,label,icon])=>
