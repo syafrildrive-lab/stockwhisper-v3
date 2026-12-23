@@ -19,11 +19,16 @@ export async function GET(){
  if(!key)return Response.json(contoh(list));
  const prompt=`Kamu analis saham IDX. Analisa data screener ini, hanya dari data yang diberikan, jangan mengarang data bandar/asing/berita. Balas HANYA JSON valid bentuk: {"ringkasan":"2-3 kalimat kondisi radar hari ini","saham":[{"ticker":"XXXX","label":"LAYAK DIPANTAU|PANTAU|LEWATI","alasan":"1 kalimat kenapa","risiko":"1 kalimat risiko utama"}]} untuk SEMUA saham berikut:\n`+JSON.stringify(list);
  try{
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",{
-   method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
-   body:JSON.stringify({contents:[{parts:[{text:prompt}]}],
-    generationConfig:{responseMimeType:"application/json",temperature:0.4}})});
-  if(!r.ok)throw new Error("Gemini "+r.status);
+  let r=null,lastErr="";
+  for(const model of ["gemini-3.5-flash-lite","gemini-flash-lite-latest","gemini-3.1-flash-lite","gemini-3.6-flash"]){
+   r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{
+    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],
+     generationConfig:{responseMimeType:"application/json",temperature:0.4}})});
+   if(r.ok)break;
+   lastErr=model+" "+r.status; r=null;
+  }
+  if(!r)throw new Error("Gemini "+lastErr);
   const j=await r.json();
   const teks=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join("")||"{}";
   const hasil=JSON.parse(teks);
