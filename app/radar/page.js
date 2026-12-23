@@ -119,7 +119,19 @@ export default function Radar(){
       .kartuhead .rank{opacity:.55;font-weight:600;margin-right:2px}.kartuhead{display:flex!important;align-items:center;gap:8px;text-align:left}
       .kartuhead .rank{flex:0 0 auto;text-align:left}
       .kartuhead b{font-size:16px!important;text-align:left;margin-right:auto;color:inherit;filter:brightness(1.15)}
-      .kartuhead .skorchip{margin-left:auto;flex:0 0 auto}`}</style>
+      .kartuhead .skorchip{margin-left:auto;flex:0 0 auto}
+      .chips{display:flex;flex-wrap:wrap;gap:8px}
+      .kolomwrap{padding-bottom:96px}
+      .kolom,.kartu{box-sizing:border-box}
+      @media(max-width:900px){
+        .kolomwrap{display:flex!important;flex-direction:column;gap:16px;overflow:visible!important}
+        .kolom{width:100%!important;min-width:0!important;max-width:100%!important;flex:none!important}
+        .kartu{width:100%!important}
+      }
+      @media(min-width:901px){
+        .kolomwrap{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+        .kolom{width:100%!important;min-width:0!important}
+      }`}</style>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>
       <div className="drawer" onClick={e=>e.stopPropagation()}>
         <button className="x" onClick={()=>setSel(null)}>X</button>
