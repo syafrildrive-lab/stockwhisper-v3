@@ -92,7 +92,7 @@ export default function Radar(){
         <div className="kolomhead"><h2>{sc.nama}</h2><span>{anggotaLive(sc.id).length} saham</span></div>
         <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p>
         {rows.length?rows.map((s,i)=><div key={s.ticker} onClick={()=>setSel(s)} className="kartu"
-          style={{borderLeft:"3px solid "+(s.chg>=0?"#22e6a1":"#ff4d6d"),
+          style={{borderLeft:"3px solid "+(WARNA[sc.id]||"#19d3ff"),
           ...(sc.id==="spike"?{"--aksen":s.chg>=0?"#22e6a1":"#ff4d6d"}:{})}}>
           <div className="kartuhead"><span className="rank">{i+1}</span><b>{s.ticker}</b>
             <span className="skorchip">{s.skor}</span></div>
@@ -116,7 +116,10 @@ export default function Radar(){
       .kartuangka{display:grid!important;grid-template-columns:1.1fr .9fr .45fr .8fr .95fr;gap:8px;align-items:start}
       .kartuangka span{font-size:10px!important;white-space:nowrap}
       .kartuangka b{display:block;font-size:13px!important;letter-spacing:-.2px;white-space:nowrap;margin-top:2px}
-      .kartuhead .rank{opacity:.55;font-weight:600;margin-right:2px}.kartuhead b{font-size:16px!important}`}</style>
+      .kartuhead .rank{opacity:.55;font-weight:600;margin-right:2px}.kartuhead{display:flex!important;align-items:center;gap:8px;text-align:left}
+      .kartuhead .rank{flex:0 0 auto;text-align:left}
+      .kartuhead b{font-size:16px!important;text-align:left;margin-right:auto;color:inherit;filter:brightness(1.15)}
+      .kartuhead .skorchip{margin-left:auto;flex:0 0 auto}`}</style>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>
       <div className="drawer" onClick={e=>e.stopPropagation()}>
         <button className="x" onClick={()=>setSel(null)}>X</button>
