@@ -54,7 +54,12 @@ function analisa(sym,rows){
   const momPoin=Math.round(Math.min(30,Math.max(0,chg)*2)*10)/10;
   const akumPoin=akumulasi?30:(vs>=3?15:0);
   const skor=Math.round(Math.min(100,volPoin+momPoin+akumPoin)*10)/10;
-  return {sym,date:last.date,close:last.close,chg,vs,ratioMed:last.vol/med20,
+  const ema=(n)=>{const k=2/(n+1);let e=rows[0].close;for(const r of rows)e=r.close*k+e*(1-k);return e;};
+  const ema20=ema(20),ema50=ema(50);
+  const highPrev20=Math.max(...rows.slice(-21,-1).map(r=>r.high));
+  const chg5=(last.close/rows[rows.length-6].close-1)*100;
+  const chg20=(last.close/rows[rows.length-21].close-1)*100;
+  return {sym,date:last.date,close:last.close,chg,vs,ratioMed:last.vol/med20,ema20,ema50,highPrev20,chg5,chg20,
     volLot:last.vol/100,valueJt:value,med20ValJt:med20Val,r3,akumulasi,
     araLimit:limit,sisaAra:sisa,isAra:chg>=15&&sisa>=-2&&sisa<=8,rsi,skor,
     volPoin,momPoin,akumPoin,
