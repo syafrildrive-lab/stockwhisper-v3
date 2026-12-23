@@ -131,7 +131,10 @@ export default function Radar(){
       @media(min-width:901px){
         .kolomwrap{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
         .kolom{width:100%!important;min-width:0!important}
-      }`}</style>
+      }
+      .kartuangka{display:grid!important;grid-template-columns:1.3fr 1.1fr .65fr 1.15fr 1.4fr;gap:6px;align-items:start;width:100%}
+      .kartuangka>span{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center!important;min-width:0}
+      .kartuangka>span b{display:block;text-align:center!important;white-space:nowrap}`}</style>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>
       <div className="drawer" onClick={e=>e.stopPropagation()}>
         <button className="x" onClick={()=>setSel(null)}>X</button>
