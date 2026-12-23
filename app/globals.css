@@ -212,14 +212,33 @@ h1{font-size:18px;margin:10px 0}
 .aidrawer{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;line-height:1.5}
 .aidrawer p{margin:8px 0 0}
 
-/* menu HP geser */
-.burger{display:none;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;width:40px;height:40px;place-items:center;flex:none}
-.menuback{display:none}
-@media(max-width:760px){
- .burger{display:grid}
- .topsearch{min-width:0}
- .side{display:flex;position:fixed;left:0;top:0;height:100dvh;width:240px;z-index:80;
-  transform:translateX(-105%);transition:transform .28s ease;box-shadow:18px 0 40px rgba(0,0,0,.45)}
- .side.open{transform:none}
- .menuback{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75;animation:overlayMasuk .2s ease both}
-}
+
+/* chart custom + AI detail */
+.charttools{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.btnind{background:#7c4dff;color:#fff;border:0;border-radius:99px;padding:8px 16px;font-weight:800;cursor:pointer}
+.btnind:disabled{opacity:.55}
+.picker{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.picker>input{width:100%;box-sizing:border-box;background:transparent;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px;margin:8px 0}
+.pickrow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer}
+.pickrow span{flex:1}.pickrow small{display:block;color:var(--dim)}
+.pickrow input[type=checkbox]{width:20px;height:20px;accent-color:#22e6a1}
+.setnum{width:58px;background:transparent;color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:5px}
+.chartcustom{width:100%}
+.tickinput{background:transparent;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px;max-width:170px}
+.aidetail{margin-top:14px;border-top:3px solid #22e6a1}
+.gauge{text-align:center}.gauge svg{width:min(320px,80vw)}
+.gaugeskor{display:block;font-size:34px;margin-top:-52px}
+.gauge .ailabel{display:inline-block;margin:6px 0 12px}
+.aigrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.aikartu{border:1px solid var(--line);border-radius:11px;padding:11px}
+.aikartu small{color:var(--dim);letter-spacing:1px}
+.aikartu b{display:block;font-size:17px;margin:4px 0}
+.aikartu span{color:var(--dim);font-size:12px}
+.aikartu.hijau{border-color:rgba(34,230,161,.55)}
+.aikartu.merah{border-color:rgba(255,77,109,.55)}
+.ainarasi{margin-top:14px;line-height:1.6}
+.ainarasi h3{font-size:13px;letter-spacing:1px;color:var(--green);margin:14px 0 4px}
+.ainarasi p{margin:0}
+.rincian{margin:18px 0 6px}
+.faktarow{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-top:1px solid var(--line)}
+.faktarow div{flex:1}.faktarow small{display:block;color:var(--dim);line-height:1.45;margin-top:3px}

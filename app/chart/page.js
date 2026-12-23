@@ -1,24 +1,24 @@
+
 "use client";
-import {useEffect,useState} from "react";
+import {useState} from "react";
 import {STOCKS} from "@/lib/data";
-import Candle from "@/components/Candle";
+import ChartCustom from "@/components/ChartCustom";
+import AiDetail from "@/components/AiDetail";
 export default function Chart(){
- const [t,setT]=useState("BBCA");
- useEffect(()=>{const s=localStorage.getItem("sw-ticker");if(s&&STOCKS.some(x=>x.ticker===s))setT(s);},[]);
+ const [t,setT]=useState("BBCA"),[a,setA]=useState(null);
  const s=STOCKS.find(x=>x.ticker===t);
  return <>
   <div className="chartbar">
-    <select value={t} onChange={e=>setT(e.target.value)}>
-      {STOCKS.map(x=><option key={x.ticker}>{x.ticker}</option>)}</select>
-    <b>Rp{s.price.toLocaleString("id-ID")}</b>
-    <span className={s.chg>=0?"up":"down"}>{s.chg>0?"+":""}{s.chg.toFixed(2)}%</span>
-    <span className="live">data contoh</span>
+   <select value={s?t:""} onChange={e=>{setT(e.target.value);setA(null);}}>
+    {!s&&<option value="">{t}</option>}
+    {STOCKS.map(x=><option key={x.ticker}>{x.ticker}</option>)}</select>
+   <input className="tickinput" placeholder="Ticker lain, mis. KDSI"
+    onKeyDown={e=>{if(e.key==="Enter"&&e.target.value.trim()){
+     setT(e.target.value.trim().toUpperCase());setA(null);}}}/>
+   <b>{s?s.nama:t}</b>
   </div>
-  <div className="panel chartpanel"><Candle key={t} base={s.price}/></div>
-  <div className="detail">
-    <span>RSI<b>{s.rsi}</b></span><span>Volx<b>{s.volx.toFixed(1)}x</b></span>
-    <span>Skor<b>{s.skor}</b></span>
-    <span>Nilai transaksi<b>Rp{(s.value/1e9).toFixed(0)} M</b></span>
-  </div>
+  <div className="panel chartpanel">
+   <ChartCustom key={t} ticker={t} onAnalisa={setA}/></div>
+  <AiDetail key={t} ticker={t} a={a}/>
  </>;
 }
