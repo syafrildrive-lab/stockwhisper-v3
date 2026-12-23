@@ -59,7 +59,32 @@ function analisa(sym,rows){
   const highPrev20=Math.max(...rows.slice(-21,-1).map(r=>r.high));
   const chg5=(last.close/rows[rows.length-6].close-1)*100;
   const chg20=(last.close/rows[rows.length-21].close-1)*100;
-  return {sym,date:last.date,close:last.close,chg,vs,ratioMed:last.vol/med20,ema20,ema50,highPrev20,chg5,chg20,
+  const closes=rows.map(r=>r.close);
+  const sma20=closes.slice(-20).reduce((a,b)=>a+b,0)/20;
+  const sd=Math.sqrt(closes.slice(-20).reduce((a,c)=>a+(c-sma20)**2,0)/20);
+  const bbPctB=sd?((last.close-(sma20-2*sd))/(4*sd))*100:50;
+  const emaArr=(n)=>{const k=2/(n+1);let e=closes[0];return closes.map(c=>e=c*k+e*(1-k));};
+  const e12=emaArr(12),e26=emaArr(26),macdLine=closes.map((_,i)=>e12[i]-e26[i]);
+  const k9=2/10;let sig=macdLine[0];const sigArr=macdLine.map(m=>sig=m*k9+sig*(1-k9));
+  const macdHist=macdLine[macdLine.length-1]-sigArr[sigArr.length-1];
+  const hh=Math.max(...rows.slice(-14).map(r=>r.high)),ll=Math.min(...rows.slice(-14).map(r=>r.low));
+  const stochK=hh>ll?(last.close-ll)/(hh-ll)*100:50;
+  let obv=0;const obvArr=rows.map((r,i)=>{if(i)obv+=Math.sign(r.close-rows[i-1].close)*r.vol;return obv;});
+  const obvBull=obvArr[obvArr.length-1]>obvArr[obvArr.length-6];
+  const vwap20=rows.slice(-20).reduce((a,r)=>a+r.close*r.vol,0)/rows.slice(-20).reduce((a,r)=>a+r.vol,0);
+  const swing=(key,atas)=>{const out=[];for(let i=2;i<rows.length-2;i++){const v=rows[i][key];
+    const ok=atas?v>=rows[i-1][key]&&v>=rows[i-2][key]&&v>=rows[i+1][key]&&v>=rows[i+2][key]
+                 :v<=rows[i-1][key]&&v<=rows[i-2][key]&&v<=rows[i+1][key]&&v<=rows[i+2][key];
+    if(ok)out.push(v);}return out;};
+  const dekat=(arr)=>{const out=[];for(const v of arr){if(!out.some(x=>Math.abs(x/v-1)<0.02))out.push(v);}return out;};
+  const support=dekat(swing('low',false).filter(v=>v<last.close).sort((a,b)=>b-a)).slice(0,3)
+    .map(v=>({harga:bulat(v,tick),kuat:Math.abs(v/ema20-1)<0.03?'MODERATE':v<last.close*0.85?'STRONG':'WEAK'}));
+  const resistance=dekat(swing('high',true).filter(v=>v>last.close).sort((a,b)=>a-b)).slice(0,3)
+    .map((v,i)=>({harga:bulat(v,tick),kuat:['WEAK','MODERATE','STRONG'][i]}));
+  const targets=[0.5,1,1.5].map((m,i)=>{const h=resistance[i]?resistance[i].harga:bulat(last.close+4*atr*m,tick);
+    return {harga:h,pct:(h/last.close-1)*100,prob:[75,55,35][i]};});
+  const pumpSkor=Math.min(100,Math.max(0,(chg5>15?(chg5-15)*1.5:0)+(vs>3?(vs-3)*2:0)+(rsi>75?(rsi-75)*1.2:0)));
+  return {sym,date:last.date,sma20,bbPctB,macdHist,stochK,obvBull,vwap20,atr,support,resistance,targets,pumpSkor,close:last.close,chg,vs,ratioMed:last.vol/med20,ema20,ema50,highPrev20,chg5,chg20,
     volLot:last.vol/100,valueJt:value,med20ValJt:med20Val,r3,akumulasi,
     araLimit:limit,sisaAra:sisa,isAra:chg>=15&&sisa>=-2&&sisa<=8,rsi,skor,
     volPoin,momPoin,akumPoin,

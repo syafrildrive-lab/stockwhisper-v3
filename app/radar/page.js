@@ -18,9 +18,9 @@ function badgeDari(a){
   return b;
 }
 function keKartu(a){
-  return {ticker:a.sym,nama:NAMA[a.sym]||a.sym,price:a.close,chg:a.chg,
+  return {...a,ticker:a.sym,nama:NAMA[a.sym]||a.sym,price:a.close,chg:a.chg,
     value:Math.round(a.valueJt),rsi:Math.round(a.rsi),volx:a.vs,skor:Math.round(a.skor),
-    badge:badgeDari(a),...a};
+    badge:badgeDari(a)};
 }
 function labelLive(sc,s){
   if(sc.id==="spike")return "VS "+Number(s.vs).toFixed(1)+"x";
@@ -34,7 +34,7 @@ export default function Radar(){
   useEffect(()=>{
     if(mulai.current)return; mulai.current=true;
     let cache=null;
-    try{cache=JSON.parse(localStorage.getItem("radar-live-v1")||"null");}catch(e){}
+    try{cache=JSON.parse(localStorage.getItem("radar-live-v3")||"null");}catch(e){}
     if(cache&&cache.data&&cache.data.length){
       setLive(cache.data);
       const menit=Math.round((Date.now()-cache.t)/60000);
@@ -62,7 +62,7 @@ export default function Radar(){
         const kartu=hasil.map(keKartu);
         setLive(kartu);
         setStatus("Selesai scan "+hasil.length+" saham.");
-        try{localStorage.setItem("radar-live-v1",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
+        try{localStorage.setItem("radar-live-v3",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
       }catch(e){setStatus("Scan gagal, tampil data contoh.");}
     })();
   },[]);
@@ -127,6 +127,56 @@ export default function Radar(){
           <span>Volume<b>{Math.round(sel.volLot).toLocaleString("id-ID")} lot</b></span>
           <span>Nilai<b>Rp{Math.round(sel.valueJt).toLocaleString("id-ID")} jt</b></span>
         </div>:<p className="aturan">Entry / SL / TP menyusul setelah screener disambung.</p>}
+
+        {sel.entry&&sel.support&&<>
+          <h3>Sinyal Trading</h3>
+          <p className="aturan">Daily · Skor {sel.skor} · {sel.skor>=70?"LAYAK DIPANTAU":sel.skor>=45?"PANTAU":"LEWATI"}</p>
+          <div className="chips">
+            <button>{sel.rsi>=70?"RSI overbought":sel.rsi<=30?"RSI oversold":"RSI netral"}</button>
+            <button>{sel.macdHist>=0?"MACD bullish":"MACD bearish"}</button>
+            <button>{sel.stochK>=80?"Stochastic overbought":sel.stochK<=20?"Stochastic oversold":"Stochastic netral"}</button>
+            <button>{sel.bbPctB>=100?"Price at upper BB":sel.bbPctB<=0?"Price at lower BB":"Di dalam BB"}</button>
+            <button>{sel.obvBull?"OBV bullish":"OBV bearish"}</button>
+            <button>{sel.price>=sel.vwap20?"Above VWAP":"Below VWAP"}</button>
+            <button>Trend: {sel.price>sel.ema20&&sel.ema20>sel.ema50?"BULLISH":sel.price<sel.ema20&&sel.ema20<sel.ema50?"BEARISH":"NETRAL"}</button>
+          </div>
+          <div className="detail">
+            <span>Jangka pendek<b className={sel.price>sel.ema20?"up":"down"}>{sel.price>sel.ema20?"BULLISH":"BEARISH"}</b></span>
+            <span>Jangka menengah<b className={sel.ema20>sel.ema50?"up":"down"}>{sel.ema20>sel.ema50?"BULLISH":"BEARISH"}</b></span>
+            <span>Jangka panjang<b className={sel.price>sel.sma20?"up":"down"}>{sel.price>sel.sma20?"BULLISH":"BEARISH"}</b></span>
+            <span>Naik 5 hari<b>{sel.chg5.toFixed(1)}%</b></span>
+          </div>
+          <h3>Indikator Teknikal</h3>
+          <div className="detail">
+            <span>RSI (14)<b>{sel.rsi} {sel.rsi>=70?"OVERBOUGHT":sel.rsi<=30?"OVERSOLD":""}</b></span>
+            <span>MACD Histogram<b>{sel.macdHist.toFixed(2)} {sel.macdHist>=0?"BULLISH":"BEARISH"}</b></span>
+            <span>Bollinger %B<b>{sel.bbPctB.toFixed(1)}</b></span>
+            <span>ATR<b>{Math.round(sel.atr)} ({(sel.atr/sel.price*100).toFixed(2)}%)</b></span>
+            <span>SMA 20<b>{sel.sma20.toFixed(2).replace(".",",")}</b></span>
+            <span>EMA 20<b>{sel.ema20.toFixed(2).replace(".",",")}</b></span>
+            <span>VWAP 20<b>{Math.round(sel.vwap20).toLocaleString("id-ID")}</b></span>
+            <span>Stochastic<b>{sel.stochK.toFixed(1)}</b></span>
+          </div>
+          <h3>Support</h3>
+          <div className="detail">{sel.support.length?sel.support.map((x,i)=>
+            <span key={i}>{x.harga.toLocaleString("id-ID")}<b className="up">{x.kuat}</b></span>)
+            :<span>Tidak ada di bawah harga</span>}</div>
+          <h3>Resistance</h3>
+          <div className="detail">{sel.resistance.length?sel.resistance.map((x,i)=>
+            <span key={i}>{x.harga.toLocaleString("id-ID")}<b className="down">{x.kuat}</b></span>)
+            :<span>ATH / tidak ada di atas</span>}</div>
+          <h3>Target Harga</h3>
+          <div className="detail">{sel.targets.map((x,i)=>
+            <span key={i}>{x.harga.toLocaleString("id-ID")} · Probabilitas {x.prob}%<b className="up">+{x.pct.toFixed(1)}%</b></span>)}</div>
+          <h3>Deteksi Pump &amp; Dump</h3>
+          <div className="detail">
+            <span>Skor Risiko<b>{sel.pumpSkor.toFixed(1)}/100</b></span>
+            <span>Lonjakan Harga 5d<b>{sel.chg5.toFixed(1)}%</b></span>
+            <span>Lonjakan Volume<b>{(sel.vs*100).toFixed(1)}%</b></span>
+            <span>Entry aman<b>{sel.cicilLow.toLocaleString("id-ID")}</b></span>
+          </div>
+          {sel.pumpSkor>=25&&<p className="aturan">⚠ Risiko pump {sel.pumpSkor>=50?"tinggi":"sedang"}, jangan kejar harga.</p>}
+        </>}
         <div className="drawerbtn">
           <button className="btnutama" onClick={()=>{localStorage.setItem("sw-ticker",sel.ticker);location.href="/chart";}}>Lihat Chart</button>
           <button onClick={()=>{const w=JSON.parse(localStorage.getItem("sw-watch")||'["BBCA","ANTM","BRMS"]');if(!w.includes(sel.ticker))w.push(sel.ticker);localStorage.setItem("sw-watch",JSON.stringify(w));alert(sel.ticker+" masuk Watchlist");}}>+ Watchlist</button>
