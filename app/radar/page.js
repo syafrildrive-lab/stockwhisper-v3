@@ -101,7 +101,7 @@ export default function Radar(){
             <span>Harga<b>Rp{s.price.toLocaleString("id-ID")}</b></span>
             <span>{s.chg>=0?"Naik":"Turun"}<b className={s.chg>=0?"up":"down"}>{s.chg>0?"+":""}{s.chg.toFixed(2)}%</b></span>
             <span>RSI<b>{s.rsi}</b></span>
-            <span>Volume<b>{s.volLot?(s.volLot>=1000000?(s.volLot/1000000).toFixed(1).replace(".",",")+"jt":s.volLot>=1000?Math.round(s.volLot/1000)+"rb":Math.round(s.volLot))+" lot":"—"}</b></span>
+            <span>Volume/lot<b>{s.volLot?(s.volLot>=1000000?(s.volLot/1000000).toFixed(1).replace(".",",")+"jt":s.volLot>=1000?Math.round(s.volLot/1000)+"rb":Math.round(s.volLot)):"—"}</b></span>
             <span>Sinyal<b className="aksentxt">{labelLive(sc,s)}</b></span>
           </div>
           <div className="skorbar"><i style={{width:s.skor+"%"}}/></div>
@@ -113,10 +113,10 @@ export default function Radar(){
       .drawer .detail span{font-size:12px!important}
       .drawer h3{font-size:15px;margin:16px 0 6px}
       .drawer h2{font-size:26px}
-      .kartuangka{display:grid!important;grid-template-columns:1.05fr .85fr .5fr .95fr .85fr;gap:6px;align-items:start}
-      .kartuangka span{font-size:11px!important;white-space:nowrap}
-      .kartuangka b{display:block;font-size:15px!important;white-space:nowrap;margin-top:2px}
-      .kartuhead .rank{opacity:.55;font-weight:600;margin-right:2px}`}</style>
+      .kartuangka{display:grid!important;grid-template-columns:1.1fr .9fr .45fr .8fr .95fr;gap:8px;align-items:start}
+      .kartuangka span{font-size:10px!important;white-space:nowrap}
+      .kartuangka b{display:block;font-size:13px!important;letter-spacing:-.2px;white-space:nowrap;margin-top:2px}
+      .kartuhead .rank{opacity:.55;font-weight:600;margin-right:2px}.kartuhead b{font-size:16px!important}`}</style>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>
       <div className="drawer" onClick={e=>e.stopPropagation()}>
         <button className="x" onClick={()=>setSel(null)}>X</button>
@@ -136,7 +136,7 @@ export default function Radar(){
           <span>Target<b>{sel.target.toLocaleString("id-ID")}</b></span>
           <span>R:R<b>1:{sel.rr.toFixed(2)}</b></span>
           <span>Ukuran<b>{sel.lotUkuran.toLocaleString("id-ID")} lot</b></span>
-          <span>Volume<b>{Math.round(sel.volLot).toLocaleString("id-ID")} lot</b></span>
+          <span>Volume/lot<b>{Math.round(sel.volLot).toLocaleString("id-ID")} lot</b></span>
           <span>Nilai<b>Rp{Math.round(sel.valueJt).toLocaleString("id-ID")} jt</b></span>
           <span>Median 20 ⟡<b>{sel.ratioMed.toFixed(1)}x</b></span>
           <span>Biasanya<b>Rp{Math.round(sel.med20ValJt).toLocaleString("id-ID")} jt</b></span>
