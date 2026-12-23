@@ -32,7 +32,8 @@ function analisa(sym,rows){
   const chg=(last.close/prev.close-1)*100;
   const limit=araLimit(prev.close),sisa=(limit-last.close)/last.close*100;
   const value=last.close*last.vol/1e6;
-  const vs=prev.vol?last.vol/prev.vol:0;
+  const avg20=rows.slice(-21,-1).reduce((a,r)=>a+r.vol,0)/20;
+  const vs=avg20?last.vol/avg20:0;
   const akumulasi=r3[0]<r3[1]&&r3[1]<r3[2]&&r3[2]>=1.5&&value>=500;
   let gain=0,loss=0;
   for(let i=rows.length-14;i<rows.length;i++){const d=rows[i].close-rows[i-1].close;if(d>0)gain+=d;else loss-=d;}

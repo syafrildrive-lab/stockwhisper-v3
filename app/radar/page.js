@@ -34,7 +34,7 @@ export default function Radar(){
   useEffect(()=>{
     if(mulai.current)return; mulai.current=true;
     let cache=null;
-    try{cache=JSON.parse(localStorage.getItem("radar-live-v3")||"null");}catch(e){}
+    try{cache=JSON.parse(localStorage.getItem("radar-live-v4")||"null");}catch(e){}
     if(cache&&cache.data&&cache.data.length){
       setLive(cache.data);
       const menit=Math.round((Date.now()-cache.t)/60000);
@@ -62,7 +62,7 @@ export default function Radar(){
         const kartu=hasil.map(keKartu);
         setLive(kartu);
         setStatus("Selesai scan "+hasil.length+" saham.");
-        try{localStorage.setItem("radar-live-v3",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
+        try{localStorage.setItem("radar-live-v4",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
       }catch(e){setStatus("Scan gagal, tampil data contoh.");}
     })();
   },[]);
@@ -105,6 +105,11 @@ export default function Radar(){
         </div>):<p className="kosong">Tidak ada yang cocok</p>}
       </section>;})}
     </div>
+    <style>{`.overlay{z-index:999!important}.drawer{max-height:92dvh;overflow-y:auto}
+      .drawer .detail b{font-size:17px!important;line-height:1.25}
+      .drawer .detail span{font-size:12px!important}
+      .drawer h3{font-size:15px;margin:16px 0 6px}
+      .drawer h2{font-size:26px}`}</style>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>
       <div className="drawer" onClick={e=>e.stopPropagation()}>
         <button className="x" onClick={()=>setSel(null)}>X</button>
@@ -172,13 +177,13 @@ export default function Radar(){
           <div className="detail">
             <span>Skor Risiko<b>{sel.pumpSkor.toFixed(1)}/100</b></span>
             <span>Lonjakan Harga 5d<b>{sel.chg5.toFixed(1)}%</b></span>
-            <span>Lonjakan Volume<b>{(sel.vs*100).toFixed(1)}%</b></span>
+            <span>Lonjakan Volume<b>VS {sel.vs.toFixed(1)}x</b></span>
             <span>Entry aman<b>{sel.cicilLow.toLocaleString("id-ID")}</b></span>
           </div>
           {sel.pumpSkor>=25&&<p className="aturan">⚠ Risiko pump {sel.pumpSkor>=50?"tinggi":"sedang"}, jangan kejar harga.</p>}
         </>}
         <div className="drawerbtn">
-          <button className="btnutama" onClick={()=>{localStorage.setItem("sw-ticker",sel.ticker);location.href="/chart";}}>Lihat Chart</button>
+          <button className="btnutama" onClick={()=>{localStorage.setItem("sw-ticker",sel.ticker);localStorage.setItem("ticker",sel.ticker);location.href="/chart?ticker="+sel.ticker;}}>Lihat Chart</button>
           <button onClick={()=>{const w=JSON.parse(localStorage.getItem("sw-watch")||'["BBCA","ANTM","BRMS"]');if(!w.includes(sel.ticker))w.push(sel.ticker);localStorage.setItem("sw-watch",JSON.stringify(w));alert(sel.ticker+" masuk Watchlist");}}>+ Watchlist</button>
         </div>
       </div></div>}
