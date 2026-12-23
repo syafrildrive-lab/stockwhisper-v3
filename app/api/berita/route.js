@@ -15,7 +15,7 @@ export async function GET(req){
   if(!r.ok)throw new Error(r.status);
   const xml=await r.text();
   const items=[...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)]
-   .slice(0,12).map(m=>{
+   .slice(0,25).map(m=>{
     let judul=ambil(m[1],"title");
     const sumber=ambil(m[1],"source");
     if(sumber&&judul.endsWith(" - "+sumber))
@@ -24,7 +24,16 @@ export async function GET(req){
      waktu:ambil(m[1],"pubDate"),sumber:sumber||"Google News"};
    }).filter(x=>x.judul&&x.link)
    .sort((a,b)=>new Date(b.waktu)-new Date(a.waktu));
-  return Response.json({ticker:t,items});
+  const unik=[];
+  for(const x of items){
+   const kunci=x.judul.toLowerCase().replace(/[^a-z0-9]/g,"");
+   const ada=unik.findIndex(y=>
+    y.judul.toLowerCase().replace(/[^a-z0-9]/g,"")===kunci);
+   if(ada<0)unik.push(x);
+   else if(unik[ada].sumber==="TradingView"&&x.sumber!=="TradingView")
+    unik[ada]=x;
+  }
+  return Response.json({ticker:t,items:unik.slice(0,12)});
  }catch(e){
   return Response.json({ticker:t,items:[],error:"Berita gagal dimuat"});
  }
