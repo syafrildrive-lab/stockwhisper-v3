@@ -22,7 +22,8 @@ export async function GET(req){
      judul=judul.slice(0,-(sumber.length+3));
     return {judul,link:ambil(m[1],"link"),
      waktu:ambil(m[1],"pubDate"),sumber:sumber||"Google News"};
-   }).filter(x=>x.judul&&x.link);
+   }).filter(x=>x.judul&&x.link)
+   .sort((a,b)=>new Date(b.waktu)-new Date(a.waktu));
   return Response.json({ticker:t,items});
  }catch(e){
   return Response.json({ticker:t,items:[],error:"Berita gagal dimuat"});
