@@ -1,6 +1,6 @@
 import {STOCKS,byId} from "@/lib/data";
 // 1x panggil Gemini untuk semua saham di paket. Hasil di-cache 30 menit.
-export const revalidate=1800;
+export const dynamic="force-dynamic";
 function paket(){
  return [...STOCKS].filter(s=>s.badge.length>=2)
   .sort((a,b)=>b.skor-a.skor).slice(0,12)
@@ -16,7 +16,7 @@ function contoh(list){
 }
 export async function GET(){
  const list=paket(),key=process.env.GEMINI_API_KEY;
- if(!key)return Response.json(contoh(list));
+ if(!key)return Response.json(contoh(list),{headers:{"Cache-Control":"no-store"}});
  const prompt=`Kamu analis saham IDX. Analisa data screener ini, hanya dari data yang diberikan, jangan mengarang data bandar/asing/berita. Balas HANYA JSON valid bentuk: {"ringkasan":"2-3 kalimat kondisi radar hari ini","saham":[{"ticker":"XXXX","label":"LAYAK DIPANTAU|PANTAU|LEWATI","alasan":"1 kalimat kenapa","risiko":"1 kalimat risiko utama"}]} untuk SEMUA saham berikut:\n`+JSON.stringify(list);
  try{
   let r=null,lastErr="";
@@ -35,6 +35,6 @@ export async function GET(){
   return Response.json({contoh:false,...hasil},
    {headers:{"Cache-Control":"s-maxage=1800, stale-while-revalidate=600"}});
  }catch(e){
-  return Response.json({...contoh(list),error:String(e.message||e)});
+  return Response.json({...contoh(list),error:String(e.message||e)},{headers:{"Cache-Control":"no-store"}});
  }
 }
