@@ -19,23 +19,25 @@ async function ambil(sym){
     rows.push({ts,date:new Date(ts*1000+7*3600*1000).toISOString().slice(0,10),
       open:+(q.open[i]??c),high:+(q.high[i]??c),low:+(q.low[i]??c),close:+c,vol:+v});
   });
-  rows.meta=res.meta||{};
+  const tglAkhir=res.timestamp?.length?new Date(res.timestamp[res.timestamp.length-1]*1000+7*3600*1000).toISOString().slice(0,10):null;
+  if(rows.length&&tglAkhir&&tglAkhir>rows[rows.length-1].date){
+    try{
+      const r5=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}.JK?range=5d&interval=5m`,{headers:HEADERS,cache:'no-store'});
+      const res5=(await r5.json()).chart.result[0],q5=res5.indicators.quote[0],bars=[];
+      res5.timestamp.forEach((ts,i)=>{const c=q5.close[i];if(c==null)return;
+        const d=new Date(ts*1000+7*3600*1000).toISOString().slice(0,10);
+        if(d!==tglAkhir)return;
+        bars.push({open:+(q5.open[i]??c),high:+(q5.high[i]??c),low:+(q5.low[i]??c),close:+c,vol:+(q5.volume[i]||0)});});
+      if(bars.length)rows.push({ts:res.timestamp[res.timestamp.length-1],date:tglAkhir,
+        open:bars[0].open,high:Math.max(...bars.map(b=>b.high)),low:Math.min(...bars.map(b=>b.low)),
+        close:bars[bars.length-1].close,vol:bars.reduce((a,b)=>a+b.vol,0)});
+    }catch(e){}
+  }
   return rows;
 }
 
 function analisa(sym,rows){
   if(rows.length<22)return null;
-  const meta=rows.meta||{};
-  if(meta.regularMarketPrice&&meta.regularMarketTime>rows[rows.length-1].ts+3600){
-    const tgl=new Date(meta.regularMarketTime*1000+7*3600*1000).toISOString().slice(0,10);
-    if(tgl!==rows[rows.length-1].date)
-      rows.push({ts:meta.regularMarketTime,date:tgl,open:meta.regularMarketPrice,
-        high:meta.regularMarketDayHigh||meta.regularMarketPrice,
-        low:meta.regularMarketDayLow||meta.regularMarketPrice,
-        close:meta.regularMarketPrice,vol:meta.regularMarketVolume||rows[rows.length-1].vol});
-    else{rows[rows.length-1].close=meta.regularMarketPrice;
-      if(meta.regularMarketVolume)rows[rows.length-1].vol=meta.regularMarketVolume;}
-  }
   const last=rows[rows.length-1],prev=rows[rows.length-2];
   const med20=median(rows.slice(-21,-1).map(r=>r.vol));
   if(!med20)return null;
@@ -44,8 +46,7 @@ function analisa(sym,rows){
   const chg=(last.close/prev.close-1)*100;
   const limit=araLimit(prev.close),sisa=(limit-last.close)/last.close*100;
   const value=last.close*last.vol/1e6;
-  const avg20=rows.slice(-21,-1).reduce((a,r)=>a+r.vol,0)/20;
-  const vs=avg20?last.vol/avg20:0;
+  const vs=prev.vol?last.vol/prev.vol:0;
   const akumulasi=r3[0]<r3[1]&&r3[1]<r3[2]&&r3[2]>=1.5&&value>=500;
   let gain=0,loss=0;
   for(let i=rows.length-14;i<rows.length;i++){const d=rows[i].close-rows[i-1].close;if(d>0)gain+=d;else loss-=d;}
@@ -63,14 +64,13 @@ function analisa(sym,rows){
   const cicilHigh=bulat(last.close-tick,tick);
   if(cicilLow>=cicilHigh)cicilLow=bulat(last.close-2*tick,tick);
   const lot=risk>0?Math.floor(MODAL_RISIKO/risk/100):0;
-  const volPoin=Math.round(40*Math.min(1,Math.log10(Math.max(1,vs))/Math.log10(80))*10)/10;
-  const momPoin=Math.round(30*Math.max(-0.5,Math.min(1,chg/25))*10)/10;
-  const akumPoin=akumulasi?15:(vs>=3?8:0);
+  const volPoin=Math.round(Math.min(40,vs*4)*10)/10;
+  const momPoin=Math.round(Math.min(30,Math.max(0,chg)*2)*10)/10;
+  const akumPoin=akumulasi?30:(vs>=3?15:0);
   const skor0=volPoin+momPoin+akumPoin;
   const ema=(n)=>{const k=2/(n+1);let e=rows[0].close;for(const r of rows)e=r.close*k+e*(1-k);return e;};
   const ema20=ema(20),ema50=ema(50);
-  const trenPoin=(last.close>ema20?8:0)+(rsi>=45&&rsi<=70?7:rsi>85?-5:0);
-  const skor=Math.max(0,Math.round(Math.min(100,skor0+trenPoin)*10)/10);
+  const skor=Math.round(Math.min(100,Math.max(0,skor0))*10)/10;
   const highPrev20=Math.max(...rows.slice(-21,-1).map(r=>r.high));
   const chg5=(last.close/rows[rows.length-6].close-1)*100;
   const chg20=(last.close/rows[rows.length-21].close-1)*100;

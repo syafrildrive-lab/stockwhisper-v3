@@ -23,7 +23,7 @@ function keKartu(a){
     badge:badgeDari(a)};
 }
 function labelLive(sc,s){
-  if(sc.id==="spike")return "VS "+Number(s.vs).toFixed(1)+"x";
+  if(sc.id==="spike")return "VS "+Number(s.vs).toFixed(1)+"x ⟡"+Number(s.ratioMed).toFixed(1)+"x";
   return sc.label(s);
 }
 export default function Radar(){
@@ -34,7 +34,7 @@ export default function Radar(){
   useEffect(()=>{
     if(mulai.current)return; mulai.current=true;
     let cache=null;
-    try{cache=JSON.parse(localStorage.getItem("radar-live-v5")||"null");}catch(e){}
+    try{cache=JSON.parse(localStorage.getItem("radar-live-v6")||"null");}catch(e){}
     if(cache&&cache.data&&cache.data.length){
       setLive(cache.data);
       const menit=Math.round((Date.now()-cache.t)/60000);
@@ -63,7 +63,7 @@ export default function Radar(){
         setLive(kartu);
         const tgl=hasil.reduce((m,a)=>a.date>m?a.date:m,"");
         setStatus("Selesai scan "+hasil.length+" saham · data penutupan "+tgl);
-        try{localStorage.setItem("radar-live-v5",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
+        try{localStorage.setItem("radar-live-v6",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
       }catch(e){setStatus("Scan gagal, tampil data contoh.");}
     })();
   },[]);
