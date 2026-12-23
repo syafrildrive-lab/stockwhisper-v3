@@ -34,8 +34,15 @@ function analisa(sym,rows){
   const limit=araLimit(prev.close);
   const sisa=(limit-last.close)/last.close*100;
   const value=last.close*last.vol/1e6;
+  // RSI 14 dari close
+  let gain=0,loss=0;
+  for(let i=rows.length-14;i<rows.length;i++){const d=rows[i].close-rows[i-1].close; if(d>0)gain+=d; else loss-=d;}
+  const rsi=loss===0?100:100-100/(1+(gain/14)/(loss/14));
+  const vs=prev.vol?last.vol/prev.vol:0;
+  const akum=r3[0]<r3[1]&&r3[1]<r3[2]&&r3[2]>=1.5&&value>=500;
+  const skor=Math.round(Math.min(100,Math.min(40,vs*4)+Math.min(30,Math.max(0,chg)*2)+(akum?30:(vs>=3?15:0))));
   return {
-    sym,date:last.date,close:last.close,chg,
+    sym,date:last.date,close:last.close,chg,rsi,skor,
     vs: prev.vol? last.vol/prev.vol : 0,          // VS = volume hari ini vs kemarin
     ratioMed: last.vol/med20,                      // vs median 20 hari
     volLot: last.vol/100,
