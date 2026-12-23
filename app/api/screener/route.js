@@ -16,14 +16,26 @@ async function ambil(sym){
   res.timestamp.forEach((ts,i)=>{
     const c=q.close[i],v=q.volume[i];
     if(c==null||v==null)return;
-    rows.push({date:new Date(ts*1000+7*3600*1000).toISOString().slice(0,10),
+    rows.push({ts,date:new Date(ts*1000+7*3600*1000).toISOString().slice(0,10),
       open:+(q.open[i]??c),high:+(q.high[i]??c),low:+(q.low[i]??c),close:+c,vol:+v});
   });
+  rows.meta=res.meta||{};
   return rows;
 }
 
 function analisa(sym,rows){
   if(rows.length<22)return null;
+  const meta=rows.meta||{};
+  if(meta.regularMarketPrice&&meta.regularMarketTime>rows[rows.length-1].ts+3600){
+    const tgl=new Date(meta.regularMarketTime*1000+7*3600*1000).toISOString().slice(0,10);
+    if(tgl!==rows[rows.length-1].date)
+      rows.push({ts:meta.regularMarketTime,date:tgl,open:meta.regularMarketPrice,
+        high:meta.regularMarketDayHigh||meta.regularMarketPrice,
+        low:meta.regularMarketDayLow||meta.regularMarketPrice,
+        close:meta.regularMarketPrice,vol:meta.regularMarketVolume||rows[rows.length-1].vol});
+    else{rows[rows.length-1].close=meta.regularMarketPrice;
+      if(meta.regularMarketVolume)rows[rows.length-1].vol=meta.regularMarketVolume;}
+  }
   const last=rows[rows.length-1],prev=rows[rows.length-2];
   const med20=median(rows.slice(-21,-1).map(r=>r.vol));
   if(!med20)return null;
@@ -51,12 +63,14 @@ function analisa(sym,rows){
   const cicilHigh=bulat(last.close-tick,tick);
   if(cicilLow>=cicilHigh)cicilLow=bulat(last.close-2*tick,tick);
   const lot=risk>0?Math.floor(MODAL_RISIKO/risk/100):0;
-  const volPoin=Math.round(Math.min(40,vs*4)*10)/10;
-  const momPoin=Math.round(Math.min(30,Math.max(0,chg)*2)*10)/10;
-  const akumPoin=akumulasi?30:(vs>=3?15:0);
-  const skor=Math.round(Math.min(100,volPoin+momPoin+akumPoin)*10)/10;
+  const volPoin=Math.round(40*Math.min(1,Math.log10(Math.max(1,vs))/Math.log10(80))*10)/10;
+  const momPoin=Math.round(30*Math.max(-0.5,Math.min(1,chg/25))*10)/10;
+  const akumPoin=akumulasi?15:(vs>=3?8:0);
+  const skor0=volPoin+momPoin+akumPoin;
   const ema=(n)=>{const k=2/(n+1);let e=rows[0].close;for(const r of rows)e=r.close*k+e*(1-k);return e;};
   const ema20=ema(20),ema50=ema(50);
+  const trenPoin=(last.close>ema20?8:0)+(rsi>=45&&rsi<=70?7:rsi>85?-5:0);
+  const skor=Math.max(0,Math.round(Math.min(100,skor0+trenPoin)*10)/10);
   const highPrev20=Math.max(...rows.slice(-21,-1).map(r=>r.high));
   const chg5=(last.close/rows[rows.length-6].close-1)*100;
   const chg20=(last.close/rows[rows.length-21].close-1)*100;

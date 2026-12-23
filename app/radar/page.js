@@ -34,7 +34,7 @@ export default function Radar(){
   useEffect(()=>{
     if(mulai.current)return; mulai.current=true;
     let cache=null;
-    try{cache=JSON.parse(localStorage.getItem("radar-live-v4")||"null");}catch(e){}
+    try{cache=JSON.parse(localStorage.getItem("radar-live-v5")||"null");}catch(e){}
     if(cache&&cache.data&&cache.data.length){
       setLive(cache.data);
       const menit=Math.round((Date.now()-cache.t)/60000);
@@ -61,8 +61,9 @@ export default function Radar(){
         }
         const kartu=hasil.map(keKartu);
         setLive(kartu);
-        setStatus("Selesai scan "+hasil.length+" saham.");
-        try{localStorage.setItem("radar-live-v4",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
+        const tgl=hasil.reduce((m,a)=>a.date>m?a.date:m,"");
+        setStatus("Selesai scan "+hasil.length+" saham · data penutupan "+tgl);
+        try{localStorage.setItem("radar-live-v5",JSON.stringify({t:Date.now(),data:kartu}));}catch(e){}
       }catch(e){setStatus("Scan gagal, tampil data contoh.");}
     })();
   },[]);
@@ -91,7 +92,8 @@ export default function Radar(){
         <div className="kolomhead"><h2>{sc.nama}</h2><span>{anggotaLive(sc.id).length} saham</span></div>
         <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p>
         {rows.length?rows.map((s,i)=><div key={s.ticker} onClick={()=>setSel(s)} className="kartu"
-          style={{borderLeft:"3px solid "+(s.chg>=0?"#22e6a1":"#ff4d6d")}}>
+          style={{borderLeft:"3px solid "+(s.chg>=0?"#22e6a1":"#ff4d6d"),
+          ...(sc.id==="spike"?{"--aksen":s.chg>=0?"#22e6a1":"#ff4d6d"}:{})}}>
           <div className="kartuhead"><span className="rank">#{i+1}</span><b>{s.ticker}</b>
             <span className="skorchip">{s.skor}</span></div>
           <small className="kartunama">{s.nama}</small>
