@@ -212,6 +212,17 @@ h1{font-size:18px;margin:10px 0}
 .aidrawer{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px;line-height:1.5}
 .aidrawer p{margin:8px 0 0}
 
+/* menu HP geser */
+.burger{display:none;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;width:40px;height:40px;place-items:center;flex:none}
+.menuback{display:none}
+@media(max-width:760px){
+ .burger{display:grid}
+ .topsearch{min-width:0}
+ .side{display:flex;position:fixed;left:0;top:0;height:100dvh;width:240px;z-index:80;
+  transform:translateX(-105%);transition:transform .28s ease;box-shadow:18px 0 40px rgba(0,0,0,.45)}
+ .side.open{transform:none}
+ .menuback{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75;animation:overlayMasuk .2s ease both}
+}
 
 /* chart custom + AI detail */
 .charttools{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -242,3 +253,19 @@ h1{font-size:18px;margin:10px 0}
 .rincian{margin:18px 0 6px}
 .faktarow{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-top:1px solid var(--line)}
 .faktarow div{flex:1}.faktarow small{display:block;color:var(--dim);line-height:1.45;margin-top:3px}
+
+/* perbaikan HP chart */
+html,body{overflow-x:hidden}
+.chartbar{flex-wrap:wrap}
+.chartbar select{flex:none}
+.tickinput{flex:1 1 140px;min-width:0}
+.charttools{gap:10px}
+.charttools .live{font-size:12px;line-height:1.35}
+.btnind{white-space:nowrap;flex:none}
+.chartcustom{height:auto;display:block}
+.phead{gap:10px}.phead h2{min-width:0}
+@media(max-width:760px){
+ .aigrid{grid-template-columns:1fr 1fr}
+ .aikartu b{font-size:14px;word-break:break-word}
+ .aidetail .phead h2{font-size:15px}
+}
