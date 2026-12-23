@@ -4,6 +4,7 @@ import {useState} from "react";
 import {STOCKS} from "@/lib/data";
 import ChartCustom from "@/components/ChartCustom";
 import AiDetail from "@/components/AiDetail";
+import Berita from "@/components/Berita";
 export default function Chart(){
  const [t,setT]=useState("BBCA"),[a,setA]=useState(null);
  const s=STOCKS.find(x=>x.ticker===t);
@@ -20,5 +21,6 @@ export default function Chart(){
   <div className="panel chartpanel">
    <ChartCustom key={t} ticker={t} onAnalisa={setA}/></div>
   <AiDetail key={t} ticker={t} a={a}/>
+  <Berita key={"b"+t} ticker={t}/>
  </>;
 }

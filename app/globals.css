@@ -273,3 +273,11 @@ html,body{overflow-x:hidden}
 /* jarum gauge + kotak verdict sebaris */
 .aidetail .detail{grid-template-columns:repeat(3,1fr)}
 .gaugeskor{margin-top:-46px}
+
+/* berita per ticker */
+.berita{margin-top:14px}
+.beritarow{display:block;padding:11px 2px;border-top:1px solid var(--line);
+ color:var(--txt);text-decoration:none}
+.beritarow small{display:block;color:var(--dim);margin-bottom:3px}
+.beritarow b{font-size:15px;line-height:1.45;font-weight:650}
+.beritarow:hover b{color:var(--green)}
