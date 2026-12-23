@@ -11,7 +11,7 @@ export default function AiDetail({ticker,a}){
     body:JSON.stringify({ticker,fakta:a.fakta,angka:a})});
    setNarasi(await r.json());}catch{setNarasi(null);}
   setLoading(false);};
- const rad=(-90+a.skor*1.8)*Math.PI/180;
+ const rad=(180-a.skor*1.8)*Math.PI/180;
  return <section className="panel aidetail">
   <div className="phead"><h2>AI STOCKWHISPER · {ticker}</h2>
    <button className="btnind" onClick={analisaBaru} disabled={loading}>
@@ -22,9 +22,9 @@ export default function AiDetail({ticker,a}){
     <path d="M20 105 A85 85 0 0 1 65 32" stroke="#ff4d6d" strokeWidth="13" fill="none" strokeLinecap="round"/>
     <path d="M72 28 A85 85 0 0 1 128 28" stroke="#ffd60a" strokeWidth="13" fill="none" strokeLinecap="round"/>
     <path d="M135 32 A85 85 0 0 1 180 105" stroke="#22e6a1" strokeWidth="13" fill="none" strokeLinecap="round"/>
-    <line x1="100" y1="105" x2={100+68*Math.cos(rad)} y2={105+68*Math.sin(rad)}
+    <line x1="100" y1="105" x2={100+62*Math.cos(rad)} y2={105-62*Math.sin(rad)}
      stroke="#e8eef7" strokeWidth="3" strokeLinecap="round"/>
-   </svg>
+   <circle cx="100" cy="105" r="6" fill="#e8eef7"/></svg>
    <b className="gaugeskor">{a.skor}<small>/100</small></b>
    <span className={"ailabel "+(a.label==="BUY"?"layak":a.label==="NETRAL"?"pantau":"lewati")}>{a.label}</span>
   </div>

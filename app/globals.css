@@ -269,3 +269,7 @@ html,body{overflow-x:hidden}
  .aikartu b{font-size:14px;word-break:break-word}
  .aidetail .phead h2{font-size:15px}
 }
+
+/* jarum gauge + kotak verdict sebaris */
+.aidetail .detail{grid-template-columns:repeat(3,1fr)}
+.gaugeskor{margin-top:-46px}
