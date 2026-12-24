@@ -104,7 +104,7 @@ export default function ChartTV({ ticker }) {
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
             renderer.render({ ...entry, overlay }, result, bars);
             chart.panes().forEach(p => p.getSeries().forEach(s => {
-              if (!sebelum.has(s)) peta.set(s, id);
+              if (!sebelum.has(s)) { peta.set(s, id); if (!peta.pertama) peta.pertama = {}; if (!peta.pertama[id]) { peta.pertama[id] = 1; try { s.applyOptions({ lastValueVisible: true, priceLineVisible: false }); } catch (e) {} } }
             }));
             if (!overlay) pane++;
           } catch (e) {
