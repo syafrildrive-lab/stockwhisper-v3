@@ -64,7 +64,7 @@ export default function ChartTV({ ticker }) {
         for (const id of INDIKATOR) {
           try {
             const entry = await loadIndicator(id);
-            if (!entry || mati) continue;
+            if (!entry) { terpasang.push(id + " kosong"); continue; } if (mati) return;
             const result = entry.calculate(bars, {});
             const overlay = !!(result && result.metadata && result.metadata.overlay);
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
@@ -72,7 +72,7 @@ export default function ChartTV({ ticker }) {
             if (!overlay) pane++;
             terpasang.push(id);
           } catch (e) {
-            console.warn("indikator gagal", id, e);
+            terpasang.push(id + " GAGAL: " + e.message);
           }
         }
 
