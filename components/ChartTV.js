@@ -379,36 +379,30 @@ export default function ChartTV({ ticker }) {
 
       {status && <div style={{ fontSize: 12, color: "#f85149", padding: "4px 2px", maxHeight: 32, overflow: "hidden" }}>{/lower than the chart timeframe/.test(status) ? "Ada indikator setingan Time Frame D, gak bisa di timeframe ini. Balik ke D atau ubah setingannya." : status}</div>}
       {buka && (
-        <div style={{
-          border: "1px solid #30363d", borderRadius: 8,
-          padding: 8, margin: "0 -10px 8px", background: "#0d1117",
-        }}>
-          <input
-            value={cari}
-            onChange={e => setCari(e.target.value)}
-            placeholder="Cari indikator..."
-            style={{
-              width: "100%", marginBottom: 8, boxSizing: "border-box",
-              background: "#161b22", color: "#c9d1d9",
-              border: "1px solid #30363d", borderRadius: 6, padding: "6px 8px",
-            }}
-          />
-          <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 8, whiteSpace: "nowrap" }}>
-            {GRUP_INDIKATOR.map(g => (
-              <button key={g} onClick={() => setGrupInd(g)} style={{ background: grupInd === g && !cariInd ? "#d1d4dc" : "#21262d", color: grupInd === g && !cariInd ? "#131722" : "#c9d1d9", border: 0, borderRadius: 999, padding: "5px 12px", fontSize: 13, cursor: "pointer", flexShrink: 0 }}>{g === "Favorit" ? "\u2605 Favorit" : g}</button>
-            ))}
-          </div>
-          <div style={{ maxHeight: 300, overflowY: "auto" }}>
-            {tampilSemua.slice(0, 300).map(id => (
-              <div key={id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 2px", color: "#c9d1d9" }}>
-                <label style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>
-                  <input type="checkbox" checked={aktif.includes(id)} onChange={() => toggle(id)} />{" "}{namaIndikator(id)}
-                </label>
-                <button aria-label={"Favorit " + namaIndikator(id)} onClick={() => bintangInd(id)} style={{ background: "transparent", border: 0, padding: "2px 6px", fontSize: 16, cursor: "pointer", color: indFav.includes(id) ? "#f5a623" : "#6e7681" }}>{indFav.includes(id) ? "\u2605" : "\u2606"}</button>
-              </div>
-            ))}
-            {tampilSemua.length > 300 && <div style={{ opacity: .6, padding: "4px 2px" }}>+{tampilSemua.length - 300} lagi, ketik buat nyaring</div>}
-            {!tampilSemua.length && <div style={{ opacity: .6, padding: "4px 2px" }}>{grupInd === "Favorit" && !cariInd ? "belum ada favorit, bintangin dari kelompok lain" : "nggak ketemu"}</div>}
+        <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setBuka(false)}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 8px", boxSizing: "border-box" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
+              <span style={{ fontSize: 20, fontWeight: 700 }}>Indicators</span>
+              <button aria-label="Tutup" onClick={() => setBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: terang ? "#131722" : "#d1d4dc", padding: "2px 6px" }}>{"\u00d7"}</button>
+            </div>
+            <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari indikator..."
+              style={{ width: "100%", boxSizing: "border-box", background: terang ? "#f0f3fa" : "#2a2e39", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: "10px 12px", fontSize: 15, outline: "none" }} />
+            <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "12px 0 8px", whiteSpace: "nowrap" }}>
+              {GRUP_INDIKATOR.map(g => (
+                <button key={g} onClick={() => setGrupInd(g)} style={{ background: grupInd === g && !cariInd ? (terang ? "#131722" : "#d1d4dc") : "transparent", color: grupInd === g && !cariInd ? (terang ? "#ffffff" : "#131722") : (terang ? "#131722" : "#d1d4dc"), border: `1px solid ${terang ? "#d6dcde" : "#434651"}`, borderRadius: 999, padding: "6px 14px", fontSize: 14, cursor: "pointer", flexShrink: 0 }}>{g === "Favorit" ? "\u2605 Favorit" : g}</button>
+              ))}
+            </div>
+            <div style={{ flex: 1, overflowY: "auto" }}>
+              {tampilSemua.slice(0, 300).map(id => (
+                <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 4px" }}>
+                  <button aria-label={"Favorit " + namaIndikator(id)} onClick={() => bintangInd(id)} style={{ background: "transparent", border: 0, padding: 2, fontSize: 17, cursor: "pointer", color: indFav.includes(id) ? "#f5a623" : "#787b86", flexShrink: 0 }}>{indFav.includes(id) ? "\u2605" : "\u2606"}</button>
+                  <span onClick={() => toggle(id)} style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer", fontSize: 15, color: aktif.includes(id) ? "#2962ff" : "inherit", fontWeight: aktif.includes(id) ? 700 : 400 }}>{namaIndikator(id)}</span>
+                  {aktif.includes(id) && <span style={{ color: "#2962ff", fontSize: 15, flexShrink: 0 }}>{"\u2713"}</span>}
+                </div>
+              ))}
+              {tampilSemua.length > 300 && <div style={{ opacity: .6, padding: "8px 4px" }}>+{tampilSemua.length - 300} lagi, ketik buat nyaring</div>}
+              {!tampilSemua.length && <div style={{ opacity: .6, padding: "8px 4px" }}>{grupInd === "Favorit" && !cariInd ? "belum ada favorit, bintangin dari kelompok lain" : "nggak ketemu"}</div>}
+            </div>
           </div>
         </div>
       )}
