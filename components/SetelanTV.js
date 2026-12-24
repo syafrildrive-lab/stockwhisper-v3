@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 export default function SetelanTV({ aktif, onUbah }) {
   const [buka, setBuka] = useState(false);
   const [daftar, setDaftar] = useState([]);
+  const [terbuka, setTerbuka] = useState("");
   const [nilai, setNilai] = useState(() => {
     try { return JSON.parse(localStorage.getItem("swSetelanTV") || "{}"); } catch (e) { return {}; }
   });
@@ -46,11 +47,11 @@ export default function SetelanTV({ aktif, onUbah }) {
           {daftar.map(({ id, cfg }) => (
             <div key={id} style={{ marginBottom:14 }}>
               <div style={{ display:"flex", justifyContent:"space-between", fontWeight:700, textTransform:"uppercase" }}>
-                <span>{id}</span>
+                <span onClick={() => setTerbuka(terbuka === id ? "" : id)}>{terbuka === id ? "▾ " : "▸ "}{id}</span>
                 <button onClick={() => reset(id)} style={{ background:"none", border:"none", color:"#f23645" }}>Reset</button>
               </div>
               {cfg.length === 0 && <div style={{ opacity:.6 }}>Tidak ada setelan</div>}
-              {cfg.map((f) => {
+              {(terbuka === id ? cfg : []).map((f) => {
                 const kunci = f.id || f.name;
                 const sekarang = nilai[id] && nilai[id][kunci] !== undefined ? nilai[id][kunci] : f.defval;
                 return (
