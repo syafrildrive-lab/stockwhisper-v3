@@ -86,7 +86,24 @@ function heikin(bars) {
   return hasil;
 }
 
-const TIPE = [["bars","Bars","\u2502\u2500"],["candles","Candles","\u25a5"],["hollow","Hollow candles","\u25a2"],["line","Line","\u2571"],["markers","Line with markers","\u2571\u00b7"],["step","Step line","\u2310"],["area","Area","\u25e2"],["baseline","Baseline","\u2571\u2500"],["columns","Columns","\u25ae\u25ae"],["heikin","Heikin Ashi","\u25a4"]];
+const TIPE = [["bars","Bars"],["candles","Candles"],["hollow","Hollow candles"],["line","Line"],["markers","Line with markers"],["step","Step line"],["area","Area"],["baseline","Baseline"],["columns","Columns"],["heikin","Heikin Ashi"]];
+
+function IkonTipe({ t }) {
+  const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" };
+  const isi = {
+    bars: <><path {...p} d="M6 3v12M3 7h3M6 12h3M13 5v10M10 9h3M13 13h3" /></>,
+    candles: <><path {...p} d="M6 2v3M6 13v3M13 4v2M13 11v3" /><rect x="4" y="5" width="4" height="8" {...p} /><rect x="11" y="6" width="4" height="5" {...p} /></>,
+    hollow: <><path {...p} d="M6 2v3M6 13v3M13 4v2M13 11v3" /><rect x="4" y="5" width="4" height="8" {...p} strokeDasharray="1.5 1.5" /><rect x="11" y="6" width="4" height="5" {...p} /></>,
+    line: <polyline {...p} points="2,13 7,7 10,10 16,4" />,
+    markers: <><polyline {...p} points="2,13 7,7 11,10 16,4" /><circle cx="7" cy="7" r="1.8" {...p} /><circle cx="11" cy="10" r="1.8" {...p} /></>,
+    step: <polyline {...p} points="2,14 6,14 6,8 11,8 11,4 16,4" />,
+    area: <><polyline {...p} points="2,13 7,7 10,10 16,4" /><path d="M2 13 L7 7 L10 10 L16 4 L16 15 L2 15 Z" fill="currentColor" opacity=".35" stroke="none" /></>,
+    baseline: <><polyline {...p} points="2,12 6,6 9,13 13,7 16,9" /><path {...p} strokeDasharray="2 2" d="M2 10h14" /></>,
+    columns: <><rect x="3" y="8" width="3" height="7" {...p} /><rect x="8" y="4" width="3" height="11" {...p} /><rect x="13" y="10" width="3" height="5" {...p} /></>,
+    heikin: <><path {...p} d="M6 2v3M6 13v3M13 4v2M13 10v3" /><rect x="4" y="5" width="4" height="8" {...p} /><rect x="11" y="6" width="4" height="4" {...p} /><path {...p} d="M11 15h4" /></>,
+  }[t];
+  return <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block" }}>{isi}</svg>;
+}
 
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
@@ -296,8 +313,8 @@ export default function ChartTV({ ticker }) {
         </>); })()}
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         {(() => { const tampilTipe = TIPE.filter(([t]) => tipeFav.includes(t) || t === tipe); return (<>
-          {tampilTipe.map(([t, label, ikon]) => (
-            <button key={t} title={label} aria-label={label} onClick={() => { if (tampilTipe.length === 1) { setMenuTipe(!menuTipe); setMenuTf(false); } else pilihTipe(t); }} style={{ background: tipe === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tipe === t ? "#26a69a" : "#787b86", border: 0, borderRadius: 6, padding: "6px 6px", fontSize: 14, cursor: "pointer" }}>{ikon}</button>
+          {tampilTipe.map(([t, label]) => (
+            <button key={t} title={label} aria-label={label} onClick={() => { if (tampilTipe.length === 1) { setMenuTipe(!menuTipe); setMenuTf(false); } else pilihTipe(t); }} style={{ background: tipe === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tipe === t ? "#26a69a" : "#787b86", border: 0, borderRadius: 6, padding: "6px 6px", cursor: "pointer", display: "flex", alignItems: "center" }}><IkonTipe t={t} /></button>
           ))}
           {tampilTipe.length > 1 && (
             <button aria-label="Semua tipe chart" onClick={() => { setMenuTipe(!menuTipe); setMenuTf(false); }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
@@ -328,9 +345,9 @@ export default function ChartTV({ ticker }) {
       )}
       {menuTipe && (
         <div style={{ position: "absolute", top: 40, left: 120, zIndex: 60, width: 250, maxWidth: "86vw", maxHeight: "70vh", overflowY: "auto", borderRadius: 8, padding: "6px 0", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", boxShadow: "0 8px 28px rgba(0,0,0,.45)", border: `1px solid ${terang ? "#e0e3eb" : "#2a2e39"}` }}>
-          {TIPE.map(([t, label, ikon]) => (
+          {TIPE.map(([t, label]) => (
             <div key={t} onClick={() => { pilihTipe(t); setMenuTipe(false); }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 8px 9px 14px", cursor: "pointer", fontSize: 14, background: tipe === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent" }}>
-              <span><span style={{ display: "inline-block", width: 28, color: "#787b86" }}>{ikon}</span>{label}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ color: "#787b86" }}><IkonTipe t={t} /></span>{label}</span>
               <button aria-label={"Favorit " + label} onClick={e => { e.stopPropagation(); bintangTipe(t); }} style={{ background: "transparent", border: 0, padding: "2px 8px", fontSize: 16, cursor: "pointer", color: tipeFav.includes(t) ? "#f5a623" : "#787b86" }}>{tipeFav.includes(t) ? "\u2605" : "\u2606"}</button>
             </div>
           ))}
