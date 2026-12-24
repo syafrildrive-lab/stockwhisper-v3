@@ -292,6 +292,7 @@ export default function ChartTV({ ticker }) {
         chart.panes().forEach((p, i) => p.getSeries().forEach(s => { if (!sebelum.has(s)) { series.push(s); di = i; } }));
         try {
           if (series[0]) series[0].applyOptions({ lastValueVisible: true, priceLineVisible: false });
+          if (overlay) series.forEach(s => { try { s.applyOptions({ autoscaleInfoProvider: () => null }); } catch (e) {} });
           warna = warnai(series, pilihan[id] || {}, id);
           if (tersembunyi.includes(id)) { if (overlay) { try { renderer?.clear?.(); } catch (e) {} } series.forEach(s => { try { s.applyOptions({ visible: false }); } catch (e) {} }); }
         } catch (e) { masalah.push(id + ": " + e.message); }
@@ -406,7 +407,7 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
-      {ohlc && <div style={{ fontSize: 12, padding: "2px 2px 4px", color: terang ? "#131722" : "#d1d4dc", whiteSpace: "nowrap", overflow: "hidden" }}><b>{kode}</b> <span style={{ color: ohlc.close >= ohlc.open ? "#089981" : "#f23645" }}>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} {ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</span></div>}
+      {ohlc && <div style={{ fontSize: 12, padding: "4px 12px", margin: "0 -10px", background: terang ? "#ffffff" : "#131722", color: terang ? "#131722" : "#d1d4dc", whiteSpace: "nowrap", overflow: "hidden" }}><b>{kode}</b> <span style={{ color: ohlc.close >= ohlc.open ? "#089981" : "#f23645" }}>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} {ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</span></div>}
       <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
 
