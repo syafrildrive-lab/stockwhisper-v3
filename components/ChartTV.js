@@ -1,11 +1,37 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const INDIKATOR = ["ema", "rsi", "macd"];
+const DAFTAR = [
+  "ema","sma","bb","ichimoku","keltner","donchian","parabolic-sar",
+  "supertrend","williams-alligator","envelope","ma-cross","ma-ribbon",
+  "zigzag","vwap","hull-suite","ssl-channel","alpha-trend","half-trend",
+  "ut-bot","chandelier-exit","rsi","macd","stoch","stoch-rsi","adx",
+  "atr","cci","mfi","obv","momentum","roc","williams-r",
+  "awesome-oscillator","dmi","aroon","vortex","tsi","squeeze-momentum",
+  "wavetrend","qqe-mod","macd-4c","rvol","chaikin-mf","bb-percent-b",
+  "connors-rsi","relative-volume-at-time"
+];
 
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("memuat...");
+  const [buka, setBuka] = useState(false);
+  const [cari, setCari] = useState("");
+  const [aktif, setAktif] = useState(() => {
+    try {
+      const s = localStorage.getItem("swIndikatorTV");
+      if (s) return JSON.parse(s);
+    } catch (e) {}
+    return ["ema", "rsi", "macd"];
+  });
+
+  function toggle(id) {
+    setAktif(prev => {
+      const baru = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
+      try { localStorage.setItem("swIndikatorTV", JSON.stringify(baru)); } catch (e) {}
+      return baru;
+    });
+  }
 
   useEffect(() => {
     let chart = null;
@@ -61,10 +87,11 @@ export default function ChartTV({ ticker }) {
 
         let pane = 1;
         const terpasang = [];
-        for (const id of INDIKATOR) {
+        for (const id of aktif) {
           try {
             const entry = await loadIndicator(id);
-            if (!entry) { terpasang.push(id + " kosong"); continue; } if (mati) return;
+            if (!entry) { terpasang.push(id + " kosong"); continue; }
+            if (mati) return;
             const result = entry.calculate(bars, {});
             const overlay = !!(result && result.metadata && result.metadata.overlay);
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
@@ -76,19 +103,53 @@ export default function ChartTV({ ticker }) {
           }
         }
 
-        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 120), to: bars.length + 5 });
-        setStatus(ticker + " · " + bars.length + " candle · indikator: " + terpasang.join(", "));
+        chart.timeScale().setVisibleLogicalRange({
+          from: Math.max(0, bars.length - 120),
+          to: bars.length + 5,
+        });
+        setStatus(ticker + " · " + bars.length + " candle · " + terpasang.join(", "));
       } catch (e) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
 
     return () => { mati = true; if (chart) chart.remove(); };
-  }, [ticker]);
+  }, [ticker, aktif.join(",")]);
+
+  const tampil = DAFTAR.filter(id => id.includes(cari.trim().toLowerCase()));
 
   return (
     <div>
-      <div style={{ fontSize: 12, opacity: .7, padding: "6px 2px" }}>{status}</div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 2px" }}>
+        <button onClick={() => setBuka(!buka)}>
+          Indikator {aktif.length}/{DAFTAR.length}
+        </button>
+        <span style={{ fontSize: 12, opacity: .7 }}>{status}</span>
+      </div>
+
+      {buka && (
+        <div style={{ border: "1px solid #30363d", borderRadius: 8, padding: 8, marginBottom: 8 }}>
+          <input
+            value={cari}
+            onChange={e => setCari(e.target.value)}
+            placeholder="Cari indikator..."
+            style={{ width: "100%", marginBottom: 8 }}
+          />
+          <div style={{ maxHeight: 260, overflowY: "auto" }}>
+            {tampil.map(id => (
+              <label key={id} style={{ display: "block", padding: "4px 2px" }}>
+                <input
+                  type="checkbox"
+                  checked={aktif.includes(id)}
+                  onChange={() => toggle(id)}
+                />{" "}{id}
+              </label>
+            ))}
+            {!tampil.length && <div style={{ opacity: .6 }}>nggak ketemu</div>}
+          </div>
+        </div>
+      )}
+
       <div ref={kotak} style={{ width: "100%" }} />
     </div>
   );
