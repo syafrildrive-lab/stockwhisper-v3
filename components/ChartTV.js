@@ -105,24 +105,6 @@ function IkonTipe({ t }) {
   return <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block" }}>{isi}</svg>;
 }
 
-const ALAT = [["cursor","Cursor"],["trend-line","Trend Line"],["ray","Ray"],["extended-line","Extended Line"],["horizontal-line","Horizontal Line"],["horizontal-ray","Horizontal Ray"],["vertical-line","Vertical Line"],["cross-line","Cross Line"],["parallel-channel","Parallel Channel"],["fib-retracement","Fib Retracement"],["trend-based-fib-extension","Fib Extension"],["rectangle","Rectangle"],["circle","Circle"],["arrow","Arrow"],["brush","Brush"],["price-range","Price Range"],["long-position","Long Position"],["short-position","Short Position"],["anchored-vwap","Anchored VWAP"],["text","Text"],["eraser","Eraser"]];
-function IkonAlat({ t }) {
-  const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" };
-  const isi = {
-    cursor: <path {...p} d="M5 3l8 7-4.5.5L11 15l-2 1-2.3-4.3L4 14z" />,
-    "trend-line": <><path {...p} d="M3 15L15 3" /><circle cx="3" cy="15" r="1.6" {...p} /><circle cx="15" cy="3" r="1.6" {...p} /></>,
-    ray: <><path {...p} d="M3 15L16 2" /><circle cx="3" cy="15" r="1.6" {...p} /></>,
-    "horizontal-line": <><path {...p} d="M2 9h14" /><circle cx="9" cy="9" r="1.6" {...p} /></>,
-    "horizontal-ray": <><path {...p} d="M5 9h11" /><circle cx="5" cy="9" r="1.6" {...p} /></>,
-    "vertical-line": <><path {...p} d="M9 2v14" /><circle cx="9" cy="9" r="1.6" {...p} /></>,
-    "fib-retracement": <><path {...p} d="M3 3h12M3 7h12M3 11h12M3 15h12M3 15L15 3" /></>,
-    rectangle: <rect x="3" y="5" width="12" height="9" {...p} />,
-    arrow: <><path {...p} d="M3 15L14 4M9 4h5v5" /></>,
-    text: <path {...p} d="M4 4h10M9 4v11" />,
-    eraser: <><path {...p} d="M11 3l4 4-7 7H5l-2-2zM5 16h11" /></>,
-  }[t] || <path {...p} d="M3 15L15 3" />;
-  return <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block" }}>{isi}</svg>;
-}
 
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
@@ -153,50 +135,6 @@ export default function ChartTV({ ticker }) {
   const dataRef = useRef(null);
   const pasangRef = useRef({});
   const [siapData, setSiapData] = useState(0);
-  const [alat, setAlat] = useState("cursor");
-  const [menuAlat, setMenuAlat] = useState(false);
-  const [alatFav, setAlatFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swAlatFavoritTV2")); if (Array.isArray(f)) return f.map(x => ({ trend: "trend-line", hline: "horizontal-line", fib: "fib-retracement", rect: "rectangle" }[x] || x)); } catch (e) {} return ["trend-line", "horizontal-line", "fib-retracement"]; });
-  const gambarRef = useRef(null);
-  const [bidik, setBidik] = useState(null);
-  const [magnet, setMagnet] = useState(false);
-  const JUMLAH_TITIK = { "horizontal-line": 1, "horizontal-ray": 1, "vertical-line": 1, "cross-line": 1, "long-position": 1, "short-position": 1, "anchored-vwap": 1, "parallel-channel": 3, "trend-based-fib-extension": 3 };
-  function titikBidik() {
-    const d = dataRef.current; if (!d || !d.candle || !bidik) return null;
-    let logical = d.chart.timeScale().coordinateToLogical(bidik.x);
-    let price = d.candle.coordinateToPrice(bidik.y);
-    if (logical == null || price == null) return null;
-    const bars = d.bars;
-    if (magnet) { const i = Math.max(0, Math.min(bars.length - 1, Math.round(logical))); logical = i; const b = bars[i]; price = [b.open, b.high, b.low, b.close].reduce((a, v) => Math.abs(v - price) < Math.abs(a - price) ? v : a); }
-    let time;
-    if (logical <= 0) time = bars[0].time + logical * (bars[1].time - bars[0].time);
-    else if (logical >= bars.length - 1) time = bars[bars.length - 1].time + (logical - bars.length + 1) * (bars[bars.length - 1].time - bars[bars.length - 2].time);
-    else { const i = Math.floor(logical); time = bars[i].time + (logical - i) * (bars[i + 1].time - bars[i].time); }
-    return { time: Math.round(time), price };
-  }
-  function xyTitik(tk) {
-    const d = dataRef.current; if (!d || !d.candle) return null;
-    const bars = d.bars; let idx = bars.findIndex(b => b.time >= tk.time);
-    if (idx < 0) idx = bars.length - 1;
-    const x = d.chart.timeScale().logicalToCoordinate(idx);
-    const y = d.candle.priceToCoordinate(tk.price);
-    return x == null || y == null ? null : { x, y };
-  }
-  function kunciBidik() {
-    const tk = titikBidik(); const m = gambarRef.current;
-    if (!tk || !m || !bidik) return;
-    const titik = [...bidik.titik, tk];
-    if (titik.length >= (JUMLAH_TITIK[alat] || 2)) { m.add({ kind: alat, points: titik }); setBidik(null); pilihAlat("cursor"); }
-    else setBidik({ ...bidik, titik });
-  }
-  const alatRef = useRef("cursor");
-  function pilihAlat(t) {
-    const m = gambarRef.current;
-    if (["cursor", "eraser", "brush", "text"].includes(t)) { setBidik(null); if (m) m.setTool(t === "brush" || t === "text" ? t : null); }
-    else { if (m) m.setTool(null); const w = kotak.current ? kotak.current.clientWidth : 340; const h = posisi.tinggi[0] || 320; setBidik({ x: Math.round(w / 2), y: Math.round(h / 2), titik: [] }); }
-    setAlat(t); alatRef.current = t;
-  }
-  useEffect(() => { const m = gambarRef.current; if (m) m.setMagnet(magnet ? "weak" : "off"); }, [magnet]);
-  useEffect(() => { const m = gambarRef.current; if (m) m.setDrawingsVisible(!sembunyiGambar); }, [sembunyiGambar]);
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
@@ -283,19 +221,6 @@ export default function ChartTV({ ticker }) {
         chart.timeScale().applyOptions({ rightOffset: 3 });
         if (bars.length < 60) chart.timeScale().fitContent(); else chart.timeScale().setVisibleLogicalRange({ from: bars.length - 120, to: bars.length + 5 });
         dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer };
-        try {
-          const { DrawingManager } = await import("lightweight-charts-drawing");
-          if (!mati) {
-            const m = new DrawingManager(chart, candle, { magnet: "off", touchHitTolerance: 22, keyboard: false, dragToPlace: true, clampToPane: true });
-            gambarRef.current = m;
-            try { const g = JSON.parse(localStorage.getItem("swGambarTV2")) || {}; if (g[kode]) m.importJSON(g[kode]); } catch (e) {}
-            m.on("tool", kind => { if (alatRef.current !== "eraser") { alatRef.current = kind || "cursor"; setAlat(kind || "cursor"); } });
-            m.on("change", () => { try { const g = JSON.parse(localStorage.getItem("swGambarTV2")) || {}; g[kode] = m.exportJSON(); localStorage.setItem("swGambarTV2", JSON.stringify(g)); } catch (e) {} });
-            m.on("selection", ids => { if (alatRef.current === "eraser" && ids && ids.length) ids.forEach(id => m.remove(id)); });
-            m.on("textEdit", ev => { const isi = window.prompt("Teks:", (ev && ev.drawing && ev.drawing.text) || ""); if (isi != null && ev && ev.drawing) m.update({ ...ev.drawing, text: isi }); });
-            if (alatRef.current !== "cursor" && alatRef.current !== "eraser") m.setTool(alatRef.current);
-          }
-        } catch (e) { if (!mati) setStatus("alat gambar gagal dimuat: " + e.message); }
         setSiapData(n => n + 1);
         jam = setInterval(() => {
           let y = 0;
@@ -309,7 +234,7 @@ export default function ChartTV({ ticker }) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
-    return () => { mati = true; try { gambarRef.current?.destroy(); } catch (e) {} gambarRef.current = null; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
+    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
   }, [kode, tf, tipe]);
 
   // pasang indikator di chart yang sama: tanpa ambil data lagi dan tanpa buat ulang chart
@@ -407,8 +332,6 @@ export default function ChartTV({ ticker }) {
           <span style={{ fontSize: 16 }}>{"\u0192\u2093"}</span> {aktif.length}
         </button>
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
-        <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
-        <button aria-label="Alat gambar" onClick={() => { setMenuAlat(!menuAlat); setMenuTf(false); setMenuTipe(false); }} style={{ background: alat !== "cursor" ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: alat !== "cursor" ? "#2962ff" : (terang ? "#131722" : "#d1d4dc"), border: 0, borderRadius: 6, padding: "6px 7px", cursor: "pointer", display: "flex", alignItems: "center" }}><IkonAlat t={alat === "cursor" ? "trend-line" : alat} /></button>
         <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
       {menuTf && (
@@ -433,30 +356,6 @@ export default function ChartTV({ ticker }) {
         </div>
       )}
 
-      {alatFav.length > 0 && (
-        <div style={{ display: "flex", gap: 2, alignItems: "center", padding: "2px 4px", overflowX: "auto", whiteSpace: "nowrap", background: terang ? "#ffffff" : "#131722", margin: "0 -10px", borderTop: `1px solid ${terang ? "#e0e3eb" : "#1e222d"}` }}>
-          {["cursor", ...alatFav.filter(t => t !== "cursor")].map(t => (
-            <button key={t} title={(ALAT.find(a => a[0] === t) || [])[1]} aria-label={(ALAT.find(a => a[0] === t) || [])[1]} onClick={() => { pilihAlat(t); }} style={{ background: alat === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: alat === t ? "#2962ff" : "#787b86", border: 0, borderRadius: 6, padding: "5px 7px", cursor: "pointer", display: "flex" }}><IkonAlat t={t} /></button>
-          ))}
-          <span style={{ width: 1, alignSelf: "stretch", margin: "3px 4px", background: terang ? "#e0e3eb" : "#2a2e39" }} />
-          <button title="Magnet OHLC" onClick={() => setMagnet(!magnet)} style={{ background: magnet ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: magnet ? "#2962ff" : "#787b86", border: 0, borderRadius: 6, padding: "5px 8px", fontSize: 15, cursor: "pointer" }}>{"\u{1F9F2}"}</button>
-          <button title="Kunci gambar" onClick={() => { const baru = !kunciGambar; setKunciGambar(baru); const m = gambarRef.current; if (m) m.drawings().forEach(d => m.update({ ...d, locked: baru })); }} style={{ background: kunciGambar ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: kunciGambar ? "#2962ff" : "#787b86", border: 0, borderRadius: 6, padding: "5px 8px", fontSize: 14, cursor: "pointer" }}>{kunciGambar ? "\u{1F512}" : "\u{1F513}"}</button>
-          <button title="Sembunyikan gambar" onClick={() => setSembunyiGambar(!sembunyiGambar)} style={{ background: sembunyiGambar ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: sembunyiGambar ? "#2962ff" : "#787b86", border: 0, borderRadius: 6, padding: "5px 8px", fontSize: 14, cursor: "pointer" }}>{"\u{1F441}"}</button>
-          <button title="Hapus semua gambar" onClick={() => { const m = gambarRef.current; if (!kunciGambar && m && m.drawings().length && window.confirm("Hapus semua gambar di " + kode + "?")) m.clear(); }} style={{ background: "transparent", color: "#787b86", border: 0, borderRadius: 6, padding: "5px 8px", fontSize: 14, cursor: "pointer" }}>{"\u{1F5D1}"}</button>
-          {alat !== "cursor" && <span style={{ fontSize: 11, color: "#787b86", paddingLeft: 4 }}>{alat === "eraser" ? "ketuk gambar buat hapus" : bidik ? "seret bidik, ketuk buat kunci titik " + (bidik.titik.length + 1) : "ketuk titik di chart"}</span>}
-        </div>
-      )}
-      {menuAlat && (
-        <div style={{ position: "absolute", top: 40, right: 6, zIndex: 60, width: 260, maxWidth: "86vw", maxHeight: "72vh", overflowY: "auto", borderRadius: 8, padding: "6px 0", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", boxShadow: "0 8px 28px rgba(0,0,0,.45)", border: `1px solid ${terang ? "#e0e3eb" : "#2a2e39"}` }}>
-          <div style={{ fontSize: 11, letterSpacing: 1, color: "#787b86", padding: "6px 14px" }}>ALAT GAMBAR</div>
-          {ALAT.map(([t, label]) => (
-            <div key={t} onClick={() => { pilihAlat(t); setMenuAlat(false); }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 8px 9px 14px", cursor: "pointer", fontSize: 14, background: alat === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ color: "#787b86" }}><IkonAlat t={t} /></span>{label}</span>
-              {t !== "cursor" && <button aria-label={"Favorit " + label} onClick={e => { e.stopPropagation(); bintangAlat(t); }} style={{ background: "transparent", border: 0, padding: "2px 8px", fontSize: 16, cursor: "pointer", color: alatFav.includes(t) ? "#f5a623" : "#787b86" }}>{alatFav.includes(t) ? "\u2605" : "\u2606"}</button>}
-            </div>
-          ))}
-        </div>
-      )}
       {status && <div style={{ fontSize: 12, color: "#f85149", padding: "4px 2px", maxHeight: 32, overflow: "hidden" }}>{/lower than the chart timeframe/.test(status) ? "Ada indikator setingan Time Frame D, gak bisa di timeframe ini. Balik ke D atau ubah setingannya." : status}</div>}
       {buka && (
         <div style={{
@@ -492,28 +391,6 @@ export default function ChartTV({ ticker }) {
         <div ref={kotak} style={{ width: "100%" }} />
 
 
-        {bidik && (() => {
-          const tk = titikBidik();
-          const labelHarga = tk ? fmt(tk.price) : "";
-          const labelTanggal = tk ? new Date(tk.time * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "2-digit" }) : "";
-          const awal = bidik.titik.length ? xyTitik(bidik.titik[bidik.titik.length - 1]) : null;
-          return (
-          <div
-            onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.dataset.awal = e.clientX + "," + e.clientY; e.currentTarget.dataset.bidikAwal = bidik.x + "," + bidik.y; e.currentTarget.dataset.gerak = ""; }}
-            onPointerMove={e => { if (!e.buttons) return; const r = e.currentTarget.getBoundingClientRect(); const [ax, ay] = (e.currentTarget.dataset.awal || "0,0").split(",").map(Number); if (Math.hypot(e.clientX - ax, e.clientY - ay) > 8) e.currentTarget.dataset.gerak = "1"; if (e.currentTarget.dataset.gerak) { const [bx, by] = (e.currentTarget.dataset.bidikAwal || "0,0").split(",").map(Number); setBidik(b => b && { ...b, x: Math.max(0, Math.min(bx + e.clientX - ax, r.width - 46)), y: Math.max(0, Math.min(by + e.clientY - ay, (posisi.tinggi[0] || r.height) - 2)) }); } }}
-            onPointerUp={e => { if (!e.currentTarget.dataset.gerak) kunciBidik(); }}
-            style={{ position: "absolute", inset: 0, zIndex: 6, touchAction: "none", cursor: "crosshair" }}
-          >
-            <div style={{ position: "absolute", left: bidik.x, top: 0, bottom: 0, borderLeft: "1px dashed #2962ff", pointerEvents: "none" }} />
-            <div style={{ position: "absolute", top: bidik.y, left: 0, right: 0, borderTop: "1px dashed #2962ff", pointerEvents: "none" }} />
-            {awal && <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}><line x1={awal.x} y1={awal.y} x2={bidik.x} y2={bidik.y} stroke="#2962ff" strokeWidth="1.6" /><circle cx={awal.x} cy={awal.y} r="4" fill="#fff" stroke="#2962ff" strokeWidth="1.6" /></svg>}
-            <div style={{ position: "absolute", left: bidik.x - 4, top: bidik.y - 4, width: 8, height: 8, borderRadius: "50%", background: "#2962ff", pointerEvents: "none" }} />
-            <div style={{ position: "absolute", right: 0, top: bidik.y - 10, width: 44, textAlign: "center", fontSize: 11, fontWeight: 700, color: "#fff", background: "#131722", borderRadius: 3, padding: "2px 0", pointerEvents: "none" }}>{labelHarga}</div>
-            <div style={{ position: "absolute", left: Math.max(0, bidik.x - 38), bottom: 0, width: 76, textAlign: "center", fontSize: 11, fontWeight: 700, color: "#fff", background: "#131722", borderRadius: 3, padding: "2px 0", pointerEvents: "none" }}>{labelTanggal}</div>
-            <button aria-label="Batal gambar" onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()} onClick={() => pilihAlat("cursor")} style={{ position: "absolute", right: 52, top: (posisi.tinggi[0] || 320) - 52, width: 42, height: 42, borderRadius: "50%", border: 0, background: "#2a2e39", color: "#d1d4dc", fontSize: 18, cursor: "pointer" }}>{"\u2715"}</button>
-          </div>
-          );
-        })()}
         <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
       </div>
     </div>
