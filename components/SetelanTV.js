@@ -11,8 +11,8 @@ const Sampah = () => <Ikon d="M4 7h16 M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M6 
 const Panah = ({ naik }) => <Ikon d={naik ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />;
 const Silang = () => <Ikon d="M6 6l12 12 M18 6L6 18" />;
 const Titik = () => <Ikon d="M5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />;
-const NAMA = { "ema": "EMA", "sma": "SMA", "bb": "BB", "ichimoku": "Ichimoku", "keltner": "KC", "donchian": "DC", "parabolic-sar": "SAR", "supertrend": "Supertrend", "williams-alligator": "Alligator", "envelope": "ENV", "ma-cross": "MA Cross", "ma-ribbon": "MA Ribbon", "zigzag": "ZigZag", "vwap": "VWAP", "hull-suite": "Hull Suite", "ssl-channel": "SSL Channel", "alpha-trend": "AlphaTrend", "half-trend": "HalfTrend", "ut-bot": "UT Bot", "chandelier-exit": "Chandelier Exit", "rsi": "RSI", "macd": "MACD", "stoch": "Stoch", "stoch-rsi": "Stoch RSI", "adx": "ADX", "atr": "ATR", "cci": "CCI", "mfi": "MFI", "obv": "OBV", "momentum": "Momentum", "roc": "ROC", "williams-r": "Williams %R", "awesome-oscillator": "AO", "dmi": "DMI", "aroon": "Aroon", "vortex": "Vortex", "tsi": "TSI", "squeeze-momentum": "Squeeze Momentum", "wavetrend": "WaveTrend", "qqe-mod": "QQE MOD", "macd-4c": "MACD-4C", "rvol": "RVOL", "chaikin-mf": "CMF", "bb-percent-b": "BB %B", "connors-rsi": "Connors RSI", "relative-volume-at-time": "RVOL at Time" };
-export const namaIndikator = (id) => (NAMA[id] || id).toUpperCase();
+const NAMA = { "ema": "EMA", "sma": "SMA", "bb": "BB", "ichimoku": "Ichimoku", "keltner": "KC", "donchian": "DC", "parabolic-sar": "SAR", "supertrend": "Supertrend", "williams-alligator": "Alligator", "envelope": "ENV", "ma-cross": "MA Cross", "ma-ribbon": "MA Ribbon", "zigzag": "ZigZag", "vwap": "VWAP", "hull-suite": "Hull Suite", "ssl-channel": "SSL Channel", "alpha-trend": "AlphaTrend", "half-trend": "HalfTrend", "ut-bot": "UT Bot", "chandelier-exit": "Chandelier Exit", "rsi": "RSI", "macd": "MACD", "stoch": "Stochastic", "stoch-rsi": "Stochastic RSI", "adx": "ADX", "atr": "ATR", "cci": "CCI", "mfi": "MFI", "obv": "OBV", "momentum": "Momentum", "roc": "ROC", "williams-r": "Williams %R", "awesome-oscillator": "AO", "dmi": "DMI", "aroon": "Aroon", "vortex": "Vortex", "tsi": "TSI", "squeeze-momentum": "Squeeze Momentum", "wavetrend": "WaveTrend", "qqe-mod": "QQE Mod", "macd-4c": "MACD-4C", "rvol": "RVOL", "chaikin-mf": "CMF", "bb-percent-b": "BB %B", "connors-rsi": "Connors RSI", "relative-volume-at-time": "RVOL at Time" };
+export const namaIndikator = (id) => NAMA[id] || id;
 // jumlah angka setelan utama yang tampil di legend
 const UTAMA = { "ema": 1, "sma": 1, "bb": 2, "ichimoku": 3, "keltner": 2, "donchian": 1, "supertrend": 2, "williams-alligator": 3, "envelope": 2, "ma-cross": 2, "ma-ribbon": 4, "zigzag": 2, "vwap": 0, "hull-suite": 1, "ssl-channel": 1, "alpha-trend": 2, "half-trend": 2, "ut-bot": 2, "chandelier-exit": 2, "rsi": 1, "macd": 3, "stoch": 3, "stoch-rsi": 4, "adx": 2, "atr": 1, "cci": 1, "mfi": 1, "obv": 0, "momentum": 1, "roc": 1, "williams-r": 1, "awesome-oscillator": 0, "dmi": 2, "aroon": 1, "vortex": 1, "tsi": 3, "squeeze-momentum": 4, "wavetrend": 2, "qqe-mod": 3, "macd-4c": 3, "rvol": 1, "chaikin-mf": 1, "bb-percent-b": 2, "connors-rsi": 3, "relative-volume-at-time": 1 };
 const PALET = ["#d1d4dc","#f23645","#ff9800","#ffeb3b","#089981","#00bcd4","#2962ff","#7e57c2","#e91e63","#787b86"];
@@ -123,7 +123,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }
         </div>
       ))}
       {dipilih && createPortal(
-        <div style={{ position:"fixed", inset:0, zIndex:1000, background:"#131722", color:"#d1d4dc", display:"flex", flexDirection:"column" }}>
+        <div style={{ position:"fixed", inset:0, zIndex:1000, background:"#131722", opacity:1, transition:"none", animation:"none", color:"#d1d4dc", display:"flex", flexDirection:"column" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"16px 16px 8px" }}>
             <b style={{ fontSize:17 }}>{namaIndikator(dipilih.id)}</b>
             <button aria-label="Tutup" style={ikon} onClick={batal}><Silang /></button>
@@ -155,9 +155,9 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }
             {tabAktif === "Corak" && (posisi.idWarna[dipilih.id] || []).map((g) => (
               <div key={g.kunci} style={{ padding:"10px 0" }}>
                 <div style={{ marginBottom:8 }}>{g.label}</div>
-                <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
+                <div style={{ display:"flex", flexWrap:"nowrap", gap:6 }}>
                   {[...new Set([g.asli, ...PALET])].map((w) => (
-                    <button key={w} aria-label={"Warna " + w} onClick={() => ubahWarna(dipilih.id, g.kunci, w)} style={{ width:26, height:26, minWidth:0, padding:0, borderRadius:6, background:w, cursor:"pointer", border:((warna[dipilih.id] || {})[g.kunci] || g.asli) === w ? "2px solid #fff" : "2px solid transparent" }} />
+                    <button key={w} aria-label={"Warna " + w} onClick={() => ubahWarna(dipilih.id, g.kunci, w)} style={{ flex:"1 1 0", maxWidth:26, aspectRatio:"1", minWidth:0, padding:0, borderRadius:6, background:w, cursor:"pointer", border:((warna[dipilih.id] || {})[g.kunci] || g.asli) === w ? "2px solid #fff" : "2px solid transparent" }} />
                   ))}
                 </div>
               </div>

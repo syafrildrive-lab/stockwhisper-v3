@@ -21,7 +21,24 @@ function fmt(v) {
 }
 
 // terapkan warna pilihan ke series indikator; kembalikan daftar warna asli untuk tab Corak
-function warnai(series, pilihan) {
+const LABEL_GARIS = {
+  "ichimoku": ["Tenkan-sen","Kijun-sen","Senkou Span A","Senkou Span B","Chikou Span"],
+  "bb": ["Upper","Basis","Lower"],
+  "keltner": ["Upper","Basis","Lower"],
+  "donchian": ["Upper","Basis","Lower"],
+  "envelope": ["Upper","Basis","Lower"],
+  "macd": ["MACD","Signal","Histogram"],
+  "stoch": ["%K","%D"],
+  "stoch-rsi": ["%K","%D"],
+  "adx": ["ADX","+DI","-DI"],
+  "dmi": ["ADX","+DI","-DI"],
+  "aroon": ["Aroon Up","Aroon Down"],
+  "vortex": ["VI+","VI-"],
+  "williams-alligator": ["Jaw","Teeth","Lips"],
+  "ma-cross": ["MA Cepat","MA Lambat"],
+  "ssl-channel": ["SSL Up","SSL Down"],
+};
+function warnai(series, pilihan, id) {
   const hasil = [];
   series.forEach((s, n) => {
     const opsi = s.options(), data = s.data();
@@ -33,7 +50,7 @@ function warnai(series, pilihan) {
     const semua = titik.length > 6;
     const penuh = data.length > 0 && data.every(d => d.color);
     const asli = semua ? ["*"] : [...new Set([...(penuh ? [] : kunciOpsi.map(k => opsi[k])), ...titik])];
-    asli.forEach((w, i) => hasil.push({ kunci: n + "|" + w, asli: semua ? titik[0] : w, label: (opsi.title || "Garis " + (n + 1)) + (asli.length > 1 ? " (" + (i + 1) + ")" : "") }));
+    asli.forEach((w, i) => hasil.push({ kunci: n + "|" + w, asli: semua ? titik[0] : w, label: ((LABEL_GARIS[id] || [])[n] || opsi.title || "Garis " + (n + 1)) + (asli.length > 1 ? " (" + (i + 1) + ")" : "") }));
     const ganti = w => pilihan[n + "|" + (semua ? "*" : w)];
     kunciOpsi.forEach(k => { const w = ganti(opsi[k]); if (w) s.applyOptions({ [k]: w }); });
     if (titik.some(ganti)) s.setData(data.map(d => d.color && d.color !== "transparent" && ganti(d.color) ? { ...d, color: ganti(d.color) } : d));
@@ -170,7 +187,7 @@ export default function ChartTV({ ticker }) {
         try {
           const result = entry.calculate(bars, (setelan[id] || {}));
           const overlay = !!(result && result.metadata && result.metadata.overlay);
-          renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
+          renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane, preserveEmptyPane: !overlay && tersembunyi.includes(id) });
           renderer.render({ ...entry, overlay }, result, bars);
           if (!overlay) pane++;
         } catch (e) { masalah.push(id + " GAGAL: " + e.message); }
@@ -178,8 +195,8 @@ export default function ChartTV({ ticker }) {
         chart.panes().forEach((p, i) => p.getSeries().forEach(s => { if (!sebelum.has(s)) { series.push(s); di = i; } }));
         try {
           if (series[0]) series[0].applyOptions({ lastValueVisible: true, priceLineVisible: false });
-          warna = warnai(series, pilihan[id] || {});
-          if (tersembunyi.includes(id)) series.forEach(s => s.applyOptions({ visible: false }));
+          warna = warnai(series, pilihan[id] || {}, id);
+          if (tersembunyi.includes(id)) { try { renderer?.clear?.(); } catch (e) {} series.forEach(s => { try { s.applyOptions({ visible: false }); } catch (e) {} }); }
         } catch (e) { masalah.push(id + ": " + e.message); }
         pasangRef.current[id] = { renderer, series, pane: di, warna };
       });
@@ -192,7 +209,7 @@ export default function ChartTV({ ticker }) {
   }, [siapData, aktif.join(","), versi]);
 
   function sembunyikan(id, ya) {
-    (pasangRef.current[id]?.series || []).forEach(s => s.applyOptions({ visible: !ya }));
+    setVersi(v => v + 1);
   }
 
   const tampil = DAFTAR.filter(id => (id + " " + namaIndikator(id)).toLowerCase().includes(cari.trim().toLowerCase()));
