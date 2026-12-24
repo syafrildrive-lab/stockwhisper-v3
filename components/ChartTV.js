@@ -160,6 +160,38 @@ export default function ChartTV({ ticker }) {
   const [pineBuka, setPineBuka] = useState(false);
   const [pineKode, setPineKode] = useState(() => { try { return localStorage.getItem("swPineKode") || ""; } catch (e) { return ""; } });
   const [pineStatus, setPineStatus] = useState("");
+  const [pineTab, setPineTab] = useState("kode");
+  const [pineInput, setPineInput] = useState(() => { try { return JSON.parse(localStorage.getItem("swPineInput")) || {}; } catch (e) { return {}; } });
+  function ubahInput(judul, nilai) { setPineInput(prev => { const baru = { ...prev, [judul]: nilai }; try { localStorage.setItem("swPineInput", JSON.stringify(baru)); } catch (e) {} return baru; }); }
+  function daftarInput(kode) {
+    const hasil = []; const re = /input(?:\.(\w+))?\s*\(/g; let m;
+    const warna = { red:"#f23645", green:"#089981", blue:"#2962ff", orange:"#ff9800", purple:"#9c27b0", yellow:"#ffeb3b", white:"#ffffff", black:"#000000", gray:"#787b86", grey:"#787b86", teal:"#089981", lime:"#00e676", aqua:"#00bcd4", fuchsia:"#e040fb", maroon:"#880e4f", navy:"#1a237e", olive:"#808000", silver:"#c0c0c0" };
+    while ((m = re.exec(kode))) {
+      let i = re.lastIndex, dalam = 1, kutip = null;
+      while (i < kode.length && dalam > 0) { const c = kode[i]; if (kutip) { if (c === kutip && kode[i-1] !== "\\") kutip = null; } else if (c === '"' || c === "'") kutip = c; else if (c === "(" || c === "[") dalam++; else if (c === ")" || c === "]") dalam--; i++; }
+      const isi = kode.slice(re.lastIndex, i - 1);
+      const args = []; let cur = "", d2 = 0, q2 = null;
+      for (const c of isi) { if (q2) { cur += c; if (c === q2) q2 = null; } else if (c === '"' || c === "'") { q2 = c; cur += c; } else if (c === "(" || c === "[") { d2++; cur += c; } else if (c === ")" || c === "]") { d2--; cur += c; } else if (c === "," && d2 === 0) { args.push(cur.trim()); cur = ""; } else cur += c; }
+      if (cur.trim()) args.push(cur.trim());
+      const bernama = {}; const pos = [];
+      for (const a of args) { const mm = a.match(/^(\w+)\s*=\s*([\s\S]+)$/); if (mm && !a.startsWith("==")) bernama[mm[1]] = mm[2].trim(); else pos.push(a); }
+      const lepas = v => v == null ? null : v.replace(/^["']|["']$/g, "");
+      const judul = lepas(bernama.title ?? pos[1]);
+      if (!judul) continue;
+      let tipe = m[1] || "auto"; const mentah = bernama.defval ?? pos[0] ?? "";
+      let def = lepas(mentah);
+      if (tipe === "auto") tipe = mentah === "true" || mentah === "false" ? "bool" : /^["']/.test(mentah) ? "string" : /^-?\d+$/.test(mentah) ? "int" : /^-?[\d.]+$/.test(mentah) ? "float" : mentah.startsWith("color.") ? "color" : "string";
+      if (tipe === "bool") def = mentah === "true";
+      else if (tipe === "int" || tipe === "float") def = Number(mentah);
+      else if (tipe === "color") def = warna[mentah.replace("color.", "")] || "#2962ff";
+      else if (tipe === "source") def = mentah;
+      let opsi = null;
+      if (bernama.options) opsi = [...bernama.options.matchAll(/["']([^"']*)["']/g)].map(x => x[1]);
+      if (tipe === "source") opsi = ["open","high","low","close","hl2","hlc3","ohlc4","hlcc4"];
+      hasil.push({ judul, tipe, def, opsi, grup: lepas(bernama.group) || "" });
+    }
+    return hasil;
+  }
   const pineSeriesRef = useRef([]);
   const pineGambarRef = useRef(null);
   const kanvasPineRef = useRef(null);
@@ -248,9 +280,11 @@ export default function ChartTV({ ticker }) {
     setPineStatus("menjalankan...");
     try { localStorage.setItem("swPineKode", pineKode); } catch (e) {}
     try {
-      const { PineTS } = await import("pinets");
+      const { PineTS, Indicator } = await import("pinets");
       const candles = d.bars.map(b => ({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }));
-      const hasil = await new PineTS(candles).run(pineKode);
+      let argPine = pineKode;
+      if (Indicator) { try { const ov = {}; for (const it of daftarInput(pineKode)) if (it.judul in pineInput) ov[it.judul] = pineInput[it.judul]; argPine = new Indicator(pineKode, ov); } catch (e) { argPine = pineKode; } }
+      const hasil = await new PineTS(candles).run(argPine);
       pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
       pineSeriesRef.current = [];
       const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
@@ -583,8 +617,32 @@ export default function ChartTV({ ticker }) {
               <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
+            <div style={{ display: "flex", gap: 8, paddingBottom: 10 }}>
+              {["kode", "input"].map(t => <button key={t} onClick={() => setPineTab(t)} style={{ flex: 1, padding: "9px", borderRadius: 8, border: "1px solid #787b86", cursor: "pointer", fontSize: 14, fontWeight: 700, background: pineTab === t ? "#2962ff" : "transparent", color: pineTab === t ? "#fff" : "inherit" }}>{t === "kode" ? "Kode" : "Input"}</button>)}
+            </div>
+            {pineTab === "input" ? (
+              <div style={{ flex: 1, overflowY: "auto", paddingRight: 2 }}>
+                {daftarInput(pineKode).length === 0 && <div style={{ color: "#787b86", fontSize: 14, padding: 8 }}>Script ini gak punya input, atau kodenya masih kosong.</div>}
+                {daftarInput(pineKode).map((it, idx, arr) => {
+                  const nilai = it.judul in pineInput ? pineInput[it.judul] : it.def;
+                  const gaya = { background: terang ? "#f0f3fa" : "#131722", color: "inherit", border: "1px solid #787b86", borderRadius: 8, padding: "8px 10px", fontSize: 14, maxWidth: "46%" };
+                  return (<div key={idx}>
+                    {it.grup && it.grup !== (arr[idx-1] || {}).grup && <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: .5, color: "#787b86", padding: "14px 2px 4px", textTransform: "uppercase" }}>{it.grup}</div>}
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "7px 2px" }}>
+                      <span style={{ fontSize: 14 }}>{it.judul}</span>
+                      {it.tipe === "bool" ? <input type="checkbox" checked={!!nilai} onChange={e => ubahInput(it.judul, e.target.checked)} style={{ width: 22, height: 22 }} />
+                      : it.opsi ? <select value={nilai} onChange={e => ubahInput(it.judul, e.target.value)} style={gaya}>{it.opsi.map(o => <option key={o} value={o}>{o}</option>)}</select>
+                      : it.tipe === "color" ? <input type="color" value={/^#[0-9a-f]{6}$/i.test(nilai) ? nilai : "#2962ff"} onChange={e => ubahInput(it.judul, e.target.value)} style={{ width: 52, height: 34, border: 0, background: "transparent" }} />
+                      : (it.tipe === "int" || it.tipe === "float") ? <input type="number" step={it.tipe === "int" ? 1 : "any"} value={nilai} onChange={e => ubahInput(it.judul, it.tipe === "int" ? parseInt(e.target.value) || 0 : parseFloat(e.target.value) || 0)} style={{ ...gaya, width: 110 }} />
+                      : <input type="text" value={nilai} onChange={e => ubahInput(it.judul, e.target.value)} style={{ ...gaya, width: 150 }} />}
+                    </div>
+                  </div>);
+                })}
+                <button onClick={() => { setPineInput({}); try { localStorage.removeItem("swPineInput"); } catch (e) {} }} style={{ marginTop: 14, background: "transparent", color: "#f23645", border: "1px solid #f23645", borderRadius: 8, padding: "10px 14px", fontSize: 14, cursor: "pointer" }}>Reset ke bawaan</button>
+              </div>
+            ) : (
             <textarea value={pineKode} onDoubleClick={e => e.target.select()} onChange={e => setPineKode(e.target.value)} placeholder={"//@version=6\nindicator(\"EMA Cross\", overlay=true)\nplot(ta.ema(close, 9), \"Fast\", color.blue)\nplot(ta.ema(close, 21), \"Slow\", color.red)"} spellCheck={false}
-              style={{ flex: 1, width: "100%", boxSizing: "border-box", resize: "none", background: terang ? "#f0f3fa" : "#131722", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: 12, fontSize: 13, fontFamily: "monospace", outline: "none" }} />
+              style={{ flex: 1, width: "100%", boxSizing: "border-box", resize: "none", background: terang ? "#f0f3fa" : "#131722", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: 12, fontSize: 13, fontFamily: "monospace", outline: "none" }} />)}
             {pineStatus && <div style={{ fontSize: 13, padding: "8px 2px 0", color: pineStatus.startsWith("error") ? "#f23645" : "#787b86" }}>{pineStatus}</div>}
             <div style={{ display: "flex", gap: 8, paddingTop: 10 }}>
               <button onClick={jalankanPine} style={{ flex: 1, background: "#2962ff", color: "#fff", border: 0, borderRadius: 8, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Jalankan</button>
