@@ -376,8 +376,10 @@ export default function ChartTV({ ticker }) {
       }
       pineGambarRef.current = (gambar.garis.length || gambar.label.length || gambar.kotak.length || gambar.latar.length) ? gambar : null;
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length + gambar.latar.length;
-      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar");
-      if (n + jmlGambar) setPineBuka(false);
+      const datar = d.bars.filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
+      const datar200 = d.bars.slice(-200).filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
+      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar, bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
+      if ((n + jmlGambar) && !datar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
   function hapusPine() {
@@ -677,7 +679,7 @@ export default function ChartTV({ ticker }) {
         <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
-              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v12</span>
+              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v13</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
             <div style={{ display: "flex", gap: 6, paddingBottom: 10, alignItems: "center" }}>
