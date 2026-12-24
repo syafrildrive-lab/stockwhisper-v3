@@ -80,6 +80,9 @@ export default function ChartTV({ ticker }) {
   const [status, setStatus] = useState("");
   const [buka, setBuka] = useState(false);
   const [tf, setTf] = useState("D");
+  const [menuTf, setMenuTf] = useState(false);
+  const [tfFav, setTfFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swTfFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return ["D", "W", "M", "3M", "6M", "12M"]; });
+  function bintangTf(t) { setTfFav(prev => { const baru = prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]; try { localStorage.setItem("swTfFavoritTV", JSON.stringify(baru)); } catch (e) {} return baru; }); }
   const [kode, setKode] = useState(ticker);
   const [ketik, setKetik] = useState(ticker);
   useEffect(() => { setKode(ticker); setKetik(ticker); }, [ticker]);
@@ -251,7 +254,7 @@ export default function ChartTV({ ticker }) {
   const tampilSemua = semua.filter(id => (id + " " + namaIndikator(id)).toLowerCase().includes(cari.trim().toLowerCase()));
 
   return (
-    <div>
+    <div style={{ position: "relative" }}>
       <div style={{ display: "flex", gap: 2, alignItems: "center", padding: "4px 2px", overflowX: "auto", whiteSpace: "nowrap", background: terang ? "#ffffff" : "#131722", borderRadius: "8px 8px 0 0", margin: "0 -10px" }}>
         <span style={{ display: "flex", alignItems: "center", gap: 2, paddingLeft: 6 }}>
           <span style={{ color: "#787b86", fontSize: 14 }}>{"\u2315"}</span>
@@ -261,9 +264,10 @@ export default function ChartTV({ ticker }) {
             style={{ width: 58, background: "transparent", border: 0, outline: "none", color: terang ? "#131722" : "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 2px", textTransform: "uppercase" }} />
         </span>
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
-        {["D", "W", "M", "3M", "6M", "12M"].map(t => (
+        {["D", "W", "M", "3M", "6M", "12M"].filter(t => tfFav.includes(t) || t === tf).map(t => (
           <button key={t} onClick={() => { setStatus(""); setTf(t); }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
         ))}
+        <button aria-label="Semua timeframe" onClick={() => setMenuTf(!menuTf)} style={{ background: menuTf ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 5px", fontSize: 11, cursor: "pointer" }}>{menuTf ? "\u25b2" : "\u25bc"}</button>
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button
           onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
@@ -274,6 +278,17 @@ export default function ChartTV({ ticker }) {
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
+      {menuTf && (
+        <div style={{ position: "absolute", top: 40, left: 70, zIndex: 60, width: 230, maxWidth: "82vw", borderRadius: 8, padding: "6px 0", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", boxShadow: "0 8px 28px rgba(0,0,0,.45)", border: `1px solid ${terang ? "#e0e3eb" : "#2a2e39"}` }}>
+          <div style={{ fontSize: 11, letterSpacing: 1, color: "#787b86", padding: "6px 14px" }}>HARIAN</div>
+          {[["D", "1 hari"], ["W", "1 minggu"], ["M", "1 bulan"], ["3M", "3 bulan"], ["6M", "6 bulan"], ["12M", "12 bulan"]].map(([t, label]) => (
+            <div key={t} onClick={() => { setStatus(""); setTf(t); setMenuTf(false); }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 8px 9px 14px", cursor: "pointer", fontSize: 14, background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent" }}>
+              <span>{label}</span>
+              <button aria-label={"Favorit " + t} onClick={e => { e.stopPropagation(); bintangTf(t); }} style={{ background: "transparent", border: 0, padding: "2px 8px", fontSize: 16, cursor: "pointer", color: tfFav.includes(t) ? "#f5a623" : "#787b86" }}>{tfFav.includes(t) ? "\u2605" : "\u2606"}</button>
+            </div>
+          ))}
+        </div>
+      )}
       {status && <div style={{ fontSize: 12, color: "#f85149", padding: "4px 2px", maxHeight: 32, overflow: "hidden" }}>{/lower than the chart timeframe/.test(status) ? "Ada indikator setingan Time Frame D, gak bisa di timeframe ini. Balik ke D atau ubah setingannya." : status}</div>}
       {buka && (
         <div style={{
