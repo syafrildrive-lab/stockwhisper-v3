@@ -154,6 +154,27 @@ function warnaDari(v, cadangan) {
   return v;
 }
 
+function daftarOutput(kode) {
+  const keluar = [];
+  for (const baris of String(kode || "").split("\n")) {
+    const m = baris.match(/\b(plotshape|plotchar|plotarrow|plot|bgcolor|hline)\s*\(/);
+    if (!m) continue;
+    const t = baris.match(/title\s*=\s*"([^"]+)"/) || baris.match(/,\s*"([^"]+)"/);
+    const judul = t ? t[1] : m[1];
+    if (!keluar.includes(judul)) keluar.push(judul);
+  }
+  return keluar;
+}
+function grupTF(tf) {
+  const t = String(tf || "D");
+  if (t === "D") return "Hari";
+  if (t === "W") return "Minggu";
+  if (t === "M") return "Bulan";
+  const n = parseInt(t);
+  if (!isNaN(n)) return n >= 60 ? "Jam" : "Menit";
+  return "Hari";
+}
+
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
@@ -307,7 +328,7 @@ export default function ChartTV({ ticker }) {
   async function jalankanPine() {
     const d = dataRef.current;
     if (!d) { setPineStatus("chart belum siap"); return; }
-    const jalan = pineSlots.map((x, i) => ({ ...x, no: i + 1 })).filter(x => x.aktif !== false && x.kode.trim());
+    const jalan = pineSlots.map((x, i) => ({ ...x, no: i + 1 })).filter(x => x.aktif !== false && x.kode.trim() && (!x.vis || x.vis[grupTF(tf)] !== false));
     if (!jalan.length) { setPineStatus("semua slot kosong / nonaktif"); return; }
     setPineStatus("menjalankan " + jalan.length + " slot...");
     try {
@@ -328,12 +349,13 @@ export default function ChartTV({ ticker }) {
           gambar.garis.push(...g.garis); gambar.label.push(...g.label); gambar.kotak.push(...g.kotak); gambar.latar.push(...(g.latar || []));
           for (const [judul, plot] of Object.entries(hasil.plots || {})) {
             if (judul.startsWith("__")) continue;
+            if (slot.sembunyi && slot.sembunyi[judul]) continue;
             const data = (plot.data || []).map((p, i) => {
               const v = p && typeof p === "object" ? p.value : p;
               return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
             }).filter(Boolean);
             if (!data.length) {
-              (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i, warna: w }); });
+              (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i, warna: w, judul }); });
               continue;
             }
             const opsi = plot.options || {};
@@ -655,7 +677,7 @@ export default function ChartTV({ ticker }) {
         <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
-              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v11</span>
+              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v12</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
             <div style={{ display: "flex", gap: 6, paddingBottom: 10, alignItems: "center" }}>
@@ -663,9 +685,30 @@ export default function ChartTV({ ticker }) {
               <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, paddingLeft: 4 }}><input type="checkbox" checked={pineSlots[pineSlot]?.aktif !== false} onChange={e => simpanSlot(pineSlot, { aktif: e.target.checked })} style={{ width: 20, height: 20 }} />Aktif</label>
             </div>
             <div style={{ display: "flex", gap: 8, paddingBottom: 10 }}>
-              {["kode", "input"].map(t => <button key={t} onClick={() => setPineTab(t)} style={{ flex: 1, padding: "9px", borderRadius: 8, border: "1px solid #787b86", cursor: "pointer", fontSize: 14, fontWeight: 700, background: pineTab === t ? "#2962ff" : "transparent", color: pineTab === t ? "#fff" : "inherit" }}>{t === "kode" ? "Kode" : "Input"}</button>)}
+              {[["kode","Kode"],["input","Input"],["corak","Corak"],["vis","Visibilitas"]].map(([t, label]) => <button key={t} onClick={() => setPineTab(t)} style={{ flex: 1, padding: "9px 2px", borderRadius: 8, border: "1px solid #787b86", cursor: "pointer", fontSize: 13, fontWeight: 700, background: pineTab === t ? "#2962ff" : "transparent", color: pineTab === t ? "#fff" : "inherit" }}>{label}</button>)}
             </div>
-            {pineTab === "input" ? (
+            {pineTab === "corak" ? (
+              <div style={{ flex: 1, overflowY: "auto", paddingRight: 2 }}>
+                {daftarOutput(pineKode).length === 0 && <div style={{ color: "#787b86", fontSize: 14, padding: 8 }}>Gak ada output plot/bgcolor yang kebaca dari kode slot ini.</div>}
+                {daftarOutput(pineKode).map(judul => (
+                  <label key={judul} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 2px", fontSize: 14 }}>
+                    <input type="checkbox" checked={!(pineSlots[pineSlot]?.sembunyi || {})[judul]} onChange={e => simpanSlot(pineSlot, { sembunyi: { ...(pineSlots[pineSlot]?.sembunyi || {}), [judul]: !e.target.checked } })} style={{ width: 22, height: 22 }} />
+                    {judul}
+                  </label>
+                ))}
+                <div style={{ color: "#787b86", fontSize: 12, padding: "10px 2px" }}>Yang di-uncheck gak digambar pas Jalankan semua. Garis/kotak/label dari SMC gak masuk daftar ini, itu diatur dari tab Input.</div>
+              </div>
+            ) : pineTab === "vis" ? (
+              <div style={{ flex: 1, overflowY: "auto", paddingRight: 2 }}>
+                {["Menit", "Jam", "Hari", "Minggu", "Bulan"].map(g => (
+                  <label key={g} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 2px", fontSize: 14 }}>
+                    <input type="checkbox" checked={(pineSlots[pineSlot]?.vis || {})[g] !== false} onChange={e => simpanSlot(pineSlot, { vis: { ...(pineSlots[pineSlot]?.vis || {}), [g]: e.target.checked } })} style={{ width: 22, height: 22 }} />
+                    {g}
+                  </label>
+                ))}
+                <div style={{ color: "#787b86", fontSize: 12, padding: "10px 2px" }}>Slot ini cuma jalan di timeframe yang dicentang.</div>
+              </div>
+            ) : pineTab === "input" ? (
               <div style={{ flex: 1, overflowY: "auto", paddingRight: 2 }}>
                 {daftarInput(pineKode).length === 0 && <div style={{ color: "#787b86", fontSize: 14, padding: 8 }}>Script ini gak punya input, atau kodenya masih kosong.</div>}
                 {daftarInput(pineKode).map((it, idx, arr) => {
