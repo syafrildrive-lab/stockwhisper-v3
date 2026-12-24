@@ -122,6 +122,53 @@ export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
   const [ohlc, setOhlc] = useState(null);
+  const [pineBuka, setPineBuka] = useState(false);
+  const [pineKode, setPineKode] = useState(() => { try { return localStorage.getItem("swPineKode") || ""; } catch (e) { return ""; } });
+  const [pineStatus, setPineStatus] = useState("");
+  const pineSeriesRef = useRef([]);
+  async function jalankanPine() {
+    const d = dataRef.current;
+    if (!d) { setPineStatus("chart belum siap"); return; }
+    setPineStatus("menjalankan...");
+    try { localStorage.setItem("swPineKode", pineKode); } catch (e) {}
+    try {
+      const { PineTS } = await import("pinets");
+      const candles = d.bars.map(b => ({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }));
+      const hasil = await new PineTS(candles).run(pineKode);
+      pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
+      pineSeriesRef.current = [];
+      const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
+      let n = 0;
+      for (const [judul, plot] of Object.entries(hasil.plots || {})) {
+        const data = (plot.data || []).map((p, i) => {
+          const v = p && typeof p === "object" ? p.value : p;
+          return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
+        }).filter(Boolean);
+        if (!data.length) continue;
+        const opsi = plot.options || {};
+        const overlay = opsi.overlay ?? hasil.indicator?.overlay ?? true;
+        const paneIndex = overlay ? 0 : d.chart.panes().length;
+        const histo = String(opsi.style || "").includes("histogram");
+        const seri = d.chart.addSeries(histo ? d.LW.HistogramSeries : d.LW.LineSeries, {
+          color: opsi.color || warnaCadangan[n % warnaCadangan.length],
+          lineWidth: Math.min(4, Math.max(1, opsi.linewidth || 2)),
+          title: judul, priceLineVisible: false,
+          autoscaleInfoProvider: overlay ? () => null : undefined,
+        }, paneIndex);
+        seri.setData(data);
+        pineSeriesRef.current.push(seri);
+        n++;
+      }
+      setPineStatus(n ? n + " plot digambar" : "jalan, tapi gak ada plot angka");
+      if (n) setPineBuka(false);
+    } catch (e) { setPineStatus("error: " + e.message); }
+  }
+  function hapusPine() {
+    const d = dataRef.current;
+    if (d) pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
+    pineSeriesRef.current = [];
+    setPineStatus("plot Pine dihapus");
+  }
   const [buka, setBuka] = useState(false);
   const [tf, setTf] = useState("D");
   const [menuTf, setMenuTf] = useState(false);
@@ -236,7 +283,7 @@ export default function ChartTV({ ticker }) {
 
         chart.timeScale().applyOptions({ rightOffset: 3 });
         if (bars.length < 60) chart.timeScale().fitContent(); else chart.timeScale().setVisibleLogicalRange({ from: bars.length - 120, to: bars.length + 5 });
-        dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer };
+        dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer, LW };
         const idxWaktu = new Map(bars.map((b, i) => [b.time, i]));
         const tampilOhlc = (i) => { const b = bars[i]; if (!b) return; const prev = bars[i - 1]; setOhlc({ ...b, persen: prev ? (b.close / prev.close - 1) * 100 : 0 }); };
         tampilOhlc(bars.length - 1);
@@ -353,6 +400,7 @@ export default function ChartTV({ ticker }) {
         >
           <span style={{ fontSize: 16 }}>{"\u0192\u2093"}</span> {aktif.length}
         </button>
+        <button onClick={() => setPineBuka(true)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Pine</button>
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
@@ -403,6 +451,23 @@ export default function ChartTV({ ticker }) {
               ))}
               {tampilSemua.length > 300 && <div style={{ opacity: .6, padding: "8px 4px" }}>+{tampilSemua.length - 300} lagi, ketik buat nyaring</div>}
               {!tampilSemua.length && <div style={{ opacity: .6, padding: "8px 4px" }}>{grupInd === "Favorit" && !cariInd ? "belum ada favorit, bintangin dari kelompok lain" : "nggak ketemu"}</div>}
+            </div>
+          </div>
+        </div>
+      )}
+      {pineBuka && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
+              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script</span>
+              <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
+            </div>
+            <textarea value={pineKode} onChange={e => setPineKode(e.target.value)} placeholder={"//@version=6\nindicator(\"EMA Cross\", overlay=true)\nplot(ta.ema(close, 9), \"Fast\", color.blue)\nplot(ta.ema(close, 21), \"Slow\", color.red)"} spellCheck={false}
+              style={{ flex: 1, width: "100%", boxSizing: "border-box", resize: "none", background: terang ? "#f0f3fa" : "#131722", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: 12, fontSize: 13, fontFamily: "monospace", outline: "none" }} />
+            {pineStatus && <div style={{ fontSize: 13, padding: "8px 2px 0", color: pineStatus.startsWith("error") ? "#f23645" : "#787b86" }}>{pineStatus}</div>}
+            <div style={{ display: "flex", gap: 8, paddingTop: 10 }}>
+              <button onClick={jalankanPine} style={{ flex: 1, background: "#2962ff", color: "#fff", border: 0, borderRadius: 8, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Jalankan</button>
+              <button onClick={hapusPine} style={{ background: "transparent", color: "#f23645", border: "1px solid #f23645", borderRadius: 8, padding: "12px 16px", fontSize: 15, cursor: "pointer" }}>Hapus plot</button>
             </div>
           </div>
         </div>

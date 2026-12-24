@@ -12,6 +12,7 @@
     "lightweight-charts-indicators": "file:./vendor/indicators",
     "next": "14.2.5",
     "oakscriptjs": "file:./vendor/oakscriptjs",
+    "pinets": "^0.13.2",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   }
