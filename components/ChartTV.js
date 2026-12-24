@@ -246,8 +246,10 @@ export default function ChartTV({ ticker }) {
         const x = keX(o.i); if (x == null) continue;
         const x2 = keX(o.i + 1);
         const lebarBar = x2 != null && x2 > x ? x2 - x : 6;
+        ctx.globalAlpha = /rgba\(|#[0-9a-f]{8}\b/i.test(w) ? 1 : 0.15;
         ctx.fillStyle = w;
         ctx.fillRect(x - lebarBar / 2, 0, lebarBar, tinggi);
+        ctx.globalAlpha = 1;
       }
       // kotak dulu (order block) biar di belakang
       for (const o of g.kotak) {
@@ -653,7 +655,7 @@ export default function ChartTV({ ticker }) {
         <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
-              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v10</span>
+              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v11</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
             <div style={{ display: "flex", gap: 6, paddingBottom: 10, alignItems: "center" }}>
