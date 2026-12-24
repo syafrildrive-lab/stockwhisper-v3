@@ -80,6 +80,9 @@ export default function ChartTV({ ticker }) {
   const [status, setStatus] = useState("");
   const [buka, setBuka] = useState(false);
   const [tf, setTf] = useState("D");
+  const [kode, setKode] = useState(ticker);
+  const [ketik, setKetik] = useState(ticker);
+  useEffect(() => { setKode(ticker); setKetik(ticker); }, [ticker]);
   const [terang, setTerang] = useState(false);
   const terangRef = useRef(false);
   const chartRef = useRef(null);
@@ -121,7 +124,7 @@ export default function ChartTV({ ticker }) {
     el.style.height = tinggi() + "px";
     (async () => {
       try {
-        const r = await fetch("/api/chart?ticker=" + ticker);
+        const r = await fetch("/api/chart?ticker=" + kode);
         const j = await r.json();
         if (j.error) throw new Error(j.error);
         const barsMentah = (j.candles || [])
@@ -190,7 +193,7 @@ export default function ChartTV({ ticker }) {
       }
     })();
     return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
-  }, [ticker, tf]);
+  }, [kode, tf]);
 
   // pasang indikator di chart yang sama: tanpa ambil data lagi dan tanpa buat ulang chart
   useEffect(() => {
@@ -250,15 +253,21 @@ export default function ChartTV({ ticker }) {
   return (
     <div>
       <div style={{ display: "flex", gap: 2, alignItems: "center", padding: "4px 2px", overflowX: "auto", whiteSpace: "nowrap", background: terang ? "#ffffff" : "#131722", borderRadius: "8px 8px 0 0", margin: "0 -10px" }}>
-        <span style={{ color: terang ? "#131722" : "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 10px" }}>{ticker}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 2, paddingLeft: 6 }}>
+          <span style={{ color: "#787b86", fontSize: 14 }}>{"\u2315"}</span>
+          <input value={ketik} onChange={e => setKetik(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
+            onKeyDown={e => { if (e.key === "Enter") { setStatus(""); setKode(ketik || kode); e.target.blur(); } }}
+            onBlur={() => { if (ketik && ketik !== kode) { setStatus(""); setKode(ketik); } else setKetik(kode); }}
+            style={{ width: 58, background: "transparent", border: 0, outline: "none", color: terang ? "#131722" : "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 2px", textTransform: "uppercase" }} />
+        </span>
         {["D", "W", "M", "3M", "6M", "12M"].map(t => (
-          <button key={t} onClick={() => { setStatus(""); setTf(t); }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 9px", fontSize: 13, cursor: "pointer" }}>{t}</button>
+          <button key={t} onClick={() => { setStatus(""); setTf(t); }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
         ))}
         <button
           onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
-          style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 13, cursor: "pointer" }}
+          style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, cursor: "pointer" }}
         >
-          <span style={{ fontStyle: "italic", fontWeight: 700 }}>fx</span> Indikator {aktif.length}/{semua.length}
+          <span style={{ fontStyle: "italic", fontWeight: 700 }}>fx</span> {aktif.length}
         </button>
         <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
@@ -295,7 +304,7 @@ export default function ChartTV({ ticker }) {
       )}
       <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
-        <div style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(terang ? { filter: "invert(1) hue-rotate(180deg)" } : {}) }}><SetelanTV aktif={aktif} posisi={posisi} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} /></div>
+        <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
       </div>
     </div>
   );
