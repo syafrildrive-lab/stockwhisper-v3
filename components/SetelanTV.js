@@ -19,6 +19,9 @@ const PALET = ["#d1d4dc","#f23645","#ff9800","#ffeb3b","#089981","#00bcd4","#296
 export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }) {
   const [siap, setSiap] = useState(false);
   useEffect(() => { setSiap(true); }, []);
+  useEffect(() => {
+    try { setSembunyi(JSON.parse(localStorage.getItem("swSembunyiTV")) || []); } catch (e) {}
+  }, [aktif.join(",")]);
   const [menu, setMenu] = useState("");
   const [lipat, setLipat] = useState(false);
   const [terpilih, setTerpilih] = useState("");
@@ -89,8 +92,8 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }
     const utama = id === "parabolic-sar" ? [angka[0], angka[2]] : angka.slice(0, UTAMA[id] ?? 1);
     return utama.filter((v) => v != null).join(" ");
   };
-  const pane = (id) => posisi.idPane[id] || 0;
-  const nomorPane = [...new Set([0, ...aktif.map(pane)])];
+  const pane = (id) => posisi.idPane[id] == null ? -1 : posisi.idPane[id];
+  const nomorPane = [...new Set([0, ...aktif.map(pane)])].filter((n) => n >= 0);
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
   const ikon = { background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
   const dipilih = daftar.find((d) => d.id === terbuka);

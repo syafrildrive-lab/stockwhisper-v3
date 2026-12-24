@@ -77,6 +77,12 @@ export default function ChartTV({ ticker }) {
   });
 
   function toggle(id) {
+    if (!aktif.includes(id)) {
+      try {
+        const s = JSON.parse(localStorage.getItem("swSembunyiTV")) || [];
+        localStorage.setItem("swSembunyiTV", JSON.stringify(s.filter(x => x !== id)));
+      } catch (e) {}
+    }
     setAktif(prev => {
       const baru = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
       try { localStorage.setItem("swIndikatorTV", JSON.stringify(baru)); } catch (e) {}
@@ -198,6 +204,7 @@ export default function ChartTV({ ticker }) {
           warna = warnai(series, pilihan[id] || {}, id);
           if (tersembunyi.includes(id)) { if (overlay) { try { renderer?.clear?.(); } catch (e) {} } series.forEach(s => { try { s.applyOptions({ visible: false }); } catch (e) {} }); }
         } catch (e) { masalah.push(id + ": " + e.message); }
+        if (!overlay) { const p = chart.panes()[di]; if (p) { if (p.setStretchFactor) p.setStretchFactor(1); if (p.setHeight) p.setHeight(90); } }
         pasangRef.current[id] = { renderer, series, pane: di, warna };
       });
       const utama = chart.panes()[0];
