@@ -189,10 +189,10 @@ export default function ChartTV({ ticker }) {
   }
   const alatRef = useRef("cursor");
   function pilihAlat(t) {
-    setAlat(t); alatRef.current = t;
     const m = gambarRef.current;
     if (["cursor", "eraser", "brush", "text"].includes(t)) { setBidik(null); if (m) m.setTool(t === "brush" || t === "text" ? t : null); }
     else { if (m) m.setTool(null); const w = kotak.current ? kotak.current.clientWidth : 340; const h = posisi.tinggi[0] || 320; setBidik({ x: Math.round(w / 2), y: Math.round(h / 2), titik: [] }); }
+    setAlat(t); alatRef.current = t;
   }
   useEffect(() => { const m = gambarRef.current; if (m) m.setMagnet(magnet ? "weak" : "off"); }, [magnet]);
   useEffect(() => { const m = gambarRef.current; if (m) m.setDrawingsVisible(!sembunyiGambar); }, [sembunyiGambar]);
@@ -498,15 +498,15 @@ export default function ChartTV({ ticker }) {
           const awal = bidik.titik.length ? xyTitik(bidik.titik[bidik.titik.length - 1]) : null;
           return (
           <div
-            onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.dataset.awal = e.clientX + "," + e.clientY; e.currentTarget.dataset.gerak = ""; }}
-            onPointerMove={e => { if (!e.buttons) return; const r = e.currentTarget.getBoundingClientRect(); const [ax, ay] = (e.currentTarget.dataset.awal || "0,0").split(",").map(Number); if (Math.hypot(e.clientX - ax, e.clientY - ay) > 8) e.currentTarget.dataset.gerak = "1"; if (e.currentTarget.dataset.gerak) setBidik(b => b && { ...b, x: Math.max(0, Math.min(e.clientX - r.left, r.width - 46)), y: Math.max(0, Math.min(e.clientY - r.top, (posisi.tinggi[0] || r.height) - 2)) }); }}
+            onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.dataset.awal = e.clientX + "," + e.clientY; e.currentTarget.dataset.bidikAwal = bidik.x + "," + bidik.y; e.currentTarget.dataset.gerak = ""; }}
+            onPointerMove={e => { if (!e.buttons) return; const r = e.currentTarget.getBoundingClientRect(); const [ax, ay] = (e.currentTarget.dataset.awal || "0,0").split(",").map(Number); if (Math.hypot(e.clientX - ax, e.clientY - ay) > 8) e.currentTarget.dataset.gerak = "1"; if (e.currentTarget.dataset.gerak) { const [bx, by] = (e.currentTarget.dataset.bidikAwal || "0,0").split(",").map(Number); setBidik(b => b && { ...b, x: Math.max(0, Math.min(bx + e.clientX - ax, r.width - 46)), y: Math.max(0, Math.min(by + e.clientY - ay, (posisi.tinggi[0] || r.height) - 2)) }); } }}
             onPointerUp={e => { if (!e.currentTarget.dataset.gerak) kunciBidik(); }}
             style={{ position: "absolute", inset: 0, zIndex: 6, touchAction: "none", cursor: "crosshair" }}
           >
             <div style={{ position: "absolute", left: bidik.x, top: 0, bottom: 0, borderLeft: "1px dashed #2962ff", pointerEvents: "none" }} />
             <div style={{ position: "absolute", top: bidik.y, left: 0, right: 0, borderTop: "1px dashed #2962ff", pointerEvents: "none" }} />
             {awal && <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}><line x1={awal.x} y1={awal.y} x2={bidik.x} y2={bidik.y} stroke="#2962ff" strokeWidth="1.6" /><circle cx={awal.x} cy={awal.y} r="4" fill="#fff" stroke="#2962ff" strokeWidth="1.6" /></svg>}
-            <div style={{ position: "absolute", left: bidik.x - 11, top: bidik.y - 11, width: 22, height: 22, borderRadius: "50%", border: "2px solid #2962ff", background: "rgba(41,98,255,.15)", pointerEvents: "none" }} />
+            <div style={{ position: "absolute", left: bidik.x - 4, top: bidik.y - 4, width: 8, height: 8, borderRadius: "50%", background: "#2962ff", pointerEvents: "none" }} />
             <div style={{ position: "absolute", right: 0, top: bidik.y - 10, width: 44, textAlign: "center", fontSize: 11, fontWeight: 700, color: "#fff", background: "#131722", borderRadius: 3, padding: "2px 0", pointerEvents: "none" }}>{labelHarga}</div>
             <div style={{ position: "absolute", left: Math.max(0, bidik.x - 38), bottom: 0, width: 76, textAlign: "center", fontSize: 11, fontWeight: 700, color: "#fff", background: "#131722", borderRadius: 3, padding: "2px 0", pointerEvents: "none" }}>{labelTanggal}</div>
             <button aria-label="Batal gambar" onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()} onClick={() => pilihAlat("cursor")} style={{ position: "absolute", right: 52, top: (posisi.tinggi[0] || 320) - 52, width: 42, height: 42, borderRadius: "50%", border: 0, background: "#2a2e39", color: "#d1d4dc", fontSize: 18, cursor: "pointer" }}>{"\u2715"}</button>
