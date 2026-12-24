@@ -95,6 +95,7 @@ export default function ChartTV({ ticker }) {
         let pane = 1;
         const masalah = [];
         for (const id of aktif) {
+        try { if (JSON.parse(localStorage.getItem("swSembunyiTV") || "[]").includes(id)) continue; } catch (e) {}
           try {
             const entry = await loadIndicator(id);
             if (!entry) { masalah.push(id + " kosong"); continue; }
@@ -168,7 +169,7 @@ export default function ChartTV({ ticker }) {
         </button>
         {status && <span style={{ fontSize: 12, color: "#f85149" }}>{status}</span>}
       </div>
-        <SetelanTV aktif={aktif} onUbah={() => setVersi(v => v + 1)} />
+        <SetelanTV aktif={aktif} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
       {buka && (
         <div style={{
           border: "1px solid #30363d", borderRadius: 8,
