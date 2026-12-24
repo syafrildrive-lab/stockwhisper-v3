@@ -122,7 +122,6 @@ export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
   const [ohlc, setOhlc] = useState(null);
-  const [persenHari, setPersenHari] = useState(0);
   const [buka, setBuka] = useState(false);
   const [tf, setTf] = useState("D");
   const [menuTf, setMenuTf] = useState(false);
@@ -194,7 +193,6 @@ export default function ChartTV({ ticker }) {
           .sort((a, b) => a.time - b.time)
           .filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
         if (!barsMentah.length) throw new Error("candle kosong");
-        if (barsMentah.length > 1) setPersenHari((barsMentah[barsMentah.length - 1].close / barsMentah[barsMentah.length - 2].close - 1) * 100);
         const bars = tipe === "heikin" ? heikin(gabung(barsMentah, tf)) : gabung(barsMentah, tf);
         const LW = await import("lightweight-charts");
         const { loadIndicator } = await import("lightweight-charts-indicators/loader");
@@ -409,7 +407,7 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
-      {ohlc && <div style={{ fontSize: 12, padding: "4px 12px", margin: "0 -10px", background: terang ? "#ffffff" : "#131722", color: terang ? "#131722" : "#d1d4dc", whiteSpace: "nowrap", overflow: "hidden" }}><b>{kode}</b> <span style={{ color: persenHari >= 0 ? "#089981" : "#f23645" }}>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} {persenHari >= 0 ? "+" : ""}{persenHari.toFixed(2).replace(".", ",")}%</span></div>}
+      {ohlc && <div style={{ fontSize: 12, padding: "4px 12px", margin: "0 -10px", background: terang ? "#ffffff" : "#131722", color: terang ? "#131722" : "#d1d4dc", whiteSpace: "nowrap", overflow: "hidden" }}><b>{kode}</b> <span style={{ color: ohlc.persen >= 0 ? "#089981" : "#f23645" }}>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} {ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</span></div>}
       <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
 
