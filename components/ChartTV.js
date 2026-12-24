@@ -68,12 +68,12 @@ export default function ChartTV({ ticker }) {
           height: 460,
           layout: { background: { color: "transparent" }, textColor: "#c9d1d9" },
           grid: { vertLines: { color: "#21262d" }, horzLines: { color: "#21262d" } },
-          timeScale: { timeVisible: false },
+          timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: false, time: true } },
         });
         const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
           borderVisible: false,
-          wickUpColor: "#26a69a", wickDownColor: "#ef5350",
+          wickUpColor: "#26a69a", wickDownColor: "#ef5350", priceFormat: { type: "price", precision: 0, minMove: 1 },
         });
         candle.setData(bars);
         const vol = chart.addSeries(LW.HistogramSeries, {
