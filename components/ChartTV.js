@@ -109,6 +109,7 @@ function IkonTipe({ t }) {
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
+  const [ohlc, setOhlc] = useState(null);
   const [buka, setBuka] = useState(false);
   const [tf, setTf] = useState("D");
   const [menuTf, setMenuTf] = useState(false);
@@ -221,6 +222,10 @@ export default function ChartTV({ ticker }) {
         chart.timeScale().applyOptions({ rightOffset: 3 });
         if (bars.length < 60) chart.timeScale().fitContent(); else chart.timeScale().setVisibleLogicalRange({ from: bars.length - 120, to: bars.length + 5 });
         dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer };
+        const idxWaktu = new Map(bars.map((b, i) => [b.time, i]));
+        const tampilOhlc = (i) => { const b = bars[i]; if (!b) return; const prev = bars[i - 1]; setOhlc({ ...b, persen: prev ? (b.close / prev.close - 1) * 100 : 0 }); };
+        tampilOhlc(bars.length - 1);
+        chart.subscribeCrosshairMove((p) => { if (p && p.time != null && idxWaktu.has(p.time)) tampilOhlc(idxWaktu.get(p.time)); else tampilOhlc(bars.length - 1); });
         setSiapData(n => n + 1);
         jam = setInterval(() => {
           let y = 0;
@@ -387,6 +392,7 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
+      {ohlc && <div style={{ fontSize: 12, padding: "2px 2px 4px", color: terang ? "#131722" : "#d1d4dc", whiteSpace: "nowrap", overflow: "hidden" }}><b>{kode}</b> <span style={{ color: ohlc.close >= ohlc.open ? "#089981" : "#f23645" }}>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} {ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</span></div>}
       <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
 
