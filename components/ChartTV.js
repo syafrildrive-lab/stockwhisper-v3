@@ -70,7 +70,7 @@ export default function ChartTV({ ticker }) {
           grid: { vertLines: { color: "#21262d" }, horzLines: { color: "#21262d" } },
           timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });
-        const candle = chart.addSeries(LW.CandlestickSeries, {
+        const onResize = () => { if (kotak.current) chart.applyOptions({ width: kotak.current.clientWidth }); }; window.addEventListener("resize", onResize); const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
           borderVisible: false,
           wickUpColor: "#26a69a", wickDownColor: "#ef5350", priceFormat: { type: "price", precision: 0, minMove: 1 },
@@ -121,7 +121,7 @@ export default function ChartTV({ ticker }) {
             const nilai = data.close != null ? data.close : data.value;
             if (nilai == null) return;
             if (!perNama[nama]) perNama[nama] = [];
-            if (perNama[nama].length < 4) perNama[nama].push(fmt(nilai));
+            if (perNama[nama].length < 1) perNama[nama].push(fmt(nilai));
           });
           const tgl = new Date(param.time * 1000).toLocaleDateString("id-ID", {
             day: "2-digit", month: "short", year: "2-digit",
@@ -198,8 +198,8 @@ export default function ChartTV({ ticker }) {
       <div style={{ position: "relative" }}>
         <div style={{
           position: "absolute", top: 4, right: 58, textAlign: "right", zIndex: 3,
-          fontSize: 11, lineHeight: 1.5, color: "#c9d1d9",
-          background: "rgba(13,17,23,.72)", borderRadius: 6,
+          fontSize: 10, lineHeight: 1.45, color: "#c9d1d9",
+          background: "rgba(13,17,23,.55)", borderRadius: 6,
           padding: "3px 7px", pointerEvents: "none",
           fontFamily: "monospace", whiteSpace: "nowrap",
         }}>
