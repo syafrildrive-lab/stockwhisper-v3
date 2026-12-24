@@ -58,10 +58,28 @@ function warnai(series, pilihan, id) {
   return hasil;
 }
 
+
+function gabung(bars, tf) {
+  if (tf === "D") return bars;
+  const bulan = { W: 0, M: 1, "3M": 3, "6M": 6, "12M": 12 }[tf];
+  const hasil = [];
+  for (const b of bars) {
+    const d = new Date(b.time * 1000);
+    let kunci;
+    if (tf === "W") { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); kunci = x.getTime(); }
+    else kunci = Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / bulan) * bulan, 1);
+    const akhir = hasil[hasil.length - 1];
+    if (akhir && akhir.kunci === kunci) { akhir.high = Math.max(akhir.high, b.high); akhir.low = Math.min(akhir.low, b.low); akhir.close = b.close; akhir.volume += b.volume; }
+    else hasil.push({ kunci, time: Math.floor(kunci / 1000), open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume });
+  }
+  return hasil.map(({ kunci, ...b }) => b);
+}
+
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
   const [buka, setBuka] = useState(false);
+  const [tf, setTf] = useState("D");
   const [cari, setCari] = useState("");
   const [semua, setSemua] = useState(DAFTAR);
   const [versi, setVersi] = useState(0);
@@ -101,7 +119,7 @@ export default function ChartTV({ ticker }) {
         const r = await fetch("/api/chart?ticker=" + ticker);
         const j = await r.json();
         if (j.error) throw new Error(j.error);
-        const bars = (j.candles || [])
+        const barsMentah = (j.candles || [])
           .filter(c => c && c.o != null && c.h != null && c.l != null && c.c != null)
           .map(c => ({
             time: Math.floor(c.t > 1e12 ? c.t / 1000 : c.t),
@@ -110,7 +128,8 @@ export default function ChartTV({ ticker }) {
           }))
           .sort((a, b) => a.time - b.time)
           .filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
-        if (!bars.length) throw new Error("candle kosong");
+        if (!barsMentah.length) throw new Error("candle kosong");
+        const bars = gabung(barsMentah, tf);
         const LW = await import("lightweight-charts");
         const { loadIndicator } = await import("lightweight-charts-indicators/loader");
         const { IndicatorRenderer } = await import("lightweight-charts-indicators/render");
@@ -165,7 +184,7 @@ export default function ChartTV({ ticker }) {
       }
     })();
     return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); };
-  }, [ticker]);
+  }, [ticker, tf]);
 
   // pasang indikator di chart yang sama: tanpa ambil data lagi dan tanpa buat ulang chart
   useEffect(() => {
@@ -224,23 +243,23 @@ export default function ChartTV({ ticker }) {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 2px" }}>
+      <div style={{ display: "flex", gap: 2, alignItems: "center", padding: "4px 2px", overflowX: "auto", whiteSpace: "nowrap", background: "#131722", borderRadius: "8px 8px 0 0", margin: "0 -10px" }}>
+        <span style={{ color: "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 10px" }}>{ticker}</span>
+        {["D", "W", "M", "3M", "6M", "12M"].map(t => (
+          <button key={t} onClick={() => setTf(t)} style={{ background: tf === t ? "#2a2e39" : "transparent", color: tf === t ? "#fff" : "#787b86", border: 0, borderRadius: 6, padding: "6px 9px", fontSize: 13, cursor: "pointer" }}>{t}</button>
+        ))}
         <button
           onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
-          style={{
-            background: "#161b22", color: "#c9d1d9",
-            border: "1px solid #30363d", borderRadius: 8,
-            padding: "6px 12px", fontSize: 13,
-          }}
+          style={{ background: "transparent", color: "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 13, cursor: "pointer" }}
         >
-          Indikator {aktif.length}/{semua.length}
+          <span style={{ fontStyle: "italic", fontWeight: 700 }}>fx</span> Indikator {aktif.length}/{semua.length}
         </button>
-        {status && <span style={{ fontSize: 12, color: "#f85149" }}>{status}</span>}
+        {status && <span style={{ fontSize: 12, color: "#f85149", whiteSpace: "normal" }}>{status}</span>}
       </div>
       {buka && (
         <div style={{
           border: "1px solid #30363d", borderRadius: 8,
-          padding: 8, marginBottom: 8, background: "#0d1117",
+          padding: 8, margin: "0 -10px 8px", background: "#0d1117",
         }}>
           <input
             value={cari}
