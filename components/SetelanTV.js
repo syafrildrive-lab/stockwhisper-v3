@@ -95,7 +95,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   const pane = (id) => posisi.idPane[id] == null ? -1 : posisi.idPane[id];
   const nomorPane = [...new Set([0, ...aktif.map(pane)])].filter((n) => n >= 0);
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
-  const ikon = { background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
+  const ikon = { color:"inherit", background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
   const dipilih = daftar.find((d) => d.id === terbuka);
   if (!siap || !aktif.length) return null;
   const adaWarna = !!(dipilih && (posisi.idWarna[dipilih.id] || []).length);
@@ -115,7 +115,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
             const dipakai = terpilih === id;
             const tersembunyi = sembunyi.includes(id);
             return (
-              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
+              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, background:dipakai ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", cursor:"pointer", pointerEvents:"auto" }}>
                 <span style={{ whiteSpace:"nowrap", fontWeight:500, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#ffffff") }}>{namaIndikator(id)}</span>
                 <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : (terang ? "#434651" : "#d1d4dc") }}>{ringkas(id)}</span>
                 {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
