@@ -68,7 +68,7 @@ export default function ChartTV({ ticker }) {
           height: 460,
           layout: { background: { color: "transparent" }, textColor: "#c9d1d9" },
           grid: { vertLines: { color: "#21262d" }, horzLines: { color: "#21262d" } },
-          timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true } },
+          timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });
         const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
@@ -197,7 +197,7 @@ export default function ChartTV({ ticker }) {
       )}
       <div style={{ position: "relative" }}>
         <div style={{
-          position: "absolute", top: 4, left: 6, zIndex: 3,
+          position: "absolute", top: 4, right: 58, textAlign: "right", zIndex: 3,
           fontSize: 11, lineHeight: 1.5, color: "#c9d1d9",
           background: "rgba(13,17,23,.72)", borderRadius: 6,
           padding: "3px 7px", pointerEvents: "none",
