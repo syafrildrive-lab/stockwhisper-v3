@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 const Ikon = ({ d }) => (
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d1d4dc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d1d4dc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
+const Mata = () => <Ikon d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />;
 const MataCoret = () => <Ikon d="M3 3l18 18 M10.5 6.2A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.5M6.6 7.6A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9" />;
 const Gir = () => <Ikon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z" />;
 const Sampah = () => <Ikon d="M4 7h16 M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13 M10 11v6 M14 11v6" />;
@@ -10,8 +12,13 @@ const Panah = ({ naik }) => <Ikon d={naik ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
 const Silang = () => <Ikon d="M6 6l12 12 M18 6L6 18" />;
 const Titik = () => <Ikon d="M5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />;
 const NAMA = { "ema": "EMA", "sma": "SMA", "bb": "BB", "ichimoku": "Ichimoku", "keltner": "KC", "donchian": "DC", "parabolic-sar": "SAR", "supertrend": "Supertrend", "williams-alligator": "Alligator", "envelope": "ENV", "ma-cross": "MA Cross", "ma-ribbon": "MA Ribbon", "zigzag": "ZigZag", "vwap": "VWAP", "hull-suite": "Hull Suite", "ssl-channel": "SSL Channel", "alpha-trend": "AlphaTrend", "half-trend": "HalfTrend", "ut-bot": "UT Bot", "chandelier-exit": "Chandelier Exit", "rsi": "RSI", "macd": "MACD", "stoch": "Stoch", "stoch-rsi": "Stoch RSI", "adx": "ADX", "atr": "ATR", "cci": "CCI", "mfi": "MFI", "obv": "OBV", "momentum": "Momentum", "roc": "ROC", "williams-r": "Williams %R", "awesome-oscillator": "AO", "dmi": "DMI", "aroon": "Aroon", "vortex": "Vortex", "tsi": "TSI", "squeeze-momentum": "Squeeze Momentum", "wavetrend": "WaveTrend", "qqe-mod": "QQE MOD", "macd-4c": "MACD-4C", "rvol": "RVOL", "chaikin-mf": "CMF", "bb-percent-b": "BB %B", "connors-rsi": "Connors RSI", "relative-volume-at-time": "RVOL at Time" };
+export const namaIndikator = (id) => (NAMA[id] || id).toUpperCase();
+// jumlah angka setelan utama yang tampil di legend
+const UTAMA = { "ema": 1, "sma": 1, "bb": 2, "ichimoku": 3, "keltner": 2, "donchian": 1, "supertrend": 2, "williams-alligator": 3, "envelope": 2, "ma-cross": 2, "ma-ribbon": 4, "zigzag": 2, "vwap": 0, "hull-suite": 1, "ssl-channel": 1, "alpha-trend": 2, "half-trend": 2, "ut-bot": 2, "chandelier-exit": 2, "rsi": 1, "macd": 3, "stoch": 3, "stoch-rsi": 4, "adx": 2, "atr": 1, "cci": 1, "mfi": 1, "obv": 0, "momentum": 1, "roc": 1, "williams-r": 1, "awesome-oscillator": 0, "dmi": 2, "aroon": 1, "vortex": 1, "tsi": 3, "squeeze-momentum": 4, "wavetrend": 2, "qqe-mod": 3, "macd-4c": 3, "rvol": 1, "chaikin-mf": 1, "bb-percent-b": 2, "connors-rsi": 3, "relative-volume-at-time": 1 };
 const PALET = ["#d1d4dc","#f23645","#ff9800","#ffeb3b","#089981","#00bcd4","#2962ff","#7e57c2","#e91e63","#787b86"];
-export default function SetelanTV({ aktif, posisi, onUbah, onHapus }) {
+export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }) {
+  const [siap, setSiap] = useState(false);
+  useEffect(() => { setSiap(true); }, []);
   const [menu, setMenu] = useState("");
   const [lipat, setLipat] = useState(false);
   const [terpilih, setTerpilih] = useState("");
@@ -62,38 +69,48 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus }) {
     const baru = sembunyi.includes(id) ? sembunyi.filter((x) => x !== id) : [...sembunyi, id];
     setSembunyi(baru);
     try { localStorage.setItem("swSembunyiTV", JSON.stringify(baru)); } catch (e) {}
-    onUbah();
+    onSembunyi(id, baru.includes(id));
   }
   function bukaSetelan(id) { setCadangan(JSON.parse(JSON.stringify({ nilai, warna }))); setTab("Input"); setTerbuka(id); }
   function batal() { if (cadangan) { simpanWarna(cadangan.warna); simpan(cadangan.nilai); } setTerbuka(""); }
-  const ringkas = (id) => ((daftar.find((d) => d.id === id) || {}).cfg || [])
-    .filter((f) => !/offset|shift/i.test(`${f.id} ${f.title || f.name}`))
-    .map((f) => (nilai[id] || {})[f.id || f.name] ?? f.defval)
-    .filter((v) => typeof v === "number")
-    .join(" ");
-  const pane = (id) => (sembunyi.includes(id) ? 0 : posisi.idPane[id] || 0);
+  const ringkas = (id) => {
+    const angka = ((daftar.find((d) => d.id === id) || {}).cfg || [])
+      .filter((f) => !/offset|shift/i.test(`${f.id} ${f.title || f.name}`))
+      .map((f) => (nilai[id] || {})[f.id || f.name] ?? f.defval)
+      .filter((v) => typeof v === "number");
+    const utama = id === "parabolic-sar" ? [angka[0], angka[2]] : angka.slice(0, UTAMA[id] ?? 1);
+    return utama.filter((v) => v != null).join(" ");
+  };
+  const pane = (id) => posisi.idPane[id] || 0;
   const nomorPane = [...new Set([0, ...aktif.map(pane)])];
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
-  const ikon = { background:"transparent", border:"none", padding:0, margin:0, width:24, height:20, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
+  const ikon = { background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
   const dipilih = daftar.find((d) => d.id === terbuka);
-  if (!aktif.length) return null;
+  if (!siap || !aktif.length) return null;
+  const adaWarna = !!(dipilih && (posisi.idWarna[dipilih.id] || []).length);
+  const daftarTab = [dipilih?.cfg.length && "Input", adaWarna && "Corak", "Visibilitas"].filter(Boolean);
+  const tabAktif = daftarTab.includes(tab) ? tab : daftarTab[0];
+  const gayaLegend = (n) => {
+    const baris = aktif.filter((id) => pane(id) === n).length + (n === 0 ? 1 : 0);
+    const muat = posisi.tinggi[n];
+    return { position:"absolute", left:8, top:(posisi.atas[n] || 0) + (n ? 2 : 6), zIndex:30, maxWidth:"calc(100% - 56px)", color:"#d1d4dc", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:13, fontWeight:400, lineHeight:"18px", letterSpacing:0, pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start", ...(muat && baris * 20 + 8 > muat ? { maxHeight: muat - 8, overflowY:"auto", pointerEvents:"auto" } : {}) };
+  };
   return (
     <span>
       {nomorPane.map((n) => (n === 0 || (!lipat && posisi.atas[n] != null)) && (
-        <div key={n} style={{ position:"absolute", left:8, top:(posisi.atas[n] || 0) + 8, zIndex:30, maxWidth:"calc(100% - 56px)", color:"#d1d4dc", fontSize:12, textShadow:"0 1px 2px #000", pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start" }}>
+        <div key={n} style={gayaLegend(n)}>
           {n === 0 && <button aria-label={lipat ? "Tampilkan daftar" : "Sembunyikan daftar"} style={{ ...ikon, pointerEvents:"auto" }} onClick={() => setLipat(!lipat)}><Panah naik={!lipat} /></button>}
           {!lipat && aktif.filter((id) => pane(id) === n).map((id) => {
             const dipakai = terpilih === id;
             const tersembunyi = sembunyi.includes(id);
-            const redup = tersembunyi ? 0.45 : 1;
             return (
-              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:22, flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
-                <span style={{ whiteSpace:"nowrap", opacity:redup }}>{NAMA[id] || id}</span>
-                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, color:"#9598a1", opacity:redup }}>{ringkas(id)}</span>
-                {tersembunyi && !dipakai && <span style={{ display:"flex", opacity:0.6 }}><MataCoret /></span>}
+              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
+                <span style={{ whiteSpace:"nowrap", fontWeight:500, color:tersembunyi ? "#787b86" : "#ffffff" }}>{namaIndikator(id)}</span>
+                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : "#d1d4dc" }}>{ringkas(id)}</span>
+                {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
                 {dipakai && (
                   <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
-                    <button aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={ikon} onClick={() => toggleHide(id)}><MataCoret /></button>
+                    <button aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={ikon} onClick={() => toggleHide(id)}>{tersembunyi ? <MataCoret /> : <Mata />}</button>
                     <button aria-label="Setelan" style={ikon} onClick={() => bukaSetelan(id)}><Gir /></button>
                     <button aria-label="Hapus" style={ikon} onClick={() => onHapus && onHapus(id)}><Sampah /></button>
                     <button aria-label="Lainnya" style={ikon} onClick={() => setMenu(menu === id ? "" : id)}><Titik /></button>
@@ -105,20 +122,19 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus }) {
           })}
         </div>
       ))}
-      {dipilih && (
+      {dipilih && createPortal(
         <div style={{ position:"fixed", inset:0, zIndex:1000, background:"#131722", color:"#d1d4dc", display:"flex", flexDirection:"column" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"16px 16px 8px" }}>
-            <b style={{ fontSize:17 }}>{NAMA[dipilih.id] || dipilih.id}</b>
+            <b style={{ fontSize:17 }}>{namaIndikator(dipilih.id)}</b>
             <button aria-label="Tutup" style={ikon} onClick={batal}><Silang /></button>
           </div>
           <div style={{ display:"flex", gap:22, padding:"0 16px", borderBottom:"1px solid #2a2e39" }}>
-            {["Input", "Corak", "Visibilitas"].map((t) => (
-              <span key={t} onClick={() => setTab(t)} style={{ cursor:"pointer", padding:"8px 0", color:tab === t ? "#fff" : "#787b86", borderBottom:tab === t ? "2px solid #d1d4dc" : "2px solid transparent" }}>{t}</span>
+            {daftarTab.map((t) => (
+              <span key={t} onClick={() => setTab(t)} style={{ cursor:"pointer", padding:"8px 0", color:tabAktif === t ? "#fff" : "#787b86", borderBottom:tabAktif === t ? "2px solid #d1d4dc" : "2px solid transparent" }}>{t}</span>
             ))}
           </div>
-          <div key={tab} style={{ flex:1, overflowY:"auto", padding:16 }}>
-            {tab === "Input" && dipilih.cfg.length === 0 && <div>Tidak ada setelan</div>}
-            {tab === "Input" && dipilih.cfg.map((f, i) => {
+          <div key={tabAktif} style={{ flex:1, overflowY:"auto", padding:16 }}>
+            {tabAktif === "Input" && dipilih.cfg.map((f, i) => {
               const kunci = f.id || f.name;
               const sekarang = ((nilai[dipilih.id] || {})[kunci]) ?? f.defval;
               return (
@@ -136,8 +152,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus }) {
                 </label>
               );
             })}
-            {tab === "Corak" && !(posisi.idWarna[dipilih.id] || []).length && <div style={{ color:"#787b86" }}>Tampilkan indikator dulu untuk mengatur warnanya.</div>}
-            {tab === "Corak" && (posisi.idWarna[dipilih.id] || []).map((g) => (
+            {tabAktif === "Corak" && (posisi.idWarna[dipilih.id] || []).map((g) => (
               <div key={g.kunci} style={{ padding:"10px 0" }}>
                 <div style={{ marginBottom:8 }}>{g.label}</div>
                 <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
@@ -147,7 +162,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus }) {
                 </div>
               </div>
             ))}
-            {tab === "Visibilitas" && (
+            {tabAktif === "Visibilitas" && (
               <label style={{ display:"flex", alignItems:"center", gap:10, padding:"8px 0" }}>
                 <input type="checkbox" checked={!sembunyi.includes(dipilih.id)} onChange={() => toggleHide(dipilih.id)} />
                 <span>Tampilkan di chart</span>
@@ -160,7 +175,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus }) {
             <button style={{ ...kotak, width:"auto" }} onClick={batal}>Batal</button>
             <button style={{ ...kotak, width:"auto", background:"#d1d4dc", color:"#131722", fontWeight:700 }} onClick={() => setTerbuka("")}>Ok</button>
           </div>
-        </div>
+        </div>, document.body
       )}
     </span>
   );
