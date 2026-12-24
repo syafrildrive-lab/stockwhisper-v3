@@ -1,8 +1,15 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "react"[STRIPPED 41 bytes]"18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d1d4dc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+);
+const Mata = () => <Ikon d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />;
+const MataCoret = () => <Ikon d="M3 3l18 18 M10.5 6.2A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.5M6.6 7.6A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9" />;
+const Gir = () => <Ikon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z" />;
+const Sampah = () => <Ikon d="M4 7h16 M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13 M10 11v6 M14 11v6" />;
 export default function SetelanTV({ aktif, onUbah, onHapus }) {
   const [lipat, setLipat] = useState(false);
+  const [terpilih, setTerpilih] = useState("");
   const [terbuka, setTerbuka] = useState("");
+  const [tab, setTab] = useState("Input");
   const [daftar, setDaftar] = useState([]);
   const [cadangan, setCadangan] = useState(null);
   const [sembunyi, setSembunyi] = useState(() => {
@@ -33,79 +40,83 @@ export default function SetelanTV({ aktif, onUbah, onHapus }) {
     try { localStorage.setItem("swSetelanTV", JSON.stringify(baru)); } catch (e) {}
     onUbah();
   }
-  function ubah(id, kunci, v) {
-    simpan({ ...nilai, [id]: { ...(nilai[id] || {}), [kunci]: v } });
-  }
-  function reset(id) {
-    const baru = { ...nilai }; delete baru[id]; simpan(baru);
-  }
+  function ubah(id, kunci, v) { simpan({ ...nilai, [id]: { ...(nilai[id] || {}), [kunci]: v } }); }
+  function reset(id) { const baru = { ...nilai }; delete baru[id]; simpan(baru); }
   function toggleHide(id) {
     const baru = sembunyi.includes(id) ? sembunyi.filter((x) => x !== id) : [...sembunyi, id];
     setSembunyi(baru);
     try { localStorage.setItem("swSembunyiTV", JSON.stringify(baru)); } catch (e) {}
     onUbah();
   }
-  function bukaSetelan(id) {
-    setCadangan(JSON.parse(JSON.stringify(nilai)));
-    setTerbuka(id);
-  }
-  function batal() {
-    if (cadangan) simpan(cadangan);
-    setTerbuka("");
-  }
-  const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"6px 8px", width:110 };
-  const ikon = { background:"transparent", border:"none", color:"#d1d4dc", fontSize:14, padding:"2px 4px", cursor:"pointer" };
+  function bukaSetelan(id) { setCadangan(JSON.parse(JSON.stringify(nilai))); setTab("Input"); setTerbuka(id); }
+  function batal() { if (cadangan) simpan(cadangan); setTerbuka(""); }
+  const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
+  const ikon = { background:"transparent", border:"none", padding:"3px 5px", cursor:"pointer", display:"flex" };
   const dipilih = daftar.find((d) => d.id === terbuka);
   if (!aktif.length) return null;
   return (
     <span>
-      <div style={{ position:"fixed", left:8, top:118, zIndex:30, background:"rgba(19,23,34,0.55)", borderRadius:8, padding:"4px 6px", color:"#d1d4dc", fontSize:13, maxWidth:"70vw" }}>
+      <div style={{ position:"fixed", left:8, top:118, zIndex:30, color:"#d1d4dc", fontSize:13, maxWidth:"78vw", textShadow:"0 1px 2px #000" }}>
         {lipat ? (
-          <span onClick={() => setLipat(false)} style={{ cursor:"pointer", padding:"2px 4px" }}>⌄ {aktif.length}</span>
+          <span onClick={() => setLipat(false)} style={{ cursor:"pointer", background:"rgba(19,23,34,0.6)", borderRadius:6, padding:"3px 8px" }}>⌄ {aktif.length}</span>
         ) : (
           <div>
             {aktif.map((id) => (
-              <div key={id} style={{ display:"flex", alignItems:"center", gap:2, opacity:sembunyi.includes(id) ? 0.45 : 1 }}>
+              <div key={id} onClick={() => setTerpilih(id)} style={{ display:"flex", alignItems:"center", gap:2, opacity:sembunyi.includes(id) ? 0.45 : 1, border:terpilih === id ? "1px solid #2962ff" : "1px solid transparent", borderRadius:4, padding:"1px 4px", background:terpilih === id ? "rgba(19,23,34,0.65)" : "transparent" }}>
                 <span style={{ marginRight:4 }}>{id}</span>
-                <button style={ikon} onClick={() => toggleHide(id)}>{sembunyi.includes(id) ? "🙈" : "👁"}</button>
-                <button style={ikon} onClick={() => bukaSetelan(id)}>⚙️</button>
-                <button style={ikon} onClick={() => onHapus && onHapus(id)}>🗑</button>
+                {terpilih === id && <button style={ikon} onClick={() => toggleHide(id)}>{sembunyi.includes(id) ? <MataCoret /> : <Mata />}</button>}
+                {terpilih === id && <button style={ikon} onClick={() => bukaSetelan(id)}><Gir /></button>}
+                {terpilih === id && <button style={ikon} onClick={() => onHapus && onHapus(id)}><Sampah /></button>}
               </div>
             ))}
-            <div onClick={() => setLipat(true)} style={{ cursor:"pointer", padding:"0 4px" }}>⌃</div>
+            <div onClick={() => setLipat(true)} style={{ cursor:"pointer", padding:"0 6px" }}>⌃</div>
           </div>
         )}
       </div>
       {dipilih && (
-        <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:40, background:"#1e222d", color:"#d1d4dc", borderTop:"1px solid #363c4e", borderRadius:"14px 14px 0 0", padding:16, maxHeight:"70vh", overflowY:"auto" }}>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
-            <b>{dipilih.id}</b>
-            <button style={ikon} onClick={() => setTerbuka("")}>✕</button>
+        <div style={{ position:"fixed", inset:0, zIndex:60, background:"#131722", color:"#d1d4dc", display:"flex", flexDirection:"column" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"16px 16px 8px" }}>
+            <b style={{ fontSize:17, textTransform:"uppercase" }}>{dipilih.id}</b>
+            <button style={{ ...ikon, fontSize:20, color:"#d1d4dc" }} onClick={() => setTerbuka("")}>✕</button>
           </div>
-          {dipilih.cfg.length === 0 && <div>Tidak ada setelan</div>}
-          {dipilih.cfg.map((f) => {
-            const kunci = f.id || f.name;
-            const sekarang = ((nilai[dipilih.id] || {})[kunci]) ?? f.defval;
-            return (
-              <label key={kunci} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, padding:"6px 0" }}>
-                <span>{f.name || f.label || kunci}</span>
-                {f.options ? (
-                  <select style={kotak} value={sekarang} onChange={(ev) => ubah(dipilih.id, kunci, ev.target.value)}>
-                    {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                ) : typeof f.defval === "boolean" ? (
-                  <input type="checkbox" checked={!!sekarang} onChange={(ev) => ubah(dipilih.id, kunci, ev.target.checked)} />
-                ) : (
-                  <input style={kotak} type={typeof f.defval === "number" ? "number" : "text"} value={sekarang ?? ""} onChange={(ev) => ubah(dipilih.id, kunci, typeof f.defval === "number" ? Number(ev.target.value) : ev.target.value)} />
-                )}
+          <div style={{ display:"flex", gap:22, padding:"0 16px", borderBottom:"1px solid #2a2e39" }}>
+            {["Input", "Corak", "Visibilitas"].map((t) => (
+              <span key={t} onClick={() => setTab(t)} style={{ cursor:"pointer", padding:"8px 0", color:tab === t ? "#fff" : "#787b86", borderBottom:tab === t ? "2px solid #d1d4dc" : "2px solid transparent" }}>{t}</span>
+            ))}
+          </div>
+          <div style={{ flex:1, overflowY:"auto", padding:16 }}>
+            {tab === "Input" && dipilih.cfg.length === 0 && <div>Tidak ada setelan</div>}
+            {tab === "Input" && dipilih.cfg.map((f) => {
+              const kunci = f.id || f.name;
+              const sekarang = ((nilai[dipilih.id] || {})[kunci]) ?? f.defval;
+              return (
+                <label key={kunci} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, padding:"8px 0" }}>
+                  <span>{f.name || f.label || kunci}</span>
+                  {f.options ? (
+                    <select style={kotak} value={sekarang} onChange={(ev) => ubah(dipilih.id, kunci, ev.target.value)}>
+                      {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : typeof f.defval === "boolean" ? (
+                    <input type="checkbox" checked={!!sekarang} onChange={(ev) => ubah(dipilih.id, kunci, ev.target.checked)} />
+                  ) : (
+                    <input style={kotak} type={typeof f.defval === "number" ? "number" : "text"} value={sekarang ?? ""} onChange={(ev) => ubah(dipilih.id, kunci, typeof f.defval === "number" ? Number(ev.target.value) : ev.target.value)} />
+                  )}
+                </label>
+              );
+            })}
+            {tab === "Corak" && <div style={{ color:"#787b86" }}>Warna garis belum bisa diubah dari vendor indikatornya.</div>}
+            {tab === "Visibilitas" && (
+              <label style={{ display:"flex", alignItems:"center", gap:10, padding:"8px 0" }}>
+                <input type="checkbox" checked={!sembunyi.includes(dipilih.id)} onChange={() => toggleHide(dipilih.id)} />
+                <span>Tampilkan di chart</span>
               </label>
-            );
-          })}
-          <div style={{ display:"flex", gap:8, marginTop:14 }}>
-            <button style={{ ...kotak, width:"auto" }} onClick={() => reset(dipilih.id)}>Reset</button>
+            )}
+          </div>
+          <div style={{ display:"flex", gap:8, padding:16, borderTop:"1px solid #2a2e39" }}>
+            <button style={{ ...kotak, width:"auto" }} onClick={() => reset(dipilih.id)}>···</button>
             <span style={{ flex:1 }} />
             <button style={{ ...kotak, width:"auto" }} onClick={batal}>Batal</button>
-            <button style={{ ...kotak, width:"auto", background:"#2962ff", color:"#fff" }} onClick={() => setTerbuka("")}>Ok</button>
+            <button style={{ ...kotak, width:"auto", background:"#d1d4dc", color:"#131722", fontWeight:700 }} onClick={() => setTerbuka("")}>Ok</button>
           </div>
         </div>
       )}
