@@ -75,12 +75,30 @@ function gabung(bars, tf) {
   return hasil.map(({ kunci, ...b }) => b);
 }
 
+function heikin(bars) {
+  const hasil = [];
+  for (const b of bars) {
+    const close = (b.open + b.high + b.low + b.close) / 4;
+    const prev = hasil[hasil.length - 1];
+    const open = prev ? (prev.open + prev.close) / 2 : (b.open + b.close) / 2;
+    hasil.push({ time: b.time, open, high: Math.max(b.high, open, close), low: Math.min(b.low, open, close), close, volume: b.volume });
+  }
+  return hasil;
+}
+
+const TIPE = [["bars","Bars","\u2502\u2500"],["candles","Candles","\u25a5"],["hollow","Hollow candles","\u25a2"],["line","Line","\u2571"],["markers","Line with markers","\u2571\u00b7"],["step","Step line","\u2310"],["area","Area","\u25e2"],["baseline","Baseline","\u2571\u2500"],["columns","Columns","\u25ae\u25ae"],["heikin","Heikin Ashi","\u25a4"]];
+
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
   const [buka, setBuka] = useState(false);
   const [tf, setTf] = useState("D");
   const [menuTf, setMenuTf] = useState(false);
+  const [menuTipe, setMenuTipe] = useState(false);
+  const [tipe, setTipe] = useState(() => { try { return localStorage.getItem("swTipeTV") || "candles"; } catch (e) { return "candles"; } });
+  const [tipeFav, setTipeFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swTipeFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return []; });
+  function pilihTipe(t) { setTipe(t); try { localStorage.setItem("swTipeTV", t); } catch (e) {} }
+  function bintangTipe(t) { setTipeFav(prev => { const baru = prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]; try { localStorage.setItem("swTipeFavoritTV", JSON.stringify(baru)); } catch (e) {} return baru; }); }
   const [tfFav, setTfFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swTfFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return ["D", "W", "M", "3M", "6M", "12M"]; });
   function bintangTf(t) { setTfFav(prev => { const baru = prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]; try { localStorage.setItem("swTfFavoritTV", JSON.stringify(baru)); } catch (e) {} return baru; }); }
   const [kode, setKode] = useState(ticker);
@@ -140,7 +158,7 @@ export default function ChartTV({ ticker }) {
           .sort((a, b) => a.time - b.time)
           .filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
         if (!barsMentah.length) throw new Error("candle kosong");
-        const bars = gabung(barsMentah, tf);
+        const bars = tipe === "heikin" ? heikin(gabung(barsMentah, tf)) : gabung(barsMentah, tf);
         const LW = await import("lightweight-charts");
         const { loadIndicator } = await import("lightweight-charts-indicators/loader");
         const { IndicatorRenderer } = await import("lightweight-charts-indicators/render");
@@ -161,12 +179,14 @@ export default function ChartTV({ ticker }) {
         };
         window.addEventListener("resize", saatResize);
         lepasResize = () => window.removeEventListener("resize", saatResize);
-        const candle = chart.addSeries(LW.CandlestickSeries, {
-          upColor: "#26a69a", downColor: "#ef5350",
-          borderVisible: false,
-          wickUpColor: "#26a69a", wickDownColor: "#ef5350", priceFormat: { type: "price", precision: 0, minMove: 1 },
-        });
-        candle.setData(bars);
+        const pf = { type: "price", precision: 0, minMove: 1 };
+        let candle;
+        if (tipe === "bars") { candle = chart.addSeries(LW.BarSeries, { upColor: "#26a69a", downColor: "#ef5350", priceFormat: pf }); candle.setData(bars); }
+        else if (tipe === "line" || tipe === "markers" || tipe === "step") { candle = chart.addSeries(LW.LineSeries, { color: "#2962ff", lineWidth: 2, lineType: tipe === "step" ? 1 : 0, pointMarkersVisible: tipe === "markers", priceFormat: pf }); candle.setData(bars.map(b => ({ time: b.time, value: b.close }))); }
+        else if (tipe === "area") { candle = chart.addSeries(LW.AreaSeries, { lineColor: "#2962ff", topColor: "rgba(41,98,255,.35)", bottomColor: "rgba(41,98,255,.02)", lineWidth: 2, priceFormat: pf }); candle.setData(bars.map(b => ({ time: b.time, value: b.close }))); }
+        else if (tipe === "baseline") { candle = chart.addSeries(LW.BaselineSeries, { baseValue: { type: "price", price: bars[0] ? bars[0].close : 0 }, topLineColor: "#26a69a", topFillColor1: "rgba(38,166,154,.28)", topFillColor2: "rgba(38,166,154,.02)", bottomLineColor: "#ef5350", bottomFillColor1: "rgba(239,83,80,.02)", bottomFillColor2: "rgba(239,83,80,.28)", lineWidth: 2, priceFormat: pf }); candle.setData(bars.map(b => ({ time: b.time, value: b.close }))); }
+        else if (tipe === "columns") { candle = chart.addSeries(LW.HistogramSeries, { priceFormat: pf }); candle.setData(bars.map(b => ({ time: b.time, value: b.close, color: b.close >= b.open ? "#26a69a" : "#ef5350" }))); }
+        else { candle = chart.addSeries(LW.CandlestickSeries, { upColor: tipe === "hollow" ? "transparent" : "#26a69a", downColor: "#ef5350", borderVisible: tipe === "hollow", borderUpColor: "#26a69a", borderDownColor: "#ef5350", wickUpColor: "#26a69a", wickDownColor: "#ef5350", priceFormat: pf }); candle.setData(bars); }
         const vol = chart.addSeries(LW.HistogramSeries, {
           priceFormat: { type: "volume" },
           priceScaleId: "",
@@ -196,7 +216,7 @@ export default function ChartTV({ ticker }) {
       }
     })();
     return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
-  }, [kode, tf]);
+  }, [kode, tf, tipe]);
 
   // pasang indikator di chart yang sama: tanpa ambil data lagi dan tanpa buat ulang chart
   useEffect(() => {
@@ -269,8 +289,19 @@ export default function ChartTV({ ticker }) {
             <button key={t} onClick={() => { if (tampilTf.length === 1) setMenuTf(!menuTf); else { setStatus(""); setTf(t); } }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
           ))}
           {tampilTf.length > 1 && (
-            <button aria-label="Semua timeframe" onClick={() => setMenuTf(!menuTf)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
+            <button aria-label="Semua timeframe" onClick={() => { setMenuTf(!menuTf); setMenuTipe(false); }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
               <svg width="12" height="12" viewBox="0 0 12 12" style={{ transform: menuTf ? "rotate(180deg)" : "rotate(0deg)", transition: "transform .2s ease" }}><polyline points="2,4 6,8 10,4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          )}
+        </>); })()}
+        <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
+        {(() => { const tampilTipe = TIPE.filter(([t]) => tipeFav.includes(t) || t === tipe); return (<>
+          {tampilTipe.map(([t, label, ikon]) => (
+            <button key={t} title={label} aria-label={label} onClick={() => { if (tampilTipe.length === 1) { setMenuTipe(!menuTipe); setMenuTf(false); } else pilihTipe(t); }} style={{ background: tipe === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tipe === t ? "#26a69a" : "#787b86", border: 0, borderRadius: 6, padding: "6px 6px", fontSize: 14, cursor: "pointer" }}>{ikon}</button>
+          ))}
+          {tampilTipe.length > 1 && (
+            <button aria-label="Semua tipe chart" onClick={() => { setMenuTipe(!menuTipe); setMenuTf(false); }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
+              <svg width="12" height="12" viewBox="0 0 12 12" style={{ transform: menuTipe ? "rotate(180deg)" : "rotate(0deg)", transition: "transform .2s ease" }}><polyline points="2,4 6,8 10,4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           )}
         </>); })()}
@@ -291,6 +322,16 @@ export default function ChartTV({ ticker }) {
             <div key={t} onClick={() => { setStatus(""); setTf(t); setMenuTf(false); }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 8px 9px 14px", cursor: "pointer", fontSize: 14, background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent" }}>
               <span>{label}</span>
               <button aria-label={"Favorit " + t} onClick={e => { e.stopPropagation(); bintangTf(t); }} style={{ background: "transparent", border: 0, padding: "2px 8px", fontSize: 16, cursor: "pointer", color: tfFav.includes(t) ? "#f5a623" : "#787b86" }}>{tfFav.includes(t) ? "\u2605" : "\u2606"}</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {menuTipe && (
+        <div style={{ position: "absolute", top: 40, left: 120, zIndex: 60, width: 250, maxWidth: "86vw", maxHeight: "70vh", overflowY: "auto", borderRadius: 8, padding: "6px 0", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", boxShadow: "0 8px 28px rgba(0,0,0,.45)", border: `1px solid ${terang ? "#e0e3eb" : "#2a2e39"}` }}>
+          {TIPE.map(([t, label, ikon]) => (
+            <div key={t} onClick={() => { pilihTipe(t); setMenuTipe(false); }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "9px 8px 9px 14px", cursor: "pointer", fontSize: 14, background: tipe === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent" }}>
+              <span><span style={{ display: "inline-block", width: 28, color: "#787b86" }}>{ikon}</span>{label}</span>
+              <button aria-label={"Favorit " + label} onClick={e => { e.stopPropagation(); bintangTipe(t); }} style={{ background: "transparent", border: 0, padding: "2px 8px", fontSize: 16, cursor: "pointer", color: tipeFav.includes(t) ? "#f5a623" : "#787b86" }}>{tipeFav.includes(t) ? "\u2605" : "\u2606"}</button>
             </div>
           ))}
         </div>
