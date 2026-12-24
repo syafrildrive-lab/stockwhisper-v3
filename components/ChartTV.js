@@ -256,7 +256,6 @@ export default function ChartTV({ ticker }) {
         let idx;
         if (x > 1e11) idx = bars.length - 1 + (x / 1000 - bars[bars.length - 1].time) / jarak;
         else if (x > 1e9) idx = bars.length - 1 + (x - bars[bars.length - 1].time) / jarak;
-        else if (d.petaPine && x >= 0) { const pt = d.petaPine, bwh = Math.floor(x); idx = bwh >= pt.length - 1 ? pt[pt.length - 1] + (x - (pt.length - 1)) : pt[bwh] + (pt[bwh + 1] - pt[bwh]) * (x - bwh); }
         else idx = x;
         // x kecil tapi ternyata waktu bar persis: cocokkan
         return ts.logicalToCoordinate(idx);
@@ -334,9 +333,7 @@ export default function ChartTV({ ticker }) {
     setPineStatus("menjalankan " + jalan.length + " slot...");
     try {
       const { PineTS, Indicator } = await import("pinets");
-      const peta = [], candles = [];
-    d.bars.forEach((b, i) => { const datar = b.open === b.high && b.high === b.low && b.low === b.close; if ((b.volume ?? 0) === 0 && datar) return; peta.push(i); candles.push({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }); });
-    d.petaPine = peta;
+      const candles = d.bars.map(b => ({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }));
       pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
       pineSeriesRef.current = [];
       const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
@@ -355,7 +352,7 @@ export default function ChartTV({ ticker }) {
             if (slot.sembunyi && slot.sembunyi[judul]) continue;
             const data = (plot.data || []).map((p, i) => {
               const v = p && typeof p === "object" ? p.value : p;
-              return typeof v === "number" && isFinite(v) && d.bars[peta[i]] ? { time: d.bars[peta[i]].time, value: v } : null;
+              return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
             }).filter(Boolean);
             if (!data.length) {
               (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i, warna: w, judul }); });
