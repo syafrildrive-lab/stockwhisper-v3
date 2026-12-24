@@ -20,6 +20,24 @@ function fmt(v) {
   return v.toFixed(3);
 }
 
+// terapkan warna pilihan ke series indikator; kembalikan daftar warna asli untuk tab Corak
+function warnai(series, pilihan) {
+  const hasil = [];
+  series.forEach((s, n) => {
+    const opsi = s.options(), data = s.data();
+    const kunciOpsi = ["color", "lineColor", "topLineColor", "bottomLineColor"].filter(k => opsi[k]);
+    const titik = [...new Set(data.map(d => d.color).filter(w => w && w !== "transparent"))];
+    const semua = titik.length > 6;
+    const penuh = data.length > 0 && data.every(d => d.color);
+    const asli = semua ? ["*"] : [...new Set([...(penuh ? [] : kunciOpsi.map(k => opsi[k])), ...titik])];
+    asli.forEach((w, i) => hasil.push({ kunci: n + "|" + w, asli: semua ? titik[0] : w, label: (opsi.title || "Garis " + (n + 1)) + (asli.length > 1 ? " (" + (i + 1) + ")" : "") }));
+    const ganti = w => pilihan[n + "|" + (semua ? "*" : w)];
+    kunciOpsi.forEach(k => { const w = ganti(opsi[k]); if (w) s.applyOptions({ [k]: w }); });
+    if (titik.some(ganti)) s.setData(data.map(d => d.color && d.color !== "transparent" && ganti(d.color) ? { ...d, color: ganti(d.color) } : d));
+  });
+  return hasil;
+}
+
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
@@ -27,7 +45,9 @@ export default function ChartTV({ ticker }) {
   const [buka, setBuka] = useState(false);
   const [cari, setCari] = useState("");
   const [versi, setVersi] = useState(0);
-  const [posisi, setPosisi] = useState({ atas: [], idPane: {} });
+  const [posisi, setPosisi] = useState({ atas: [], idPane: {}, idWarna: {} });
+  const chartRef = useRef(null);
+  useEffect(() => () => { if (chartRef.current) chartRef.current.remove(); chartRef.current = null; }, []);
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
@@ -69,13 +89,19 @@ export default function ChartTV({ ticker }) {
         const { loadIndicator } = await import("lightweight-charts-indicators/loader");
         const { IndicatorRenderer } = await import("lightweight-charts-indicators/render");
         if (mati || !kotak.current) return;
-        chart = LW.createChart(kotak.current, {
+        let rentang = null;
+        if (chartRef.current) {
+          rentang = chartRef.current.timeScale().getVisibleLogicalRange();
+          kotak.current.style.minHeight = kotak.current.offsetHeight + "px";
+          chartRef.current.remove();
+        }
+        chart = chartRef.current = LW.createChart(kotak.current, {
           height: 460,
         layout: { background: { color: "#131722" }, textColor: "#d1d4dc", fontSize: 11 },
         grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
           timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });
-    const onResize = () => { if (kotak.current) chart.applyOptions({ width: kotak.current.clientWidth, height: window.innerWidth > window.innerHeight ? Math.max(280, window.innerHeight - 130) : Math.max(440, window.innerHeight - 230), timeScale: { rightOffset: 3 }, rightPriceScale: { minimumWidth: 44 } }); }; window.addEventListener("resize", onResize); lepasResize = () => window.removeEventListener("resize", onResize); const candle = chart.addSeries(LW.CandlestickSeries, {
+    const onResize = () => { if (kotak.current) chart.applyOptions({ width: kotak.current.clientWidth, height: window.innerWidth > window.innerHeight ? Math.max(280, window.innerHeight - 130) : Math.max(440, window.innerHeight - 230), timeScale: { rightOffset: 3 }, rightPriceScale: { minimumWidth: 44 } }); }; let lebar = kotak.current.clientWidth; const saatResize = () => { if (kotak.current && kotak.current.clientWidth !== lebar) { lebar = kotak.current.clientWidth; onResize(); } }; window.addEventListener("resize", saatResize); lepasResize = () => window.removeEventListener("resize", saatResize); const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
           borderVisible: false,
           wickUpColor: "#26a69a", wickDownColor: "#ef5350", priceFormat: { type: "price", precision: 0, minMove: 1 },
@@ -97,7 +123,9 @@ export default function ChartTV({ ticker }) {
         peta.set(candle, ticker);
         let pane = 1;
         const masalah = [];
-        const idPane = {};
+        const idPane = {}, idWarna = {};
+        let warnaPilihan = {};
+        try { warnaPilihan = JSON.parse(localStorage.getItem("swWarnaTV") || "{}"); } catch (e) {}
         for (const id of aktif) {
         try { if (JSON.parse(localStorage.getItem("swSembunyiTV") || "[]").includes(id)) continue; } catch (e) {}
           try {
@@ -110,10 +138,12 @@ export default function ChartTV({ ticker }) {
             const overlay = !!(result && result.metadata && result.metadata.overlay);
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
             renderer.render({ ...entry, overlay }, result, bars);
+            const seriesBaru = [];
             chart.panes().forEach((p, i) => p.getSeries().forEach(s => {
-              if (!sebelum.has(s)) { idPane[id] = i; peta.set(s, id); if (!peta.pertama) peta.pertama = {}; if (!peta.pertama[id]) { peta.pertama[id] = 1; try { s.applyOptions({ lastValueVisible: true, priceLineVisible: false }); } catch (e) {} } }
+              if (!sebelum.has(s)) { seriesBaru.push(s); idPane[id] = i; peta.set(s, id); if (!peta.pertama) peta.pertama = {}; if (!peta.pertama[id]) { peta.pertama[id] = 1; try { s.applyOptions({ lastValueVisible: true, priceLineVisible: false }); } catch (e) {} } }
             }));
             if (!overlay) pane++;
+            try { idWarna[id] = warnai(seriesBaru, warnaPilihan[id] || {}); } catch (e) {}
           } catch (e) {
             masalah.push(id + " GAGAL: " + e.message);
           }
@@ -142,7 +172,8 @@ export default function ChartTV({ ticker }) {
         });
 
         chart.applyOptions({ height: 360 + (pane - 1) * 110 }); onResize();
-        chart.timeScale().setVisibleLogicalRange({
+        kotak.current.style.minHeight = "";
+        chart.timeScale().setVisibleLogicalRange(rentang || {
           from: Math.max(0, bars.length - 120),
           to: bars.length + 5,
         });
@@ -155,7 +186,7 @@ export default function ChartTV({ ticker }) {
           if (mati) return;
           let y = 0;
           const atas = chart.panes().map(p => { const t = y; y += p.getHeight() + 1; return t; });
-          const baru = { atas, idPane };
+          const baru = { atas, idPane, idWarna };
           setPosisi(lama => JSON.stringify(lama) === JSON.stringify(baru) ? lama : baru);
         };
         if (!mati) jam = setInterval(ukur, 250);
@@ -163,7 +194,7 @@ export default function ChartTV({ ticker }) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
-    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); if (chart) chart.remove(); };
+    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); };
   }, [ticker, aktif.join(","), versi]);
 
   const tampil = DAFTAR.filter(id => id.includes(cari.trim().toLowerCase()));
