@@ -3,7 +3,7 @@ export const dynamic="force-dynamic";
 export async function GET(req){
  const t=(new URL(req.url).searchParams.get("ticker")||"BBCA").toUpperCase();
  if(!/^[A-Z0-9]{2,6}$/.test(t))return Response.json({error:"ticker tidak valid"},{status:400});
- const url="https://query1.finance.yahoo.com/v8/finance/chart/"+t+".JK?range=2y&interval=1d";
+ const url="https://query1.finance.yahoo.com/v8/finance/chart/"+t+".JK?range=max&interval=1d";
  try{
   const r=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0"},next:{revalidate:900}});
   if(!r.ok)throw new Error("Yahoo "+r.status);

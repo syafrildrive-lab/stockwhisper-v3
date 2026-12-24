@@ -177,7 +177,7 @@ export default function ChartTV({ ticker }) {
         })));
 
         chart.timeScale().applyOptions({ rightOffset: 3 });
-        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 120), to: bars.length + 5 });
+        if (bars.length < 60) chart.timeScale().fitContent(); else chart.timeScale().setVisibleLogicalRange({ from: bars.length - 120, to: bars.length + 5 });
         dataRef.current = { chart, bars, loadIndicator, IndicatorRenderer };
         setSiapData(n => n + 1);
         jam = setInterval(() => {
@@ -260,15 +260,18 @@ export default function ChartTV({ ticker }) {
             onBlur={() => { if (ketik && ketik !== kode) { setStatus(""); setKode(ketik); } else setKetik(kode); }}
             style={{ width: 58, background: "transparent", border: 0, outline: "none", color: terang ? "#131722" : "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 2px", textTransform: "uppercase" }} />
         </span>
+        <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         {["D", "W", "M", "3M", "6M", "12M"].map(t => (
           <button key={t} onClick={() => { setStatus(""); setTf(t); }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
         ))}
+        <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button
           onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
           style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, cursor: "pointer" }}
         >
           <span style={{ fontStyle: "italic", fontWeight: 700 }}>fx</span> {aktif.length}
         </button>
+        <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
       {status && <div style={{ fontSize: 12, color: "#f85149", padding: "4px 2px", maxHeight: 32, overflow: "hidden" }}>{/lower than the chart timeframe/.test(status) ? "Ada indikator setingan Time Frame D, gak bisa di timeframe ini. Balik ke D atau ubah setingannya." : status}</div>}
