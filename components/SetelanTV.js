@@ -71,6 +71,14 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }
     try { localStorage.setItem("swSembunyiTV", JSON.stringify(baru)); } catch (e) {}
     onSembunyi(id, baru.includes(id));
   }
+  function hapus(id) {
+    if (sembunyi.includes(id)) {
+      const baru = sembunyi.filter((x) => x !== id);
+      setSembunyi(baru);
+      try { localStorage.setItem("swSembunyiTV", JSON.stringify(baru)); } catch (e) {}
+    }
+    if (onHapus) onHapus(id);
+  }
   function bukaSetelan(id) { setCadangan(JSON.parse(JSON.stringify({ nilai, warna }))); setTab("Input"); setTerbuka(id); }
   function batal() { if (cadangan) { simpanWarna(cadangan.warna); simpan(cadangan.nilai); } setTerbuka(""); }
   const ringkas = (id) => {
@@ -112,7 +120,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }
                   <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
                     <button aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={ikon} onClick={() => toggleHide(id)}>{tersembunyi ? <MataCoret /> : <Mata />}</button>
                     <button aria-label="Setelan" style={ikon} onClick={() => bukaSetelan(id)}><Gir /></button>
-                    <button aria-label="Hapus" style={ikon} onClick={() => onHapus && onHapus(id)}><Sampah /></button>
+                    <button aria-label="Hapus" style={ikon} onClick={() => hapus(id)}><Sampah /></button>
                     <button aria-label="Lainnya" style={ikon} onClick={() => setMenu(menu === id ? "" : id)}><Titik /></button>
                   </span>
                 )}

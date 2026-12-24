@@ -183,10 +183,10 @@ export default function ChartTV({ ticker }) {
         const entry = muat[n];
         if (!entry) { masalah.push(id + " kosong"); return; }
         const sebelum = new Set(chart.panes().flatMap(p => p.getSeries()));
-        let renderer = null, di = 0, warna = [];
+        let renderer = null, di = 0, warna = [], overlay = false;
         try {
           const result = entry.calculate(bars, (setelan[id] || {}));
-          const overlay = !!(result && result.metadata && result.metadata.overlay);
+          overlay = !!(result && result.metadata && result.metadata.overlay);
           renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane, preserveEmptyPane: !overlay && tersembunyi.includes(id) });
           renderer.render({ ...entry, overlay }, result, bars);
           if (!overlay) pane++;
@@ -196,7 +196,7 @@ export default function ChartTV({ ticker }) {
         try {
           if (series[0]) series[0].applyOptions({ lastValueVisible: true, priceLineVisible: false });
           warna = warnai(series, pilihan[id] || {}, id);
-          if (tersembunyi.includes(id)) { try { renderer?.clear?.(); } catch (e) {} series.forEach(s => { try { s.applyOptions({ visible: false }); } catch (e) {} }); }
+          if (tersembunyi.includes(id)) { if (overlay) { try { renderer?.clear?.(); } catch (e) {} } series.forEach(s => { try { s.applyOptions({ visible: false }); } catch (e) {} }); }
         } catch (e) { masalah.push(id + ": " + e.message); }
         pasangRef.current[id] = { renderer, series, pane: di, warna };
       });
