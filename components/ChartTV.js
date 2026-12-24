@@ -68,7 +68,7 @@ export default function ChartTV({ ticker }) {
           height: 460,
           layout: { background: { color: "transparent" }, textColor: "#c9d1d9" },
           grid: { vertLines: { color: "#21262d" }, horzLines: { color: "#21262d" } },
-          timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: false, time: true } },
+          timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true } },
         });
         const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
