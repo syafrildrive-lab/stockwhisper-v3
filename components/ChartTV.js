@@ -165,6 +165,9 @@ export default function ChartTV({ ticker }) {
   function ubahInput(judul, nilai) { setPineInput(prev => { const baru = { ...prev, [judul]: nilai }; try { localStorage.setItem("swPineInput", JSON.stringify(baru)); } catch (e) {} return baru; }); }
   function daftarInput(kode) {
     const hasil = []; const re = /input(?:\.(\w+))?\s*\(/g; let m;
+    const konst = {};
+    for (const mm of kode.matchAll(/^([A-Z_][A-Z0-9_]*)\s*=\s*(.+)$/gm)) konst[mm[1]] = mm[2].trim();
+    const selesaikan = v => { let x = (v || "").trim(); for (let n = 0; n < 5 && konst[x]; n++) x = konst[x].trim(); return x; };
     const warna = { red:"#f23645", green:"#089981", blue:"#2962ff", orange:"#ff9800", purple:"#9c27b0", yellow:"#ffeb3b", white:"#ffffff", black:"#000000", gray:"#787b86", grey:"#787b86", teal:"#089981", lime:"#00e676", aqua:"#00bcd4", fuchsia:"#e040fb", maroon:"#880e4f", navy:"#1a237e", olive:"#808000", silver:"#c0c0c0" };
     while ((m = re.exec(kode))) {
       let i = re.lastIndex, dalam = 1, kutip = null;
@@ -176,19 +179,19 @@ export default function ChartTV({ ticker }) {
       const bernama = {}; const pos = [];
       for (const a of args) { const mm = a.match(/^(\w+)\s*=\s*([\s\S]+)$/); if (mm && !a.startsWith("==")) bernama[mm[1]] = mm[2].trim(); else pos.push(a); }
       const lepas = v => v == null ? null : v.replace(/^["']|["']$/g, "");
-      const judul = lepas(bernama.title ?? pos[1]);
+      const judul = lepas(selesaikan(bernama.title ?? pos[1]));
       if (!judul) continue;
-      let tipe = m[1] || "auto"; const mentah = bernama.defval ?? pos[0] ?? "";
+      let tipe = m[1] || "auto"; const mentah = selesaikan(bernama.defval ?? pos[0] ?? "");
       let def = lepas(mentah);
       if (tipe === "auto") tipe = mentah === "true" || mentah === "false" ? "bool" : /^["']/.test(mentah) ? "string" : /^-?\d+$/.test(mentah) ? "int" : /^-?[\d.]+$/.test(mentah) ? "float" : mentah.startsWith("color.") ? "color" : "string";
       if (tipe === "bool") def = mentah === "true";
       else if (tipe === "int" || tipe === "float") def = Number(mentah);
-      else if (tipe === "color") def = warna[mentah.replace("color.", "")] || "#2962ff";
+      else if (tipe === "color" || /^#[0-9a-f]{6}/i.test(mentah)) { tipe = "color"; def = /^#[0-9a-f]{6}/i.test(mentah) ? mentah.slice(0,7) : warna[mentah.replace("color.", "")] || "#2962ff"; }
       else if (tipe === "source") def = mentah;
       let opsi = null;
-      if (bernama.options) opsi = [...bernama.options.matchAll(/["']([^"']*)["']/g)].map(x => x[1]);
+      if (bernama.options) { const sumber = selesaikan(bernama.options); opsi = sumber.replace(/^\[|\]$/g, "").split(",").map(x => lepas(selesaikan(x))).filter(Boolean); }
       if (tipe === "source") opsi = ["open","high","low","close","hl2","hlc3","ohlc4","hlcc4"];
-      hasil.push({ judul, tipe, def, opsi, grup: lepas(bernama.group) || "" });
+      hasil.push({ judul, tipe, def, opsi, grup: lepas(selesaikan(bernama.group)) || "" });
     }
     return hasil;
   }
