@@ -7,11 +7,12 @@
     "start": "next start"
   },
   "dependencies": {
-    "next": "14.2.5",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
     "lightweight-charts": "file:./vendor/lightweight-charts",
+    "lightweight-charts-drawing": "^0.12.2",
     "lightweight-charts-indicators": "file:./vendor/indicators",
-    "oakscriptjs": "file:./vendor/oakscriptjs"
+    "next": "14.2.5",
+    "oakscriptjs": "file:./vendor/oakscriptjs",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }
