@@ -157,8 +157,35 @@ export default function ChartTV({ ticker }) {
   const [menuAlat, setMenuAlat] = useState(false);
   const [alatFav, setAlatFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swAlatFavoritTV2")); if (Array.isArray(f)) return f.map(x => ({ trend: "trend-line", hline: "horizontal-line", fib: "fib-retracement", rect: "rectangle" }[x] || x)); } catch (e) {} return ["trend-line", "horizontal-line", "fib-retracement"]; });
   const gambarRef = useRef(null);
+  const [bidik, setBidik] = useState(null);
+  const JUMLAH_TITIK = { "horizontal-line": 1, "horizontal-ray": 1, "vertical-line": 1, "cross-line": 1, "long-position": 1, "short-position": 1, "anchored-vwap": 1, "parallel-channel": 3, "trend-based-fib-extension": 3 };
+  function titikBidik() {
+    const d = dataRef.current; if (!d || !d.candle || !bidik) return null;
+    let logical = d.chart.timeScale().coordinateToLogical(bidik.x);
+    let price = d.candle.coordinateToPrice(bidik.y);
+    if (logical == null || price == null) return null;
+    const bars = d.bars;
+    if (magnet) { const i = Math.max(0, Math.min(bars.length - 1, Math.round(logical))); logical = i; const b = bars[i]; price = [b.open, b.high, b.low, b.close].reduce((a, v) => Math.abs(v - price) < Math.abs(a - price) ? v : a); }
+    let time;
+    if (logical <= 0) time = bars[0].time + logical * (bars[1].time - bars[0].time);
+    else if (logical >= bars.length - 1) time = bars[bars.length - 1].time + (logical - bars.length + 1) * (bars[bars.length - 1].time - bars[bars.length - 2].time);
+    else { const i = Math.floor(logical); time = bars[i].time + (logical - i) * (bars[i + 1].time - bars[i].time); }
+    return { time: Math.round(time), price };
+  }
+  function kunciBidik() {
+    const tk = titikBidik(); const m = gambarRef.current;
+    if (!tk || !m || !bidik) return;
+    const titik = [...bidik.titik, tk];
+    if (titik.length >= (JUMLAH_TITIK[alat] || 2)) { m.add({ kind: alat, points: titik }); setBidik(null); pilihAlat("cursor"); }
+    else setBidik({ ...bidik, titik });
+  }
   const alatRef = useRef("cursor");
-  function pilihAlat(t) { setAlat(t); alatRef.current = t; const m = gambarRef.current; if (m) m.setTool(t === "cursor" || t === "eraser" ? null : t); }
+  function pilihAlat(t) {
+    setAlat(t); alatRef.current = t;
+    const m = gambarRef.current;
+    if (["cursor", "eraser", "brush", "text"].includes(t)) { setBidik(null); if (m) m.setTool(t === "brush" || t === "text" ? t : null); }
+    else { if (m) m.setTool(null); const w = kotak.current ? kotak.current.clientWidth : 340; const h = posisi.tinggi[0] || 320; setBidik({ x: Math.round(w / 2), y: Math.round(h / 2), titik: [] }); }
+  }
   useEffect(() => { const m = gambarRef.current; if (m) m.setMagnet(magnet ? "weak" : "off"); }, [magnet]);
   useEffect(() => { const m = gambarRef.current; if (m) m.setDrawingsVisible(!sembunyiGambar); }, [sembunyiGambar]);
   const [aktif, setAktif] = useState(() => {
@@ -407,7 +434,7 @@ export default function ChartTV({ ticker }) {
           <button title="Kunci gambar" onClick={() => { const baru = !kunciGambar; setKunciGambar(baru); const m = gambarRef.current; if (m) m.drawings().forEach(d => m.update({ ...d, locked: baru })); }} style={{ background: kunciGambar ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: kunciGambar ? "#2962ff" : "#787b86", border: 0, borderRadius: 6, padding: "5px 8px", fontSize: 14, cursor: "pointer" }}>{kunciGambar ? "\u{1F512}" : "\u{1F513}"}</button>
           <button title="Sembunyikan gambar" onClick={() => setSembunyiGambar(!sembunyiGambar)} style={{ background: sembunyiGambar ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: sembunyiGambar ? "#2962ff" : "#787b86", border: 0, borderRadius: 6, padding: "5px 8px", fontSize: 14, cursor: "pointer" }}>{"\u{1F441}"}</button>
           <button title="Hapus semua gambar" onClick={() => { const m = gambarRef.current; if (!kunciGambar && m && m.drawings().length && window.confirm("Hapus semua gambar di " + kode + "?")) m.clear(); }} style={{ background: "transparent", color: "#787b86", border: 0, borderRadius: 6, padding: "5px 8px", fontSize: 14, cursor: "pointer" }}>{"\u{1F5D1}"}</button>
-          {alat !== "cursor" && <span style={{ fontSize: 11, color: "#787b86", paddingLeft: 4 }}>{alat === "eraser" ? "ketuk gambar buat hapus" : "ketuk titik di chart"}</span>}
+          {alat !== "cursor" && <span style={{ fontSize: 11, color: "#787b86", paddingLeft: 4 }}>{alat === "eraser" ? "ketuk gambar buat hapus" : bidik ? "geser bidik, lalu \u2713 titik " + (bidik.titik.length + 1) : "ketuk titik di chart"}</span>}
         </div>
       )}
       {menuAlat && (
@@ -455,6 +482,23 @@ export default function ChartTV({ ticker }) {
       <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
 
+
+        {bidik && (
+          <div
+            onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); const r = e.currentTarget.getBoundingClientRect(); setBidik(b => b && { ...b, x: e.clientX - r.left, y: Math.min(e.clientY - r.top, posisi.tinggi[0] || r.height) }); }}
+            onPointerMove={e => { if (!e.buttons) return; const r = e.currentTarget.getBoundingClientRect(); setBidik(b => b && { ...b, x: Math.max(0, Math.min(e.clientX - r.left, r.width)), y: Math.max(0, Math.min(e.clientY - r.top, posisi.tinggi[0] || r.height)) }); }}
+            style={{ position: "absolute", inset: 0, zIndex: 6, touchAction: "none", cursor: "crosshair" }}
+          >
+            <div style={{ position: "absolute", left: bidik.x, top: 0, height: posisi.tinggi[0] || "100%", borderLeft: "1px dashed #787b86", pointerEvents: "none" }} />
+            <div style={{ position: "absolute", top: bidik.y, left: 0, right: 0, borderTop: "1px dashed #787b86", pointerEvents: "none" }} />
+            <div style={{ position: "absolute", left: bidik.x - 11, top: bidik.y - 11, width: 22, height: 22, borderRadius: "50%", border: "2px solid #2962ff", background: "rgba(41,98,255,.15)", pointerEvents: "none" }} />
+            {bidik.titik.length > 0 && <div style={{ position: "absolute", left: 8, top: (posisi.tinggi[0] || 320) - 34, fontSize: 11, color: "#d1d4dc", background: "rgba(30,34,45,.9)", borderRadius: 6, padding: "4px 8px", pointerEvents: "none" }}>titik {bidik.titik.length} terkunci, bidik titik berikutnya</div>}
+            <div style={{ position: "absolute", right: 52, top: (posisi.tinggi[0] || 320) - 52, display: "flex", gap: 8 }}>
+              <button aria-label="Batal gambar" onPointerDown={e => e.stopPropagation()} onClick={() => pilihAlat("cursor")} style={{ width: 42, height: 42, borderRadius: "50%", border: 0, background: "#2a2e39", color: "#d1d4dc", fontSize: 18, cursor: "pointer" }}>{"\u2715"}</button>
+              <button aria-label="Kunci titik" onPointerDown={e => e.stopPropagation()} onClick={kunciBidik} style={{ width: 42, height: 42, borderRadius: "50%", border: 0, background: "#2962ff", color: "#fff", fontSize: 20, cursor: "pointer" }}>{"\u2713"}</button>
+            </div>
+          </div>
+        )}
         <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
       </div>
     </div>
