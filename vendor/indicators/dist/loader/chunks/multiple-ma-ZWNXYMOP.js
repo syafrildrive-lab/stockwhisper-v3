@@ -1,0 +1,90 @@
+import {
+  WindowSma,
+  barSource,
+  createBarRun,
+  fullResult,
+  isBarSource
+} from "./chunk-ARMM6ERM.js";
+import "./chunk-633XBUJ6.js";
+
+// src/community/multiple-ma.ts
+import { taStep } from "oakscriptjs";
+var defaultInputs = {
+  maType: "ema",
+  src: "close"
+};
+var inputConfig = [
+  { id: "maType", type: "string", title: "MA Type", defval: "ema", options: ["ema", "sma", "wma"] },
+  { id: "src", type: "source", title: "Source", defval: "close" }
+];
+var plotConfig = [
+  { id: "plot0", title: "MA 10", color: "#FF6D00", lineWidth: 1 },
+  { id: "plot1", title: "MA 20", color: "#2962FF", lineWidth: 1 },
+  { id: "plot2", title: "MA 50", color: "#00E676", lineWidth: 1 },
+  { id: "plot3", title: "MA 100", color: "#E91E63", lineWidth: 1 },
+  { id: "plot4", title: "MA 150", color: "#9C27B0", lineWidth: 1 },
+  { id: "plot5", title: "MA 200", color: "#FFEB3B", lineWidth: 2 }
+];
+var metadata = {
+  title: "Multiple Moving Averages",
+  shortTitle: "MMA",
+  overlay: true
+};
+function maStep(length, maType) {
+  switch (maType) {
+    case "sma":
+      return new WindowSma(length);
+    case "wma": {
+      const m = taStep.wma();
+      return { step: (v) => m.step(v, length), commit: () => m.commit() };
+    }
+    default:
+      return taStep.ema(length);
+  }
+}
+var LENGTHS = [10, 20, 50, 100, 150, 200];
+function study(inputs) {
+  const { maType, src } = { ...defaultInputs, ...inputs };
+  const value = barSource(src);
+  return {
+    fullRunReason: () => isBarSource(src) ? null : "source of another study",
+    init() {
+      const mas = LENGTHS.map((len) => maStep(len, maType));
+      const data = LENGTHS.map(() => []);
+      return { mas, data, steps: mas, vars: {}, lists: [], series: data };
+    },
+    bar(s, i, bars) {
+      const b = bars[i];
+      const v = value(b);
+      for (let idx = 0; idx < LENGTHS.length; idx++) {
+        const m = s.mas[idx].step(v);
+        s.data[idx][i] = { time: b.time, value: i < LENGTHS[idx] ? NaN : m ?? NaN };
+      }
+    },
+    result(s) {
+      const plots = {};
+      for (let idx = 0; idx < LENGTHS.length; idx++)
+        plots[`plot${idx}`] = s.data[idx].slice();
+      return {
+        metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
+        plots
+      };
+    }
+  };
+}
+function createRun(inputs = {}, chart = {}) {
+  return createBarRun(study(inputs), chart);
+}
+function calculate(bars, inputs = {}) {
+  return fullResult(createRun(inputs).update(bars));
+}
+var MultipleMA = { calculate, createRun, metadata, defaultInputs, inputConfig, plotConfig };
+export {
+  MultipleMA,
+  calculate,
+  createRun,
+  defaultInputs,
+  inputConfig,
+  metadata,
+  plotConfig
+};

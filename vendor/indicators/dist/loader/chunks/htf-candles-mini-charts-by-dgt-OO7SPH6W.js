@@ -1,0 +1,1128 @@
+import {
+  backgroundColorOf,
+  foregroundColorOf,
+  mintickOf,
+  timezoneOf
+} from "./chunk-H55OUSQC.js";
+import {
+  chartTimeframe,
+  higherTimeframeBars,
+  periodStarts
+} from "./chunk-CWB3MYXU.js";
+import {
+  barInterval,
+  barTime
+} from "./chunk-KSXRRFTI.js";
+
+// src/community/htf-candles-mini-charts-by-dgt.ts
+import {
+  ta,
+  str,
+  color,
+  array,
+  time,
+  timeframe,
+  Series,
+  getSourceSeries,
+  box,
+  heikinAshi,
+  resetDrawings,
+  setDrawingBar,
+  varDrawing
+} from "oakscriptjs";
+var TEAL = "#089981";
+var RED = "#F23645";
+var BLUE = "#2962FF";
+var GRAY = "#787B86";
+var GREEN = "#4CAF50";
+var NO_COLOR = "#00000000";
+var defaultInputs = {
+  htf1SH: true,
+  htf1TF: "Chart",
+  htf1CT: "Candles",
+  htf1VWs: "Off",
+  htf1BLClr: TEAL,
+  htf1BRClr: RED,
+  htf1ClrT: 85,
+  htf1SHm: true,
+  htf1NB: 41,
+  htf1TI: "Supertrend",
+  htf1OI: "RSI",
+  htf1RL: "Range Quartiles",
+  htf1VWms: "Off",
+  htf1LBs: "On",
+  htf1SZ: 13,
+  htf2SH: false,
+  htf2TF: "Chart",
+  htf2CT: "Candles",
+  htf2VWs: "Off",
+  htf2BLClr: TEAL,
+  htf2BRClr: RED,
+  htf2ClrT: 90,
+  htf2SHm: false,
+  htf2NB: 21,
+  htf2TI: "Moving Average",
+  htf2OI: "Stochastic",
+  htf2RL: "Range Extremes",
+  htf2VWms: "Off",
+  htf2LBs: "On",
+  htf2SZ: 13,
+  chartTI: "None",
+  chartOI: "None",
+  chartVWs: "Off",
+  chgStat: true,
+  pmaStat: true,
+  volStat: true,
+  statSize: "Small",
+  bbType: "SMA",
+  bbSource: "close",
+  bbLength: 20,
+  bbMult: 2,
+  bbbColor: "rgba(255, 152, 0, 0.5)",
+  bbuColor: BLUE,
+  maType: "SMA",
+  maSource: "close",
+  maLength: 5,
+  maColor: BLUE,
+  ma20Color: "#00C8FF",
+  ma50Color: "rgba(0, 160, 220, 0.95)",
+  ma100Color: "rgba(0, 120, 190, 0.9)",
+  ma200Color: "rgba(0, 80, 150, 0.85)",
+  stLength: 10,
+  stFactor: 3,
+  stColor: BLUE,
+  rsiLength: 14,
+  rsiSource: "close",
+  rsiSmoothing: true,
+  rsiMaType: "EMA",
+  rsiMaLength: 14,
+  stochPeriodK: 14,
+  stochSmoothK: 1,
+  stochPeriodD: 3,
+  vMaLen: 89,
+  vwcbHigh: 1.618,
+  vwHBLClr: "#006400",
+  vwHBRClr: "#910000",
+  vwcbLow: 0.618,
+  vwLBLClr: "#7FFFD4",
+  vwLBRClr: "#FF9800",
+  oscVerticalOffset: 9,
+  oscHeight: 10
+};
+var TF_OPTIONS = [
+  "Chart",
+  "1 Minute",
+  "3 Minutes",
+  "5 Minutes",
+  "15 Minutes",
+  "30 Minutes",
+  "1 Hour",
+  "2 Hours",
+  "4 Hours",
+  "12 Hours",
+  "1 Day",
+  "1 Week",
+  "1 Month"
+];
+var CT_OPTIONS = ["Candles", "High-Low", "Heikin Ashi"];
+var ON_OFF = ["On", "Off"];
+var MA_OPTIONS = ["SMA", "EMA", "HMA", "RMA", "WMA", "VWMA"];
+var SHOWN = "data_window";
+var TF_TOOLTIP = 'Select the timeframe used to construct the higher-timeframe chart.\n\n"Chart" uses the current chart timeframe.\n\nIf the selected timeframe is lower than the chart timeframe, the effective timeframe automatically defaults to the chart timeframe.';
+var CT_TOOLTIP = "Select how the HTF candles are rendered.\n\nHeikin Ashi uses synthetic candles derived from price data.";
+var RL_TOOLTIP = "Displays statistical reference levels derived from the mini chart range.\n\nRange Extremes \u2192 Highest high and lowest low\nRange Quartiles \u2192 Adds 25%, 50%, and 75% levels";
+function htfInputs(k, group, d) {
+  const id = (name) => `htf${k}${name}`;
+  const v = (name) => d[id(name)];
+  const ordinal = k === 1 ? "first" : "second";
+  return [
+    {
+      id: id("SH"),
+      type: "bool",
+      title: `${k === 1 ? "First" : "Second"} HTF on Main Chart`,
+      defval: v("SH"),
+      group,
+      tooltip: `Displays the ${ordinal} higher-timeframe (HTF) chart overlaid on the main price chart.`
+    },
+    { id: id("TF"), type: "string", title: "  Timeframe", defval: v("TF"), options: TF_OPTIONS, group, display: SHOWN, tooltip: TF_TOOLTIP },
+    { id: id("CT"), type: "string", title: "  Chart Type", defval: v("CT"), options: CT_OPTIONS, group, display: SHOWN, tooltip: CT_TOOLTIP },
+    {
+      id: id("VWs"),
+      type: "string",
+      title: "  Volume-Weighted Candles",
+      defval: v("VWs"),
+      options: ON_OFF,
+      group,
+      display: SHOWN,
+      tooltip: "Colors higher-timeframe candles based on volume relative to its moving average."
+    },
+    { id: id("BLClr"), type: "color", title: "  ", defval: v("BLClr"), inline: `tf${k}`, group },
+    { id: id("BRClr"), type: "color", title: "", defval: v("BRClr"), inline: `tf${k}`, group },
+    { id: id("ClrT"), type: "int", title: "Transparency", defval: v("ClrT"), min: 0, max: 100, inline: `tf${k}`, group, display: SHOWN },
+    {
+      id: id("SHm"),
+      type: "bool",
+      title: "Mini HTF Chart",
+      defval: v("SHm"),
+      group,
+      tooltip: "Displays a miniature higher-timeframe chart to the right of the current chart."
+    },
+    {
+      id: id("NB"),
+      type: "int",
+      title: "  Mini Chart Bars",
+      defval: v("NB"),
+      min: 1,
+      max: 73,
+      group,
+      display: SHOWN,
+      tooltip: "Number of higher-timeframe bars displayed in the mini chart.\n\nMaximum supported value is 73."
+    },
+    {
+      id: id("TI"),
+      type: "string",
+      title: "  Mini Chart Overlay",
+      defval: v("TI"),
+      group,
+      display: SHOWN,
+      options: ["None", "Bollinger Bands", "Moving Average", "Supertrend"],
+      tooltip: "Technical indicator displayed on the mini HTF chart."
+    },
+    {
+      id: id("OI"),
+      type: "string",
+      title: "  Mini Chart Oscillator",
+      defval: v("OI"),
+      group,
+      display: SHOWN,
+      options: ["None", "RSI", "Stochastic"],
+      tooltip: "Momentum oscillator displayed beneath the mini HTF chart."
+    },
+    {
+      id: id("RL"),
+      type: "string",
+      title: "  Reference Levels",
+      defval: v("RL"),
+      group,
+      display: SHOWN,
+      options: ["None", "Range Extremes", "Range Quartiles"],
+      tooltip: RL_TOOLTIP
+    },
+    {
+      id: id("VWms"),
+      type: "string",
+      title: "  Volume-Weighted Candles",
+      defval: v("VWms"),
+      options: ON_OFF,
+      group,
+      display: SHOWN,
+      tooltip: "Applies volume-weighted coloring to candles in the mini HTF chart."
+    },
+    {
+      id: id("LBs"),
+      type: "string",
+      title: "  Mini Chart Labels",
+      defval: v("LBs"),
+      options: ON_OFF,
+      group,
+      display: SHOWN,
+      tooltip: "Displays descriptive labels for the mini chart and reference levels."
+    },
+    {
+      id: id("SZ"),
+      type: "int",
+      title: "  Mini Chart Offset",
+      defval: v("SZ"),
+      min: 10,
+      max: 100,
+      group,
+      display: SHOWN,
+      tooltip: "Horizontal offset used to position the mini chart to the right of the price chart."
+    }
+  ];
+}
+var CHART_GR = "Main Chart Indicators";
+var STAT_GR = "Statistic Panel";
+var BB_GR = "Bollinger Bands (Chart + Mini Charts)";
+var MA_GR = "Moving Average (Chart + Mini Charts)";
+var ST_GR = "Supertrend (Chart + Mini Charts)";
+var RSI_GR = "RSI (Chart + Mini Charts)";
+var STOCH_GR = "Stochastic (Chart + Mini Charts)";
+var VW_GR = "Volume-Weighted Candle Coloring (Chart + Mini Charts)";
+var MISC_GR = "Oscillator Layout (Chart + Mini Charts)";
+var inputConfig = [
+  ...htfInputs(1, "First HTF Chart", defaultInputs),
+  ...htfInputs(2, "Second HTF Chart", defaultInputs),
+  {
+    id: "chartTI",
+    type: "string",
+    title: "  Chart Overlay",
+    defval: "None",
+    group: CHART_GR,
+    display: SHOWN,
+    options: ["None", "Bollinger Bands", "Moving Average Ribbon", "Supertrend"],
+    tooltip: "Select a technical indicator to display directly on the main chart."
+  },
+  {
+    id: "chartOI",
+    type: "string",
+    title: "  Chart Oscillator",
+    defval: "None",
+    group: CHART_GR,
+    display: SHOWN,
+    options: ["None", "RSI", "Stochastic"],
+    tooltip: "Select a momentum oscillator to display beneath the main chart."
+  },
+  {
+    id: "chartVWs",
+    type: "string",
+    title: "  Volume-Weighted Candles",
+    defval: "Off",
+    options: ON_OFF,
+    group: CHART_GR,
+    display: SHOWN,
+    tooltip: "Colors price bars based on current volume relative to its moving average.\n\nHighlights conviction-driven activity and abnormal participation shifts."
+  },
+  {
+    id: "chgStat",
+    type: "bool",
+    title: "Performance Metrics",
+    defval: true,
+    group: STAT_GR,
+    tooltip: "Displays performance metrics such as returns from the start of the day, week, month, and year."
+  },
+  {
+    id: "pmaStat",
+    type: "bool",
+    title: "Price Distance to MA",
+    defval: true,
+    group: STAT_GR,
+    tooltip: "Shows the multi-timeframe distance between price and its moving averages."
+  },
+  {
+    id: "volStat",
+    type: "bool",
+    title: "Volume Statistics",
+    defval: true,
+    inline: "VOL",
+    group: STAT_GR,
+    tooltip: "Displays volume statistics including relative activity and volume behavior across timeframes."
+  },
+  { id: "statSize", type: "string", title: "  Panel Text Size", defval: "Small", options: ["Tiny", "Small", "Normal"], group: STAT_GR, display: SHOWN },
+  { id: "bbType", type: "string", title: "  Basis Type", defval: "SMA", options: MA_OPTIONS, group: BB_GR, display: SHOWN },
+  { id: "bbSource", type: "source", title: "  Source", defval: "close", group: BB_GR, display: SHOWN },
+  { id: "bbLength", type: "int", title: "  Length", defval: 20, min: 1, group: BB_GR, display: SHOWN },
+  { id: "bbMult", type: "float", title: "  Standard Deviation", defval: 2, min: 0.01, max: 50, group: BB_GR, display: SHOWN },
+  { id: "bbbColor", type: "color", title: "  Color Basis", defval: "rgba(255, 152, 0, 0.5)", inline: "BB", group: BB_GR },
+  { id: "bbuColor", type: "color", title: "Bands", defval: BLUE, inline: "BB", group: BB_GR },
+  {
+    id: "maType",
+    type: "string",
+    title: "  Type",
+    defval: "SMA",
+    options: MA_OPTIONS,
+    group: MA_GR,
+    display: SHOWN,
+    tooltip: "Select the moving average type used across overlays and mini charts."
+  },
+  { id: "maSource", type: "source", title: "  Source", defval: "close", group: MA_GR, display: SHOWN },
+  {
+    id: "maLength",
+    type: "int",
+    title: "  Length",
+    defval: 5,
+    min: 1,
+    group: MA_GR,
+    display: SHOWN,
+    tooltip: "Length used for moving averages displayed in mini charts."
+  },
+  { id: "maColor", type: "color", title: "  Color", defval: BLUE, group: MA_GR },
+  {
+    id: "ma20Color",
+    type: "color",
+    title: "  Ribbon",
+    defval: "#00C8FF",
+    inline: "RIB",
+    group: MA_GR,
+    tooltip: "Colors used for the moving average ribbon displayed on the main chart.\n\nRibbon lengths are fixed at 20, 50, 100, and 200."
+  },
+  { id: "ma50Color", type: "color", title: "", defval: "rgba(0, 160, 220, 0.95)", inline: "RIB", group: MA_GR },
+  { id: "ma100Color", type: "color", title: "", defval: "rgba(0, 120, 190, 0.9)", inline: "RIB", group: MA_GR },
+  { id: "ma200Color", type: "color", title: "", defval: "rgba(0, 80, 150, 0.85)", inline: "RIB", group: MA_GR },
+  { id: "stLength", type: "int", title: "  ATR Length", defval: 10, min: 1, group: ST_GR, display: SHOWN },
+  { id: "stFactor", type: "float", title: "  Factor", defval: 3, min: 0.1, step: 0.1, group: ST_GR, display: SHOWN },
+  { id: "stColor", type: "color", title: "  Color", defval: BLUE, group: ST_GR },
+  { id: "rsiLength", type: "int", title: "  Length", defval: 14, min: 1, group: RSI_GR, display: SHOWN },
+  { id: "rsiSource", type: "source", title: "  Source", defval: "close", group: RSI_GR, display: SHOWN },
+  { id: "rsiSmoothing", type: "bool", title: "Signal Line       ", defval: true, inline: "RSI", group: RSI_GR },
+  { id: "rsiMaType", type: "string", title: "", defval: "EMA", options: ["SMA", "EMA", "RMA", "WMA", "VWMA"], inline: "RSI", group: RSI_GR, display: SHOWN },
+  { id: "rsiMaLength", type: "int", title: "  Signal Line Length", defval: 14, group: RSI_GR, display: SHOWN },
+  { id: "stochPeriodK", type: "int", title: "  %K Length", defval: 14, min: 1, group: STOCH_GR, display: SHOWN },
+  { id: "stochSmoothK", type: "int", title: "  %K Smoothing", defval: 1, min: 1, group: STOCH_GR, display: SHOWN },
+  { id: "stochPeriodD", type: "int", title: "  %D Smoothing", defval: 3, min: 1, group: STOCH_GR, display: SHOWN },
+  {
+    id: "vMaLen",
+    type: "int",
+    title: "  Volume MA Length",
+    defval: 89,
+    group: VW_GR,
+    display: SHOWN,
+    tooltip: "Length of the moving average used to normalize volume activity."
+  },
+  { id: "vwcbHigh", type: "float", title: "  High Thresh", defval: 1.618, min: 1, step: 0.1, inline: "H", group: VW_GR, display: SHOWN },
+  { id: "vwHBLClr", type: "color", title: "", defval: "#006400", inline: "H", group: VW_GR },
+  { id: "vwHBRClr", type: "color", title: "", defval: "#910000", inline: "H", group: VW_GR },
+  { id: "vwcbLow", type: "float", title: "  Low Thresh", defval: 0.618, min: 0.1, step: 0.1, inline: "L", group: VW_GR, display: SHOWN },
+  { id: "vwLBLClr", type: "color", title: "", defval: "#7FFFD4", inline: "L", group: VW_GR },
+  { id: "vwLBRClr", type: "color", title: "", defval: "#FF9800", inline: "L", group: VW_GR },
+  {
+    id: "oscVerticalOffset",
+    type: "int",
+    title: "  Oscillator Offset",
+    defval: 9,
+    min: 0,
+    max: 17,
+    group: MISC_GR,
+    display: SHOWN,
+    tooltip: "Vertical offset of the oscillator relative to the price chart.\n\nIncrease if the oscillator overlaps price."
+  },
+  {
+    id: "oscHeight",
+    type: "int",
+    title: "  Oscillator Height",
+    defval: 10,
+    min: 1,
+    max: 10,
+    group: MISC_GR,
+    display: SHOWN,
+    tooltip: "Controls the vertical scaling of the oscillator display."
+  }
+];
+var plotConfig = [
+  { id: "plot0", title: "ST Up Trend", color: GREEN, lineWidth: 1, style: "linebr" },
+  { id: "plot1", title: "ST Down Trend", color: RED, lineWidth: 1, style: "linebr" },
+  { id: "plot2", title: "Body Middle", color: BLUE, lineWidth: 1, display: "none" },
+  { id: "plot3", title: "BB Basis", color: BLUE, lineWidth: 1 },
+  { id: "plot4", title: "BB Upper", color: BLUE, lineWidth: 1 },
+  { id: "plot5", title: "BB Lower", color: BLUE, lineWidth: 1 },
+  { id: "plot6", title: "MA (20)", color: BLUE, lineWidth: 1 },
+  { id: "plot7", title: "MA (50)", color: BLUE, lineWidth: 1 },
+  { id: "plot8", title: "MA (100)", color: BLUE, lineWidth: 2 },
+  { id: "plot9", title: "MA (200)", color: BLUE, lineWidth: 2 }
+];
+var metadata = {
+  title: "HTF Candles by DGT",
+  shortTitle: "HTF+ \u263C\u263E",
+  overlay: true
+};
+var MAX_BOXES = 500;
+var EPS = 1e-10;
+var gt = (a, b) => a - b > EPS;
+var lt = (a, b) => b - a > EPS;
+var ge = (a, b) => a - b >= -EPS;
+var ne = (a, b) => Math.abs(a - b) > EPS;
+var na = (v) => !Number.isFinite(v);
+var nz = (v) => v === void 0 || v === null || Number.isNaN(v) ? 0 : v;
+var arr = (s) => Array.from(s.toArray(), (v) => v ?? NaN);
+function timeframeBars(bars, tf, sameAsChart, context) {
+  if (sameAsChart)
+    return { htf: bars, latest: bars.map((_b, i) => i) };
+  return higherTimeframeBars(bars, tf, context);
+}
+var hasAlertFunction = true;
+function calculate(allBars, inputs = {}, chart) {
+  const cfg = { ...defaultInputs, ...inputs };
+  const mintick = mintickOf(chart);
+  const tz = timezoneOf(chart);
+  const fg = foregroundColorOf(chart);
+  const bg = backgroundColorOf(chart);
+  const oscVerticalOffset = cfg.oscVerticalOffset / 10;
+  const oscHight = 11 - cfg.oscHeight;
+  const OSC_HST = 100;
+  const textSize = cfg.statSize === "Small" ? "small" : cfg.statSize === "Normal" ? "normal" : "tiny";
+  const sides = [1, 2].map((k) => {
+    const v = (name) => cfg[`htf${k}${name}`];
+    return {
+      first: k === 1,
+      show: v("SH"),
+      userTf: v("TF"),
+      type: v("CT"),
+      vw: v("VWs") === "On",
+      bull: v("BLClr"),
+      bear: v("BRClr"),
+      transp: v("ClrT"),
+      mini: v("SHm"),
+      nb: Math.trunc(v("NB")),
+      ti: v("TI"),
+      oi: v("OI"),
+      rl: v("RL"),
+      vwMini: v("VWms") === "On",
+      labels: v("LBs") === "On",
+      offset: Math.trunc(v("SZ"))
+    };
+  });
+  const [side1, side2] = sides;
+  const chartTf = chart?.timeframe ?? chartTimeframe(allBars);
+  const chartInfo = chartTf === "" ? null : timeframe.info(chartTf);
+  const chartMinutes = chartTf === "" ? NaN : timeframe.in_seconds(chartTf) / 60;
+  const intraday = !!chartInfo?.isintraday;
+  const daily = !!chartInfo?.isdaily;
+  const weekly = !!chartInfo?.isweekly;
+  const monthly = !!chartInfo?.ismonthly;
+  const effectiveTf = (user) => {
+    const minutes = {
+      "1 Minute": 1,
+      "3 Minutes": 3,
+      "5 Minutes": 5,
+      "15 Minutes": 15,
+      "30 Minutes": 30,
+      "1 Hour": 60,
+      "2 Hours": 120,
+      "4 Hours": 240,
+      "12 Hours": 720
+    };
+    const m = minutes[user];
+    if (m !== void 0 && chartMinutes <= m)
+      return String(m);
+    if (user === "1 Day" && intraday)
+      return "D";
+    if (user === "1 Week" && (daily || intraday))
+      return "W";
+    if (user === "1 Month" && (weekly || daily || intraday))
+      return "M";
+    return chartTf;
+  };
+  const tfStringToMinutes = (tf) => {
+    switch (tf) {
+      case "1":
+        return 1;
+      case "3":
+        return 3;
+      case "5":
+        return 5;
+      case "15":
+        return 15;
+      case "30":
+        return 30;
+      case "60":
+        return 60;
+      case "120":
+        return 120;
+      case "240":
+        return 240;
+      case "720":
+        return 720;
+      case "D":
+        return 24 * 60;
+      case "W":
+        return 7 * 24 * 60;
+      case "M":
+        return 30 * 24 * 60;
+      default:
+        return chartMinutes;
+    }
+  };
+  const tfToBars = (user) => Math.max(1, Math.trunc(tfStringToMinutes(effectiveTf(user)) / chartMinutes) || 1);
+  const timeframeText = (user) => {
+    const tf = effectiveTf(user);
+    if (!/[DWMS]/.test(tf)) {
+      const num = Number(tf);
+      return num < 60 ? `${tf}m` : `${str.tostring(num / 60)}H`;
+    }
+    return tf;
+  };
+  const maxNb = Math.max(side1.nb, side2.nb);
+  const lookbackRange = Math.min(Math.trunc(Math.max(
+    (side1.mini ? side1.nb : 1) * (side1.mini ? tfToBars(side1.userTf) : 1),
+    (side2.mini ? side2.nb : 1) * (side2.mini ? tfToBars(side2.userTf) : 1)
+  )), 15e3);
+  const rangeLength = Math.max(lookbackRange, maxNb);
+  const tiMaxLength = Math.max(
+    cfg.stLength,
+    cfg.maLength,
+    cfg.bbLength,
+    cfg.rsiLength + cfg.rsiMaLength,
+    cfg.stochPeriodK + cfg.stochSmoothK + cfg.stochPeriodD,
+    cfg.vMaLen,
+    200
+  );
+  const lookbackBars = Math.max(lookbackRange, maxNb + tiMaxLength + 1);
+  const calcBars = lookbackBars + 1;
+  const sameTf = (tf) => chartTf === "" || tf === chartTf || timeframe.in_seconds(tf) === timeframe.in_seconds(chartTf);
+  const tfs = sides.map((s) => effectiveTf(s.userTf));
+  const limited = sides.some((s, k) => sameTf(tfs[k]) && s.type !== "Heikin Ashi");
+  const off = limited ? Math.max(0, allBars.length - calcBars) : 0;
+  const bars = off > 0 ? allBars.slice(off) : allBars;
+  const n = bars.length;
+  const last = n - 1;
+  const S = (list, f) => new Series(list, f);
+  const movingAverage = (list, source, length, type) => {
+    switch (type) {
+      case "SMA":
+        return ta.sma(source, length);
+      case "EMA":
+        return ta.ema(source, length);
+      case "HMA":
+        return ta.hma(source, length);
+      case "RMA":
+        return ta.rma(source, length);
+      case "WMA":
+        return ta.wma(source, length);
+      case "VWMA":
+        return ta.vwma(source, length, S(list, (b) => b.volume ?? NaN));
+      default:
+        return S(list, () => NaN);
+    }
+  };
+  const rsi = (list) => {
+    const oscS = ta.rsi(getSourceSeries(list, cfg.rsiSource), cfg.rsiLength);
+    const osc = arr(oscS);
+    const sig = cfg.rsiSmoothing ? arr(movingAverage(list, oscS, cfg.rsiMaLength, cfg.rsiMaType)) : osc.map(() => NaN);
+    const stat = osc.map((v) => {
+      const state = gt(v, 70) ? "\u25B2 Overbought" : ge(v, 60) ? "\u25B2 Bullish" : gt(v, 40) ? "Neutral" : gt(v, 30) ? "\u25BC Bearish" : "\u25BC Oversold";
+      return `
+RSI(${str.tostring(v, "#.#")}) \xB7 ${state}`;
+    });
+    return { osc, sig, stat };
+  };
+  const stochastic = (list) => {
+    const k = ta.stoch(S(list, (b) => b.close), S(list, (b) => b.high), S(list, (b) => b.low), cfg.stochPeriodK);
+    const oscS = ta.sma(k, cfg.stochSmoothK);
+    const osc = arr(oscS);
+    const sig = arr(ta.sma(oscS, cfg.stochPeriodD));
+    const stat = osc.map((v) => {
+      const state = gt(v, 80) ? "\u25B2 Overbought" : ge(v, 60) ? "\u25B2 Bullish" : gt(v, 40) ? "Neutral" : gt(v, 20) ? "\u25BC Bearish" : "\u25BC Oversold";
+      return `
+Stochastic(${str.tostring(v, "#.#")}) \xB7 ${state}`;
+    });
+    return { osc, sig, stat };
+  };
+  const supertrend = (list) => {
+    const [st2, dir] = ta.supertrend(list, cfg.stFactor, cfg.stLength);
+    return { st: arr(st2), dir: arr(dir) };
+  };
+  const bollinger = (list) => {
+    const source = getSourceSeries(list, cfg.bbSource);
+    const basis = arr(movingAverage(list, source, cfg.bbLength, cfg.bbType));
+    const dev = arr(ta.stdev(source, cfg.bbLength)).map((v) => cfg.bbMult * v);
+    return { basis, dev };
+  };
+  const ribbon = (list) => {
+    const source = getSourceSeries(list, cfg.maSource);
+    return [20, 50, 100, 200].map((len) => arr(movingAverage(list, source, len, cfg.maType)));
+  };
+  const volumeStats = (list) => {
+    const vol = list.map((b) => nz(b.volume));
+    const volMa = arr(ta.sma(Series.fromArray(list, vol), cfg.vMaLen));
+    return { vol, volMa };
+  };
+  const requests = sides.map((s, k) => {
+    const collect = s.show || s.mini || cfg.volStat || cfg.pmaStat;
+    const same = sameTf(tfs[k]);
+    const built = timeframeBars(allBars, tfs[k], same, chart);
+    const htf = s.type === "Heikin Ashi" ? heikinAshi(built.htf) : built.htf;
+    const start = Math.max(0, htf.length - calcBars);
+    const win = htf.slice(start);
+    const { vol, volMa } = volumeStats(win);
+    const volState = vol.map((v, i) => gt(v, volMa[i] * cfg.vwcbHigh) ? 1 : lt(v, volMa[i] * cfg.vwcbLow) ? -1 : 0);
+    const mas2 = ribbon(win);
+    let tiBasis = [];
+    let tiComponent = [];
+    let tiHigh = [];
+    let osc = [];
+    let sig = [];
+    let stat = [];
+    if (collect && s.mini) {
+      const closes = win.map((b) => b.close);
+      if (s.ti === "Supertrend") {
+        const r = supertrend(win);
+        tiBasis = r.st;
+        tiComponent = r.dir;
+        tiHigh = r.st;
+      } else if (s.ti === "Bollinger Bands") {
+        const r = bollinger(win);
+        tiBasis = r.basis;
+        tiComponent = r.dev;
+        tiHigh = r.basis.map((v, i) => v + r.dev[i]);
+      } else if (s.ti === "Moving Average") {
+        tiBasis = arr(movingAverage(win, getSourceSeries(win, cfg.maSource), cfg.maLength, cfg.maType));
+        tiComponent = tiBasis.map(() => 1);
+        tiHigh = tiBasis;
+      } else {
+        tiBasis = closes;
+        tiComponent = closes;
+        tiHigh = closes;
+      }
+      if (s.oi === "RSI")
+        ({ osc, sig, stat } = rsi(win));
+      else if (s.oi === "Stochastic")
+        ({ osc, sig, stat } = stochastic(win));
+      else {
+        osc = closes;
+        sig = closes;
+        stat = closes.map(() => "");
+      }
+    }
+    const at = (f) => collect && built.latest[f] >= start ? built.latest[f] - start : -1;
+    return { collect, win, at, vol, volMa, volState, mas: mas2, tiBasis, tiComponent, tiHigh, osc, sig, stat };
+  });
+  const { vol: nzVolume, volMa: vSMA } = volumeStats(bars);
+  const pLSTArr = arr(ta.lowest(S(bars, (b) => b.low), rangeLength));
+  const pHSTArr = arr(ta.highest(S(bars, (b) => b.high), rangeLength));
+  const pLST = n > 0 ? pLSTArr[last] : NaN;
+  const pHST = n > 0 ? pHSTArr[last] : NaN;
+  const pCHR = ne(pHST, 0) ? (pHST - pLST) / pHST : 0;
+  const oscBase = pLST * (1 - pCHR * oscVerticalOffset);
+  const oscY = (v) => oscBase * (1 + v / OSC_HST * pCHR / oscHight);
+  const interval = barInterval(allBars);
+  const T = (x) => barTime(allBars, off + x, interval);
+  const changes = (tf) => {
+    if (sameTf(tf))
+      return bars.map((_b, i) => i > 0);
+    const starts = periodStarts(allBars, tf, chart);
+    return bars.map((_b, i) => i > 0 && starts[off + i] !== starts[off + i - 1]);
+  };
+  resetDrawings({ box: MAX_BOXES });
+  const lines = [];
+  const labels = [];
+  const polylines = [];
+  const addLine = (x1, y1, x2, y2, css, style, width) => {
+    if ([x1, y1, x2, y2].some((v) => Number.isNaN(v)))
+      return;
+    lines.push({
+      time1: T(x1),
+      price1: y1,
+      time2: T(x2),
+      price2: y2,
+      color: css,
+      ...style !== "solid" ? { style } : {},
+      ...width !== 1 ? { width } : {}
+    });
+  };
+  const addLabel = (x, y, l) => {
+    if (Number.isNaN(x) || Number.isNaN(y))
+      return;
+    labels.push({ time: T(x), price: y, ...l });
+  };
+  const addPolyline = (points, lineColor, width, withFill) => {
+    const pts = points.filter(([x, y]) => !Number.isNaN(x) && !Number.isNaN(y)).map(([x, y]) => ({ time: T(x), price: y }));
+    if (pts.length === 0)
+      return;
+    polylines.push({ points: pts, lineColor, ...withFill ? { fillColor: NO_COLOR } : {}, ...width !== 1 ? { lineWidth: width } : {} });
+  };
+  const half = (c) => String(color.new(c, 50));
+  const oscStyle = (kind) => kind === "RSI" ? { oscColor: "#7E57C2", sigColor: "#FDD835", upper: 70, lower: 30 } : { oscColor: "#2962FF", sigColor: "#FF6D00", upper: 80, lower: 20 };
+  const miniReady = n > 0 && last > maxNb + tiMaxLength - 1;
+  sides.forEach((s, k) => {
+    if (!(s.mini && miniReady))
+      return;
+    const r = requests[k];
+    const w = r.at(off + last);
+    if (w < 0)
+      return;
+    const hOffset = s.first ? s.offset : side1.mini ? side1.offset + s.offset + side1.nb : s.offset;
+    const from = Math.max(0, w - s.nb + 1);
+    const x = (j) => hOffset + last + (j - from);
+    const highLow = s.type === "High-Low";
+    const basisPoints = [];
+    const upperPoints = [];
+    const lowerPoints = [];
+    const oscPoints = [];
+    const sigPoints = [];
+    for (let j = from; j <= w; j++) {
+      const b = r.win[j];
+      const bearCandle = gt(b.open, b.close);
+      const state = r.volState[j];
+      const barColor = highLow ? BLUE : s.vwMini && state === 1 ? bearCandle ? cfg.vwHBRClr : cfg.vwHBLClr : s.vwMini && state === -1 ? bearCandle ? cfg.vwLBRClr : cfg.vwLBLClr : bearCandle ? s.bear : s.bull;
+      if (!highLow)
+        addLine(x(j), b.open, x(j), b.close, barColor, "solid", 3);
+      addLine(x(j), b.high, x(j), b.low, barColor, "solid", highLow ? 3 : 1);
+      if (s.ti !== "None" && gt(r.tiBasis[j], 0)) {
+        if (s.ti === "Bollinger Bands") {
+          upperPoints.push([x(j), r.tiBasis[j] + r.tiComponent[j]]);
+          basisPoints.push([x(j), r.tiBasis[j]]);
+          lowerPoints.push([x(j), r.tiBasis[j] - r.tiComponent[j]]);
+        } else {
+          basisPoints.push([x(j), r.tiBasis[j]]);
+        }
+      }
+      if (s.oi !== "None" && gt(r.osc[j], 0)) {
+        oscPoints.push([x(j), oscY(r.osc[j])]);
+        sigPoints.push([x(j), oscY(r.sig[j])]);
+      }
+    }
+    if (s.ti === "Supertrend") {
+      addPolyline(basisPoints, cfg.stColor, 1, true);
+      for (let j = from + 1; j <= w; j++) {
+        if (ne(r.tiComponent[j], r.tiComponent[j - 1])) {
+          addPolyline([[x(j) - 1, r.tiBasis[j - 1]], [x(j), r.tiBasis[j]]], bg, 2, true);
+          addLabel(x(j), r.tiBasis[j], { text: "", color: cfg.stColor, style: "circle", size: "auto" });
+        }
+      }
+    } else if (s.ti === "Bollinger Bands") {
+      addPolyline(upperPoints, cfg.bbuColor, 1, true);
+      addPolyline(basisPoints, cfg.bbbColor, 1, true);
+      addPolyline(lowerPoints, cfg.bbuColor, 1, true);
+    } else if (s.ti === "Moving Average") {
+      addPolyline(basisPoints, cfg.maColor, 1, true);
+    }
+    if (s.oi !== "None") {
+      const { oscColor, sigColor, upper, lower } = oscStyle(s.oi);
+      addPolyline(oscPoints, oscColor, 1, true);
+      addPolyline(sigPoints, sigColor, 1, true);
+      if (oscPoints.length === 0) {
+        throw new Error(`Index 0 is out of bounds, array size is 0 (the mini chart oscillator has no value on the bars of timeframe "${tfs[k]}")`);
+      }
+      const x1 = oscPoints[0][0];
+      const x2 = oscPoints[oscPoints.length - 1][0];
+      addLine(x1, oscY(upper), x2, oscY(upper), half(RED), "solid", 2);
+      addLine(x1, oscY(50), x2, oscY(50), half(GRAY), "dotted", 2);
+      addLine(x1, oscY(lower), x2, oscY(lower), half(TEAL), "solid", 2);
+    }
+    if (s.rl === "Range Extremes" || s.rl === "Range Quartiles") {
+      const back = Math.min(tfToBars(s.userTf) * (s.nb - 1), 5e3);
+      const sIdx = back <= last ? last - back : NaN;
+      const eIdx = hOffset + last + s.nb;
+      const window = r.win.slice(from, w + 1);
+      const hst = array.max(window.map((b) => b.high));
+      const lst = array.min(window.map((b) => b.low));
+      const tick = (v) => str.tostring(v, "mintick", mintick);
+      const text = { color: NO_COLOR, textColor: fg, size: "small" };
+      addLine(sIdx, hst, eIdx, hst, half(GRAY), "solid", 1);
+      addLine(sIdx, lst, eIdx, lst, half(GRAY), "solid", 1);
+      if (s.labels) {
+        addLabel(eIdx - 1, hst, { text: `H \xB7 ${tick(hst)}`, style: "label_lower_left", ...text });
+        addLabel(eIdx - 1, lst, { text: `L \xB7 ${tick(lst)}`, style: "label_upper_left", ...text });
+      }
+      if (s.rl === "Range Quartiles") {
+        const q = (hst - lst) / 4;
+        addLine(sIdx, lst + 3 * q, eIdx, lst + 3 * q, half(GRAY), "dashed", 1);
+        addLine(sIdx, lst + 2 * q, eIdx, lst + 2 * q, half(GRAY), "dotted", 1);
+        addLine(sIdx, lst + 1 * q, eIdx, lst + 1 * q, half(GRAY), "dashed", 1);
+        if (s.labels) {
+          addLabel(eIdx, lst + 3 * q, { text: `75% \xB7 ${tick(lst + 3 * q)}`, style: "label_left", ...text });
+          addLabel(eIdx, lst + 2 * q, { text: `50% \xB7 ${tick(lst + 2 * q)}`, style: "label_left", ...text });
+          addLabel(eIdx, lst + 1 * q, { text: `25% \xB7 ${tick(lst + 1 * q)}`, style: "label_left", ...text });
+        }
+      }
+    }
+    if (s.labels) {
+      const window = r.win.slice(from, w + 1);
+      const highest = array.max(window.map((b) => b.high));
+      const tiHighest = array.max(r.tiHigh.slice(from, w + 1));
+      const htfHST = Number.isNaN(highest) || Number.isNaN(tiHighest) ? NaN : Math.max(highest, tiHighest);
+      const overlay = s.ti === "None" ? "" : s.ti === "Moving Average" ? `
+${s.ti} (${cfg.maType})` : `
+${s.ti}`;
+      const xMid = hOffset + Math.trunc(s.nb / 2) + last;
+      addLabel(xMid, htfHST, {
+        text: `${timeframeText(s.userTf)} \xB7 ${s.type}${overlay}`,
+        color: NO_COLOR,
+        textColor: fg,
+        style: "label_down",
+        textAlign: "left"
+      });
+      if (s.oi !== "None") {
+        addLabel(xMid, oscBase, { text: r.stat[w], color: NO_COLOR, textColor: fg, style: "label_up", textAlign: "left" });
+      }
+    }
+  });
+  const candles = sides.map((s, k) => ({
+    s,
+    r: requests[k],
+    changed: s.show ? changes(tfs[k]) : [],
+    hl: varDrawing(),
+    oc: varDrawing(),
+    ran: false
+  })).filter((c) => c.s.show);
+  for (let i = 0; i < n; i++) {
+    setDrawingBar(i, i === n - 1);
+    for (const c of candles) {
+      const { s, r } = c;
+      const w = r.at(off + i);
+      if (w < 0)
+        continue;
+      const b = r.win[w];
+      const bearCandle = lt(b.close, b.open);
+      const state = r.volState[w];
+      const bxColor = s.vw && state === 1 ? bearCandle ? cfg.vwHBRClr : cfg.vwHBLClr : s.vw && state === -1 ? bearCandle ? cfg.vwLBRClr : cfg.vwLBLClr : bearCandle ? s.bear : s.bull;
+      const border = String(color.new(bxColor, 70));
+      const fill = String(color.new(bxColor, s.transp));
+      if (c.ran && c.changed[i]) {
+        c.hl.value = box.new(i, b.high, i, b.low, border, void 0, void 0, void 0, void 0, fill);
+        if (side1.type !== "High-Low")
+          c.oc.value = box.new(i, b.open, i, b.close, border, void 0, void 0, void 0, void 0, fill);
+      } else {
+        const hl = c.hl.value;
+        if (hl) {
+          box.set_top(hl, b.high);
+          box.set_right(hl, i);
+          box.set_bottom(hl, b.low);
+          box.set_bgcolor(hl, fill);
+          box.set_border_color(hl, border);
+        }
+        const oc = c.oc.value;
+        if (s.type !== "High-Low" && oc) {
+          box.set_top(oc, b.open);
+          box.set_right(oc, i);
+          box.set_bottom(oc, b.close);
+          box.set_bgcolor(oc, fill);
+          box.set_border_color(oc, border);
+        }
+      }
+      c.ran = true;
+    }
+  }
+  setDrawingBar(null);
+  const nAll = allBars.length;
+  const series = (f, css) => allBars.map((b, a) => {
+    const i = a - off;
+    const value = i < 0 ? NaN : f(i);
+    return css && i >= 0 ? { time: b.time, value: na(value) ? NaN : value, color: css(i) } : { time: b.time, value: na(value) ? NaN : value };
+  });
+  const st = cfg.chartTI === "Supertrend" ? supertrend(bars) : null;
+  const bb = cfg.chartTI === "Bollinger Bands" ? bollinger(bars) : null;
+  const mas = ribbon(bars);
+  const showRibbon = cfg.chartTI === "Moving Average Ribbon";
+  const plots = {
+    plot0: series((i) => st && i > 0 && lt(st.dir[i], 0) ? st.st[i] : NaN),
+    plot1: series((i) => st && i > 0 && !lt(st.dir[i], 0) ? st.st[i] : NaN),
+    plot2: series((i) => st && i > 0 ? (bars[i].open + bars[i].close) / 2 : NaN),
+    plot3: series((i) => bb ? bb.basis[i] : NaN, () => cfg.bbbColor),
+    plot4: series((i) => bb ? bb.basis[i] + bb.dev[i] : NaN, () => cfg.bbuColor),
+    plot5: series((i) => bb ? bb.basis[i] - bb.dev[i] : NaN, () => cfg.bbuColor),
+    plot6: series((i) => showRibbon ? mas[0][i] : NaN, () => cfg.ma20Color),
+    plot7: series((i) => showRibbon ? mas[1][i] : NaN, () => cfg.ma50Color),
+    plot8: series((i) => showRibbon ? mas[2][i] : NaN, () => cfg.ma100Color),
+    plot9: series((i) => showRibbon ? mas[3][i] : NaN, () => cfg.ma200Color)
+  };
+  if (n > 0 && cfg.chartOI !== "None") {
+    const { osc, sig, stat } = cfg.chartOI === "RSI" ? rsi(bars) : stochastic(bars);
+    const { oscColor, sigColor, upper, lower } = oscStyle(cfg.chartOI);
+    const back = (k) => k <= last ? last - k : NaN;
+    addLine(back(maxNb), oscY(upper), last, oscY(upper), half(RED), "solid", 2);
+    addLine(back(maxNb), oscY(50), last, oscY(50), half(GRAY), "dotted", 2);
+    addLine(back(maxNb), oscY(lower), last, oscY(lower), half(TEAL), "solid", 2);
+    addLabel(back(Math.trunc(maxNb / 2)), oscBase, { text: stat[last], color: NO_COLOR, textColor: fg, style: "label_up", textAlign: "left" });
+    const oscPoints = [];
+    const sigPoints = [];
+    for (let k = 0; k < maxNb; k++) {
+      const i = back(k);
+      if (!Number.isNaN(i) && gt(osc[i], 0))
+        oscPoints.push([i, oscY(osc[i])]);
+      if (cfg.rsiSmoothing)
+        sigPoints.push([i, Number.isNaN(i) ? NaN : oscY(sig[i])]);
+    }
+    addPolyline(oscPoints, oscColor, 1, false);
+    addPolyline(sigPoints, sigColor, 1, false);
+  }
+  const barColors = [];
+  if (cfg.chartVWs === "On") {
+    for (let i = 0; i < n; i++) {
+      const v = nzVolume[i];
+      if (v === 0)
+        continue;
+      const bull = gt(bars[i].close, bars[i].open);
+      if (gt(v, vSMA[i] * cfg.vwcbHigh))
+        barColors.push({ time: bars[i].time, color: bull ? cfg.vwHBLClr : cfg.vwHBRClr });
+      else if (lt(v, vSMA[i] * cfg.vwcbLow))
+        barColors.push({ time: bars[i].time, color: bull ? cfg.vwLBLClr : cfg.vwLBRClr });
+    }
+  }
+  const UP = "#22AB94";
+  const DOWN = "#F23645";
+  const NA_COLOR = "#9AA0A6";
+  const TRANSP = 89;
+  const cells = [];
+  const cell = (column, row, text, textColor, bgColor, more = {}) => {
+    const c = { column, row, text, textColor, bgColor, textSize, fontFamily: "monospace", ...more };
+    const k = cells.findIndex((o) => o.column === column && o.row === row);
+    if (k >= 0)
+      cells[k] = c;
+    else
+      cells.push(c);
+  };
+  const soft = (c) => String(color.new(c, TRANSP));
+  const header = String(color.new(NA_COLOR, 81));
+  const tone = (v) => na(v) ? NA_COLOR : gt(v, 0) ? UP : DOWN;
+  const pct = (v) => str.tostring(v, "#.##");
+  if (n > 0) {
+    const ms = allBars[0].time >= 1e12;
+    const tMs = (i) => ms ? bars[i].time : bars[i].time * 1e3;
+    const monthOf = bars.map((_b, i) => time.month(tMs(i), tz));
+    const yearOf = bars.map((_b, i) => time.year(tMs(i), tz));
+    const ror = (tf) => {
+      const changed = changes(tf);
+      let value = 0;
+      return bars.map((b, i) => {
+        if (changed[i])
+          value = bars[i - 1].close;
+        return (b.close / value - 1) * 100;
+      });
+    };
+    const dROR = ror("D");
+    const wROR = ror("W");
+    const mROR = ror("M");
+    const qROR = ror("3M");
+    const yROR = ror("12M");
+    const yearChange = changes("12M");
+    let q1 = NaN;
+    let q2 = NaN;
+    let q3 = NaN;
+    let q4 = NaN;
+    let yROR1 = NaN;
+    let yROR2 = NaN;
+    let yROR3 = NaN;
+    let yr1 = NaN;
+    let yr2 = NaN;
+    let yr3 = NaN;
+    for (let i = 0; i < n; i++) {
+      const m = monthOf[i];
+      if (m < 4) {
+        q1 = qROR[i];
+        q2 = NaN;
+        q3 = NaN;
+        q4 = NaN;
+      } else if (m < 7)
+        q2 = qROR[i];
+      else if (m < 10)
+        q3 = qROR[i];
+      else
+        q4 = qROR[i];
+      if (yearChange[i]) {
+        yROR3 = yROR2;
+        yr3 = yr2;
+        yROR2 = yROR1;
+        yr2 = yr1;
+        yROR1 = yROR[i - 1];
+        yr1 = yearOf[i - 1];
+      }
+    }
+    const c = bars[last].close;
+    const yearText = str.tostring(yearOf[last]);
+    if (cfg.chgStat) {
+      if (!weekly && !monthly && !na(dROR[last])) {
+        const d = dROR[last];
+        cell(1, 0, `${pct(d)}%
+DTD`, gt(d, 0) ? UP : DOWN, soft(gt(d, 0) ? UP : DOWN), { tooltip: "Day to Date" });
+        const w = wROR[last];
+        cell(2, 0, na(w) ? "-\nWTD" : `${pct(w)}%
+WTD`, tone(w), soft(tone(w)), { tooltip: "Week to Date" });
+        const m = mROR[last];
+        cell(3, 0, na(m) ? "-\nMTD" : `${pct(m)}%
+MTD`, tone(m), soft(tone(m)), { tooltip: "Month to Date" });
+      }
+      if (!na(q1)) {
+        const names = ["1st", "2nd", "3rd", "4th"];
+        [q1, q2, q3, q4].forEach((q, k) => {
+          cell(k, 1, na(q) ? `-
+Q${k + 1}` : `${pct(q)}%
+Q${k + 1}`, tone(q), soft(tone(q)), { tooltip: `${names[k]} Quarter of ${yearText}` });
+        });
+      }
+      if (!na(yROR[last])) {
+        const y = yROR[last];
+        cell(3, 2, `${pct(y)}%
+${yearText}`, gt(y, 0) ? UP : DOWN, soft(gt(y, 0) ? UP : DOWN), { tooltip: `${yearText} Year to Date` });
+        [[2, yROR1, yr1], [1, yROR2, yr2], [0, yROR3, yr3]].forEach(([column, y1, yr]) => {
+          cell(
+            column,
+            2,
+            na(y1) ? "-\n-" : `${pct(y1)}%
+${str.tostring(yr)}`,
+            tone(y1),
+            soft(tone(y1)),
+            { tooltip: na(y1) && na(yr) ? "" : `${str.tostring(yr)} Rate of Return` }
+          );
+        });
+      }
+    }
+    const at1 = requests[0].at(off + last);
+    const at2 = requests[1].at(off + last);
+    if (cfg.pmaStat) {
+      cell(1, 3, "Chart", NA_COLOR, header);
+      cell(2, 3, timeframeText(side1.userTf), NA_COLOR, header);
+      cell(3, 3, timeframeText(side2.userTf), NA_COLOR, header);
+      const pma = (ma) => (c / ma - 1) * 100;
+      [20, 50, 100, 200].forEach((len, k) => {
+        const own = pma(mas[k][last]);
+        if (k > 0 && na(own))
+          return;
+        const row = 4 + k;
+        cell(0, row, `MA${len}`, NA_COLOR, header, { textHAlign: "left" });
+        const values = [own, pma(at1 < 0 ? NaN : requests[0].mas[k][at1]), pma(at2 < 0 ? NaN : requests[1].mas[k][at2])];
+        values.forEach((v, j) => cell(1 + j, row, na(v) ? "-" : `${pct(v)}%`, tone(v), soft(tone(v))));
+      });
+    }
+    if (cfg.volStat) {
+      cell(1, 8, "Chart", NA_COLOR, header);
+      cell(2, 8, timeframeText(side1.userTf), NA_COLOR, header);
+      cell(3, 8, timeframeText(side2.userTf), NA_COLOR, header);
+      cell(0, 9, `VOLUME
+AVG(${str.tostring(cfg.vMaLen)})`, NA_COLOR, header, { textHAlign: "left" });
+      const volText = (v) => na(v) ? "-" : str.tostring(v, "volume");
+      const above = gt(nzVolume[last], vSMA[last]);
+      cell(1, 9, `${str.tostring(nzVolume[last], "volume")}
+${volText(vSMA[last])}`, above ? UP : NA_COLOR, soft(above ? UP : NA_COLOR));
+      [at1, at2].forEach((w, j) => {
+        const v = w < 0 ? NaN : requests[j].vol[w];
+        const a = w < 0 ? NaN : requests[j].volMa[w];
+        cell(2 + j, 9, `${volText(v)}
+${volText(a)}`, gt(v, a) ? UP : NA_COLOR, soft(gt(v, a) ? UP : NA_COLOR));
+      });
+    }
+  }
+  const tables = [{ position: "top_right", columns: 4, rows: 10, borderWidth: 3, cells }];
+  if (n > 0) {
+    tables.push({
+      position: "bottom_right",
+      columns: 1,
+      rows: 1,
+      cells: [{ column: 0, row: 0, text: "\u263C\u263E  ", textSize: "normal", textColor: TEAL, tooltip: "SoleMare Analytics" }]
+    });
+  } else {
+    tables.push({ position: "bottom_right", columns: 1, rows: 1, cells: [] });
+  }
+  const fillOn = cfg.chartTI === "Supertrend";
+  const fillColors = (css) => new Array(nAll).fill(fillOn ? css : "transparent");
+  return {
+    metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
+    plots,
+    fills: [
+      { plot1: "plot2", plot2: "plot0", options: { title: "ST Uptrend Fill", fillgaps: false }, colors: fillColors(String(color.new(GREEN, 90))) },
+      { plot1: "plot2", plot2: "plot1", options: { title: "ST Downtrend Fill", fillgaps: false }, colors: fillColors(String(color.new(RED, 90))) }
+    ],
+    barColors,
+    boxes: box.all().map((b) => ({
+      time1: T(b.left),
+      price1: b.top,
+      time2: T(b.right),
+      price2: b.bottom,
+      bgColor: String(b.bgcolor),
+      borderColor: String(b.border_color)
+    })),
+    lines,
+    labels,
+    polylines,
+    tables,
+    // alarm(cond, message, htfUser, oncePerBarClose) => alert(...): no alarm() call is left in the original
+    alertCalls: []
+  };
+}
+var HtfCandlesMiniChartsByDgt = {
+  calculate,
+  metadata,
+  defaultInputs,
+  inputConfig,
+  plotConfig,
+  hasAlertFunction
+};
+export {
+  HtfCandlesMiniChartsByDgt,
+  calculate,
+  defaultInputs,
+  hasAlertFunction,
+  inputConfig,
+  metadata,
+  plotConfig
+};

@@ -1,0 +1,133 @@
+import {
+  WindowSma,
+  createBarRun,
+  fullResult
+} from "./chunk-ARMM6ERM.js";
+import "./chunk-633XBUJ6.js";
+
+// src/community/rvol-effort-matrix.ts
+import { color } from "oakscriptjs";
+var defaultInputs = {
+  lookback: 22,
+  avgThresh: 0.702,
+  aboveThresh: 1.414,
+  strongThresh: 4,
+  colBelow: color.red,
+  colAvg: color.yellow,
+  colAbove: color.green,
+  colExtreme: color.fuchsia,
+  showBG: false,
+  showSplitOverlay: true
+};
+var inputConfig = [
+  { id: "lookback", type: "int", title: "Average Volume Lookback", defval: 22, min: 1, group: "Settings" },
+  { id: "avgThresh", type: "float", title: "Average Volume Threshold", defval: 0.702, min: 0.1, step: 0.1, group: "Settings" },
+  { id: "aboveThresh", type: "float", title: "Above Average Threshold", defval: 1.414, min: 0.5, step: 0.05, group: "Settings" },
+  { id: "strongThresh", type: "float", title: "Extreme Volume Threshold", defval: 4, min: 1.5, step: 0.5, group: "Settings" },
+  { id: "colBelow", type: "color", title: "Below Avg", defval: color.red, group: "Colors" },
+  { id: "colAvg", type: "color", title: "Avg Zone", defval: color.yellow, group: "Colors" },
+  { id: "colAbove", type: "color", title: "Above Avg", defval: color.green, group: "Colors" },
+  { id: "colExtreme", type: "color", title: "Extreme", defval: color.fuchsia, group: "Colors" },
+  { id: "showBG", type: "bool", title: "Background Highlight by Zone", defval: false, group: "Display Options" },
+  { id: "showSplitOverlay", type: "bool", title: "Show Buy/Sell Ratio Overlay", defval: true, group: "Display Options" }
+];
+var plotConfig = [
+  { id: "plot0", title: "Relativity Overlay", color: color.red, lineWidth: 1, style: "line" },
+  { id: "plot1", title: "Total RVOL", color: color.red, lineWidth: 1, style: "columns" },
+  { id: "plot2", title: "Buy RVOL", color: String(color.new(color.green, 0)), lineWidth: 1, style: "columns" },
+  { id: "plot3", title: "Sell RVOL", color: String(color.new(color.red, 20)), lineWidth: 1, style: "columns", offset: -1 }
+];
+var metadata = {
+  title: "RVOL Effort Matrix",
+  shortTitle: "RVOL",
+  overlay: false,
+  precision: 1,
+  format: "volume"
+};
+var EPS = 1e-10;
+var gt = (a, b) => a - b > EPS;
+var lt = (a, b) => b - a > EPS;
+function study(inputs) {
+  const cfg = { ...defaultInputs, ...inputs };
+  const fin = (x) => Number.isFinite(x) ? x : NaN;
+  const sellBelow = String(color.new(color.red, 70));
+  const sellOther = String(color.new(color.red, 20));
+  const buyColor = String(color.new(color.green, 0));
+  const bgZone = [
+    String(color.new(color.red, 80)),
+    String(color.new(color.yellow, 80)),
+    String(color.new(color.green, 80)),
+    String(color.new(color.fuchsia, 80))
+  ];
+  const zoneColor = [cfg.colBelow, cfg.colAvg, cfg.colAbove, cfg.colExtreme];
+  return {
+    init() {
+      const sma = new WindowSma(cfg.lookback);
+      const s = { sma, plot0: [], plot1: [], plot2: [], sell: [], bgColors: [], steps: [sma], vars: {}, lists: [], series: [] };
+      s.lists = [s.bgColors];
+      s.series = [s.plot0, s.plot1, s.plot2, s.sell];
+      return s;
+    },
+    bar(s, i, bars) {
+      const b = bars[i];
+      const t = b.time;
+      const vol = b.volume ?? NaN;
+      const avgVol = s.sma.step(vol) ?? NaN;
+      const rvol = vol / avgVol;
+      const zone = lt(rvol, cfg.avgThresh) ? 0 : lt(rvol, cfg.aboveThresh) ? 1 : lt(rvol, cfg.strongThresh) ? 2 : 3;
+      const volColor = zoneColor[zone];
+      const bodyUp = gt(b.close, b.open);
+      const bodyDown = lt(b.close, b.open);
+      const volBuy = bodyUp ? vol * 0.7 : bodyDown ? vol * 0.3 : vol * 0.5;
+      const volSell = vol - volBuy;
+      const rvolBuy = volBuy / avgVol;
+      const rvolSell = volSell / avgVol;
+      s.plot0[i] = { time: t, value: cfg.showSplitOverlay ? fin(rvol) : NaN, color: volColor };
+      s.plot1[i] = { time: t, value: cfg.showSplitOverlay ? NaN : fin(rvol), color: volColor };
+      s.plot2[i] = { time: t, value: cfg.showSplitOverlay ? fin(rvolBuy) : NaN, color: buyColor };
+      s.sell[i] = {
+        time: i >= 1 ? bars[i - 1].time : NaN,
+        value: cfg.showSplitOverlay ? fin(rvolSell) : NaN,
+        color: zone === 0 ? sellBelow : sellOther
+      };
+      if (cfg.showBG)
+        s.bgColors.push({ time: t, color: bgZone[zone] });
+    },
+    result(s) {
+      return {
+        metadata: {
+          title: metadata.title,
+          shorttitle: metadata.shortTitle,
+          overlay: metadata.overlay,
+          precision: metadata.precision,
+          format: metadata.format
+        },
+        plots: { plot0: s.plot0.slice(), plot1: s.plot1.slice(), plot2: s.plot2.slice(), plot3: s.sell.slice(1) },
+        bgColors: s.bgColors.slice()
+      };
+    }
+  };
+}
+function createRun(inputs = {}, chart = {}) {
+  return createBarRun(study(inputs), chart);
+}
+function calculate(bars, inputs = {}) {
+  return fullResult(createRun(inputs).update(bars));
+}
+var RvolEffortMatrix = {
+  calculate,
+  createRun,
+  metadata,
+  defaultInputs,
+  inputConfig,
+  plotConfig
+};
+export {
+  RvolEffortMatrix,
+  calculate,
+  createRun,
+  defaultInputs,
+  inputConfig,
+  metadata,
+  plotConfig
+};
