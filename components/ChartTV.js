@@ -118,6 +118,41 @@ function IkonTipe({ t }) {
 }
 
 
+
+// --- renderer gambar Pine: line/label/box dari plots __lines__/__labels__/__boxes__ ---
+function kumpulGambar(plots) {
+  const keluar = { garis: [], label: [], kotak: [], mentah: {} };
+  const ambil = (v, daftar, dalam) => {
+    if (!v || dalam > 6) return;
+    if (Array.isArray(v)) { v.forEach(x => ambil(x, daftar, dalam + 1)); return; }
+    if (typeof v !== "object") return;
+    if (v.value !== undefined && (Array.isArray(v.value) || (v.value && typeof v.value === "object"))) { ambil(v.value, daftar, dalam + 1); return; }
+    if (v.data !== undefined) { ambil(v.data, daftar, dalam + 1); return; }
+    daftar.push(v);
+  };
+  for (const [kunci, plot] of Object.entries(plots || {})) {
+    if (!kunci.startsWith("__")) continue;
+    const daftar = [];
+    ambil(plot && plot.data !== undefined ? plot.data : plot, daftar, 0);
+    keluar.mentah[kunci] = daftar.length;
+    if (kunci.includes("line") && !kunci.includes("linefill")) keluar.garis.push(...daftar);
+    else if (kunci.includes("label")) keluar.label.push(...daftar);
+    else if (kunci.includes("box")) keluar.kotak.push(...daftar);
+  }
+  return keluar;
+}
+function titikDari(o, a, b) {
+  // kembalikan {x, y} dari berbagai bentuk field
+  const p = o[a] && typeof o[a] === "object" ? o[a] : null;
+  if (p) return { x: p.x ?? p.time ?? p.index ?? p.barIndex ?? p.bar_index, y: p.y ?? p.price ?? p.value };
+  return { x: o[a] ?? o[a + "Time"] ?? o[a + "Index"], y: o[b] ?? o[b + "Price"] };
+}
+function warnaDari(v, cadangan) {
+  if (!v || typeof v !== "string") return cadangan;
+  if (v === "na" || v.includes("NaN")) return null;
+  return v;
+}
+
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
@@ -126,6 +161,87 @@ export default function ChartTV({ ticker }) {
   const [pineKode, setPineKode] = useState(() => { try { return localStorage.getItem("swPineKode") || ""; } catch (e) { return ""; } });
   const [pineStatus, setPineStatus] = useState("");
   const pineSeriesRef = useRef([]);
+  const pineGambarRef = useRef(null);
+  const kanvasPineRef = useRef(null);
+  useEffect(() => {
+    let hidup = true;
+    const gambarUlang = () => {
+      if (!hidup) return;
+      requestAnimationFrame(gambarUlang);
+      const cv = kanvasPineRef.current, d = dataRef.current, g = pineGambarRef.current;
+      if (!cv) return;
+      const induk = cv.parentElement;
+      if (!induk) return;
+      const lebar = induk.clientWidth, tinggi = induk.clientHeight;
+      if (cv.width !== lebar || cv.height !== tinggi) { cv.width = lebar; cv.height = tinggi; }
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, lebar, tinggi);
+      if (!d || !g) return;
+      const bars = d.bars, ts = d.chart.timeScale();
+      const jarak = bars.length > 1 ? (bars[bars.length - 1].time - bars[bars.length - 2].time) || 86400 : 86400;
+      const keX = (x) => {
+        if (x == null || isNaN(x)) return null;
+        let idx;
+        if (x > 1e11) idx = bars.length - 1 + (x / 1000 - bars[bars.length - 1].time) / jarak;
+        else if (x > 1e9) idx = bars.length - 1 + (x - bars[bars.length - 1].time) / jarak;
+        else idx = x;
+        // x kecil tapi ternyata waktu bar persis: cocokkan
+        return ts.logicalToCoordinate(idx);
+      };
+      const keY = (y) => (y == null || isNaN(y)) ? null : d.candle.priceToCoordinate(y);
+      // kotak dulu (order block) biar di belakang
+      for (const o of g.kotak) {
+        if (o._deleted || o.deleted) continue;
+        const a = titikDari(o, "x1", "y1"), b = titikDari(o, "x2", "y2");
+        const kiri = o.left ?? a.x, kanan = o.right ?? b.x, atas = o.top ?? a.y, bawah = o.bottom ?? b.y;
+        let x1 = keX(kiri), x2 = keX(kanan);
+        const y1 = keY(atas), y2 = keY(bawah);
+        if (x1 == null || y1 == null || y2 == null) continue;
+        if (x2 == null || String(o.extend || "").includes("right")) x2 = lebar;
+        const isi = warnaDari(o.bgcolor || o.backgroundColor || o.color, "rgba(41,98,255,.15)");
+        if (isi) { ctx.fillStyle = isi; ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); }
+        const tepi = warnaDari(o.border_color || o.borderColor, null);
+        if (tepi) { ctx.strokeStyle = tepi; ctx.lineWidth = o.border_width || o.borderWidth || 1; ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); }
+      }
+      for (const o of g.garis) {
+        if (o._deleted || o.deleted) continue;
+        const a = titikDari(o, "x1", "y1"), b = titikDari(o, "x2", "y2");
+        let x1 = keX(a.x), x2 = keX(b.x);
+        const y1 = keY(a.y), y2 = keY(b.y);
+        if (x1 == null || y1 == null || y2 == null) continue;
+        if (x2 == null || String(o.extend || "").includes("right")) x2 = lebar;
+        if (String(o.extend || "").includes("left")) x1 = 0;
+        const w = warnaDari(o.color, "#2962ff"); if (!w) continue;
+        ctx.strokeStyle = w; ctx.lineWidth = o.width || 1;
+        const gaya = String(o.style || "");
+        ctx.setLineDash(gaya.includes("dashed") ? [6, 4] : gaya.includes("dotted") ? [2, 3] : []);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.textAlign = "center";
+      for (const o of g.label) {
+        if (o._deleted || o.deleted) continue;
+        const teks = o.text ?? o.title ?? "";
+        if (!teks) continue;
+        const a = titikDari(o, "x", "y");
+        const x = keX(a.x ?? o.x1), y = keY(a.y ?? o.y1);
+        if (x == null || y == null) continue;
+        const ukuran = String(o.size || "").includes("tiny") ? 9 : String(o.size || "").includes("large") ? 14 : 11;
+        ctx.font = "bold " + ukuran + "px sans-serif";
+        const gaya = String(o.style || "");
+        const dy = gaya.includes("label_down") || gaya.includes("down") ? -6 : gaya.includes("label_up") || gaya.includes("up") ? ukuran + 6 : 4;
+        const latar = warnaDari(o.color, null);
+        if (latar) {
+          const wTeks = ctx.measureText(teks).width + 8;
+          ctx.fillStyle = latar;
+          ctx.fillRect(x - wTeks / 2, y + dy - ukuran - 2, wTeks, ukuran + 6);
+        }
+        ctx.fillStyle = warnaDari(o.textcolor || o.textColor, "#d1d4dc") || "#d1d4dc";
+        ctx.fillText(teks, x, y + dy);
+      }
+    };
+    requestAnimationFrame(gambarUlang);
+    return () => { hidup = false; };
+  }, []);
   async function jalankanPine() {
     const d = dataRef.current;
     if (!d) { setPineStatus("chart belum siap"); return; }
@@ -139,7 +255,10 @@ export default function ChartTV({ ticker }) {
       pineSeriesRef.current = [];
       const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
       let n = 0;
+      const gambar = kumpulGambar(hasil.plots);
+      pineGambarRef.current = (gambar.garis.length || gambar.label.length || gambar.kotak.length) ? gambar : null;
       for (const [judul, plot] of Object.entries(hasil.plots || {})) {
+        if (judul.startsWith("__")) continue;
         const data = (plot.data || []).map((p, i) => {
           const v = p && typeof p === "object" ? p.value : p;
           return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
@@ -159,14 +278,16 @@ export default function ChartTV({ ticker }) {
         pineSeriesRef.current.push(seri);
         n++;
       }
-      setPineStatus(n ? n + " plot digambar" : "jalan, tapi gak ada plot angka");
-      if (n) setPineBuka(false);
+      const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length;
+      setPineStatus((n + jmlGambar) ? n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak" : "jalan, tapi gak ada plot/gambar. kunci: " + Object.keys(hasil.plots || {}).join(","));
+      if (n + jmlGambar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
   function hapusPine() {
     const d = dataRef.current;
     if (d) pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
     pineSeriesRef.current = [];
+    pineGambarRef.current = null;
     setPineStatus("plot Pine dihapus");
   }
   const [buka, setBuka] = useState(false);
@@ -462,12 +583,13 @@ export default function ChartTV({ ticker }) {
               <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
-            <textarea value={pineKode} onChange={e => setPineKode(e.target.value)} placeholder={"//@version=6\nindicator(\"EMA Cross\", overlay=true)\nplot(ta.ema(close, 9), \"Fast\", color.blue)\nplot(ta.ema(close, 21), \"Slow\", color.red)"} spellCheck={false}
+            <textarea value={pineKode} onDoubleClick={e => e.target.select()} onChange={e => setPineKode(e.target.value)} placeholder={"//@version=6\nindicator(\"EMA Cross\", overlay=true)\nplot(ta.ema(close, 9), \"Fast\", color.blue)\nplot(ta.ema(close, 21), \"Slow\", color.red)"} spellCheck={false}
               style={{ flex: 1, width: "100%", boxSizing: "border-box", resize: "none", background: terang ? "#f0f3fa" : "#131722", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: 12, fontSize: 13, fontFamily: "monospace", outline: "none" }} />
             {pineStatus && <div style={{ fontSize: 13, padding: "8px 2px 0", color: pineStatus.startsWith("error") ? "#f23645" : "#787b86" }}>{pineStatus}</div>}
             <div style={{ display: "flex", gap: 8, paddingTop: 10 }}>
               <button onClick={jalankanPine} style={{ flex: 1, background: "#2962ff", color: "#fff", border: 0, borderRadius: 8, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Jalankan</button>
-              <button onClick={hapusPine} style={{ background: "transparent", color: "#f23645", border: "1px solid #f23645", borderRadius: 8, padding: "12px 16px", fontSize: 15, cursor: "pointer" }}>Hapus plot</button>
+              <button onClick={() => { setPineKode(""); setPineStatus(""); try { localStorage.removeItem("swPineKode"); } catch (e) {} }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: "1px solid #787b86", borderRadius: 8, padding: "12px 14px", fontSize: 15, cursor: "pointer" }}>Kosongkan</button>
+              <button onClick={hapusPine} style={{ background: "transparent", color: "#f23645", border: "1px solid #f23645", borderRadius: 8, padding: "12px 14px", fontSize: 15, cursor: "pointer" }}>Hapus plot</button>
             </div>
           </div>
         </div>
@@ -475,6 +597,7 @@ export default function ChartTV({ ticker }) {
       {ohlc && <div style={{ fontSize: 12, padding: "4px 12px", margin: "0 -10px", background: terang ? "#ffffff" : "#131722", color: terang ? "#131722" : "#d1d4dc", whiteSpace: "nowrap", overflow: "hidden" }}><b>{kode}</b> <span style={{ color: ohlc.persen >= 0 ? "#089981" : "#f23645" }}>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} {ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</span></div>}
       <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
+        <canvas ref={kanvasPineRef} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
 
 
         <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
