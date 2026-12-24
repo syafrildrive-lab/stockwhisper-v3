@@ -3,11 +3,14 @@ import { useEffect, useState } from "react";
 const Ikon = ({ d }) => (
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d1d4dc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
-const Mata = () => <Ikon d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />;
 const MataCoret = () => <Ikon d="M3 3l18 18 M10.5 6.2A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.5M6.6 7.6A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9" />;
 const Gir = () => <Ikon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z" />;
 const Sampah = () => <Ikon d="M4 7h16 M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13 M10 11v6 M14 11v6" />;
-export default function SetelanTV({ aktif, onUbah, onHapus }) {
+const Panah = ({ naik }) => <Ikon d={naik ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />;
+const Silang = () => <Ikon d="M6 6l12 12 M18 6L6 18" />;
+const Titik = () => <Ikon d="M5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z" />;
+export default function SetelanTV({ aktif, posisi, onUbah, onHapus }) {
+  const [menu, setMenu] = useState("");
   const [lipat, setLipat] = useState(false);
   const [terpilih, setTerpilih] = useState("");
   const [terbuka, setTerbuka] = useState("");
@@ -52,34 +55,49 @@ export default function SetelanTV({ aktif, onUbah, onHapus }) {
   }
   function bukaSetelan(id) { setCadangan(JSON.parse(JSON.stringify(nilai))); setTab("Input"); setTerbuka(id); }
   function batal() { if (cadangan) simpan(cadangan); setTerbuka(""); }
+  const ringkas = (id) => ((daftar.find((d) => d.id === id) || {}).cfg || [])
+    .map((f) => (nilai[id] || {})[f.id || f.name] ?? f.defval)
+    .filter((v) => typeof v === "number" || (typeof v === "string" && v && !/^(#|rgb)/.test(v)))
+    .join(" ");
+  const pane = (id) => (sembunyi.includes(id) ? 0 : posisi.idPane[id] || 0);
+  const nomorPane = [...new Set([0, ...aktif.map(pane)])];
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
   const ikon = { background:"transparent", border:"none", padding:"3px 5px", cursor:"pointer", display:"flex" };
   const dipilih = daftar.find((d) => d.id === terbuka);
   if (!aktif.length) return null;
   return (
     <span>
-      <div style={{ position:"fixed", left:8, top:118, zIndex:30, color:"#d1d4dc", fontSize:13, maxWidth:"78vw", textShadow:"0 1px 2px #000" }}>
-        {lipat ? (
-          <span onClick={() => setLipat(false)} style={{ cursor:"pointer", background:"rgba(19,23,34,0.6)", borderRadius:6, padding:"3px 8px" }}>⌄ {aktif.length}</span>
-        ) : (
-          <div>
-            {aktif.map((id) => (
-              <div key={id} onClick={() => setTerpilih(id)} style={{ display:"flex", alignItems:"center", gap:2, opacity:sembunyi.includes(id) ? 0.45 : 1, border:terpilih === id ? "1px solid #2962ff" : "1px solid transparent", borderRadius:4, padding:"1px 4px", background:terpilih === id ? "rgba(19,23,34,0.65)" : "transparent" }}>
-                <span style={{ marginRight:4 }}>{id}</span>
-                {terpilih === id && <button style={ikon} onClick={() => toggleHide(id)}>{sembunyi.includes(id) ? <MataCoret /> : <Mata />}</button>}
-                {terpilih === id && <button style={ikon} onClick={() => bukaSetelan(id)}><Gir /></button>}
-                {terpilih === id && <button style={ikon} onClick={() => onHapus && onHapus(id)}><Sampah /></button>}
+      {nomorPane.map((n) => (n === 0 || (!lipat && posisi.atas[n] != null)) && (
+        <div key={n} style={{ position:"absolute", left:6, top:(posisi.atas[n] || 0) + 4, zIndex:30, maxWidth:"calc(100% - 56px)", color:"#d1d4dc", fontSize:12, textShadow:"0 1px 2px #000", pointerEvents:"none", display:"flex", flexDirection:"column", alignItems:"flex-start" }}>
+          {!lipat && aktif.filter((id) => pane(id) === n).map((id) => {
+            const dipakai = terpilih === id;
+            const tersembunyi = sembunyi.includes(id);
+            const redup = tersembunyi ? 0.45 : 1;
+            return (
+              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", minHeight:22, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
+                <span style={{ whiteSpace:"nowrap", opacity:redup }}>{id.toUpperCase()}</span>
+                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, color:"#9598a1", opacity:redup }}>{ringkas(id)}</span>
+                {tersembunyi && !dipakai && <span style={{ display:"flex", opacity:0.6 }}><MataCoret /></span>}
+                {dipakai && (
+                  <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
+                    <button aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={ikon} onClick={() => toggleHide(id)}><MataCoret /></button>
+                    <button aria-label="Setelan" style={ikon} onClick={() => bukaSetelan(id)}><Gir /></button>
+                    <button aria-label="Hapus" style={ikon} onClick={() => onHapus && onHapus(id)}><Sampah /></button>
+                    <button aria-label="Lainnya" style={ikon} onClick={() => setMenu(menu === id ? "" : id)}><Titik /></button>
+                  </span>
+                )}
+                {menu === id && <button style={{ ...kotak, position:"absolute", top:"100%", right:0, width:"auto", zIndex:1, whiteSpace:"nowrap" }} onClick={(e) => { e.stopPropagation(); reset(id); setMenu(""); }}>Reset ke default</button>}
               </div>
-            ))}
-            <div onClick={() => setLipat(true)} style={{ cursor:"pointer", padding:"0 6px" }}>⌃</div>
-          </div>
-        )}
-      </div>
+            );
+          })}
+          {n === 0 && <button aria-label={lipat ? "Tampilkan daftar" : "Sembunyikan daftar"} style={{ ...ikon, pointerEvents:"auto" }} onClick={() => setLipat(!lipat)}><Panah naik={!lipat} /></button>}
+        </div>
+      ))}
       {dipilih && (
-        <div style={{ position:"fixed", inset:0, zIndex:60, background:"#131722", color:"#d1d4dc", display:"flex", flexDirection:"column" }}>
+        <div style={{ position:"fixed", inset:0, zIndex:1000, background:"#131722", color:"#d1d4dc", display:"flex", flexDirection:"column" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"16px 16px 8px" }}>
             <b style={{ fontSize:17, textTransform:"uppercase" }}>{dipilih.id}</b>
-            <button style={{ ...ikon, fontSize:20, color:"#d1d4dc" }} onClick={() => setTerbuka("")}>✕</button>
+            <button aria-label="Tutup" style={ikon} onClick={batal}><Silang /></button>
           </div>
           <div style={{ display:"flex", gap:22, padding:"0 16px", borderBottom:"1px solid #2a2e39" }}>
             {["Input", "Corak", "Visibilitas"].map((t) => (
@@ -115,7 +133,7 @@ export default function SetelanTV({ aktif, onUbah, onHapus }) {
             )}
           </div>
           <div style={{ display:"flex", gap:8, padding:16, borderTop:"1px solid #2a2e39" }}>
-            <button style={{ ...kotak, width:"auto" }} onClick={() => reset(dipilih.id)}>···</button>
+            <button style={{ ...kotak, width:"auto" }} aria-label="Reset" onClick={() => reset(dipilih.id)}><Titik /></button>
             <span style={{ flex:1 }} />
             <button style={{ ...kotak, width:"auto" }} onClick={batal}>Batal</button>
             <button style={{ ...kotak, width:"auto", background:"#d1d4dc", color:"#131722", fontWeight:700 }} onClick={() => setTerbuka("")}>Ok</button>

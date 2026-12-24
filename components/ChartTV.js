@@ -27,6 +27,7 @@ export default function ChartTV({ ticker }) {
   const [buka, setBuka] = useState(false);
   const [cari, setCari] = useState("");
   const [versi, setVersi] = useState(0);
+  const [posisi, setPosisi] = useState({ atas: [], idPane: {} });
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
@@ -46,6 +47,8 @@ export default function ChartTV({ ticker }) {
   useEffect(() => {
     let chart = null;
     let mati = false;
+    let jam = null;
+    let lepasResize = null;
     (async () => {
       try {
         const r = await fetch("/api/chart?ticker=" + ticker);
@@ -72,7 +75,7 @@ export default function ChartTV({ ticker }) {
         grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
           timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });
-    const onResize = () => { if (kotak.current) chart.applyOptions({ width: kotak.current.clientWidth, height: window.innerWidth > window.innerHeight ? Math.max(280, window.innerHeight - 130) : Math.max(440, window.innerHeight - 230), timeScale: { rightOffset: 3 }, rightPriceScale: { minimumWidth: 44 } }); }; window.addEventListener("resize", onResize); const candle = chart.addSeries(LW.CandlestickSeries, {
+    const onResize = () => { if (kotak.current) chart.applyOptions({ width: kotak.current.clientWidth, height: window.innerWidth > window.innerHeight ? Math.max(280, window.innerHeight - 130) : Math.max(440, window.innerHeight - 230), timeScale: { rightOffset: 3 }, rightPriceScale: { minimumWidth: 44 } }); }; window.addEventListener("resize", onResize); lepasResize = () => window.removeEventListener("resize", onResize); const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
           borderVisible: false,
           wickUpColor: "#26a69a", wickDownColor: "#ef5350", priceFormat: { type: "price", precision: 0, minMove: 1 },
@@ -94,6 +97,7 @@ export default function ChartTV({ ticker }) {
         peta.set(candle, ticker);
         let pane = 1;
         const masalah = [];
+        const idPane = {};
         for (const id of aktif) {
         try { if (JSON.parse(localStorage.getItem("swSembunyiTV") || "[]").includes(id)) continue; } catch (e) {}
           try {
@@ -106,8 +110,8 @@ export default function ChartTV({ ticker }) {
             const overlay = !!(result && result.metadata && result.metadata.overlay);
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
             renderer.render({ ...entry, overlay }, result, bars);
-            chart.panes().forEach(p => p.getSeries().forEach(s => {
-              if (!sebelum.has(s)) { peta.set(s, id); if (!peta.pertama) peta.pertama = {}; if (!peta.pertama[id]) { peta.pertama[id] = 1; try { s.applyOptions({ lastValueVisible: true, priceLineVisible: false }); } catch (e) {} } }
+            chart.panes().forEach((p, i) => p.getSeries().forEach(s => {
+              if (!sebelum.has(s)) { idPane[id] = i; peta.set(s, id); if (!peta.pertama) peta.pertama = {}; if (!peta.pertama[id]) { peta.pertama[id] = 1; try { s.applyOptions({ lastValueVisible: true, priceLineVisible: false }); } catch (e) {} } }
             }));
             if (!overlay) pane++;
           } catch (e) {
@@ -145,11 +149,21 @@ export default function ChartTV({ ticker }) {
         const akhir = bars[bars.length - 1];
         setLegenda([ticker + " " + fmt(akhir.close)]);
         setStatus(masalah.join(", "));
+
+        // posisi tiap pane untuk legend; diukur berkala karena pane bisa digeser / HP diputar
+        const ukur = () => {
+          if (mati) return;
+          let y = 0;
+          const atas = chart.panes().map(p => { const t = y; y += p.getHeight() + 1; return t; });
+          const baru = { atas, idPane };
+          setPosisi(lama => JSON.stringify(lama) === JSON.stringify(baru) ? lama : baru);
+        };
+        if (!mati) jam = setInterval(ukur, 250);
       } catch (e) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
-    return () => { mati = true; if (chart) chart.remove(); };
+    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); if (chart) chart.remove(); };
   }, [ticker, aktif.join(","), versi]);
 
   const tampil = DAFTAR.filter(id => id.includes(cari.trim().toLowerCase()));
@@ -169,7 +183,6 @@ export default function ChartTV({ ticker }) {
         </button>
         {status && <span style={{ fontSize: 12, color: "#f85149" }}>{status}</span>}
       </div>
-        <SetelanTV aktif={aktif} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
       {buka && (
         <div style={{
           border: "1px solid #30363d", borderRadius: 8,
@@ -201,6 +214,7 @@ export default function ChartTV({ ticker }) {
       )}
       <div style={{ position: "relative", background: "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
+        <SetelanTV aktif={aktif} posisi={posisi} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
       </div>
     </div>
   );
