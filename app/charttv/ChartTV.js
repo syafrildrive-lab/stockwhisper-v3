@@ -583,12 +583,13 @@ export default function ChartTV({ ticker }) {
               <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
-            <textarea value={pineKode} onChange={e => setPineKode(e.target.value)} placeholder={"//@version=6\nindicator(\"EMA Cross\", overlay=true)\nplot(ta.ema(close, 9), \"Fast\", color.blue)\nplot(ta.ema(close, 21), \"Slow\", color.red)"} spellCheck={false}
+            <textarea value={pineKode} onDoubleClick={e => e.target.select()} onChange={e => setPineKode(e.target.value)} placeholder={"//@version=6\nindicator(\"EMA Cross\", overlay=true)\nplot(ta.ema(close, 9), \"Fast\", color.blue)\nplot(ta.ema(close, 21), \"Slow\", color.red)"} spellCheck={false}
               style={{ flex: 1, width: "100%", boxSizing: "border-box", resize: "none", background: terang ? "#f0f3fa" : "#131722", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: 12, fontSize: 13, fontFamily: "monospace", outline: "none" }} />
             {pineStatus && <div style={{ fontSize: 13, padding: "8px 2px 0", color: pineStatus.startsWith("error") ? "#f23645" : "#787b86" }}>{pineStatus}</div>}
             <div style={{ display: "flex", gap: 8, paddingTop: 10 }}>
               <button onClick={jalankanPine} style={{ flex: 1, background: "#2962ff", color: "#fff", border: 0, borderRadius: 8, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Jalankan</button>
-              <button onClick={hapusPine} style={{ background: "transparent", color: "#f23645", border: "1px solid #f23645", borderRadius: 8, padding: "12px 16px", fontSize: 15, cursor: "pointer" }}>Hapus plot</button>
+              <button onClick={() => { setPineKode(""); setPineStatus(""); try { localStorage.removeItem("swPineKode"); } catch (e) {} }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: "1px solid #787b86", borderRadius: 8, padding: "12px 14px", fontSize: 15, cursor: "pointer" }}>Kosongkan</button>
+              <button onClick={hapusPine} style={{ background: "transparent", color: "#f23645", border: "1px solid #f23645", borderRadius: 8, padding: "12px 14px", fontSize: 15, cursor: "pointer" }}>Hapus plot</button>
             </div>
           </div>
         </div>
