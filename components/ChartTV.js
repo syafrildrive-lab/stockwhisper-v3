@@ -76,7 +76,7 @@ export default function ChartTV({ ticker }) {
           }
         }
 
-        chart.timeScale().fitContent();
+        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 120), to: bars.length + 5 });
         setStatus(ticker + " · " + bars.length + " candle · indikator: " + terpasang.join(", "));
       } catch (e) {
         if (!mati) setStatus("gagal: " + e.message);
