@@ -13,6 +13,18 @@ const DAFTAR = [
   "connors-rsi","relative-volume-at-time"
 ];
 
+const GRUP_INDIKATOR = ["Favorit", "Bawaan", "Trend", "Momentum", "Volume", "Volatilitas", "Support & Pivot", "Pola & Sinyal", "Lainnya", "Semua"];
+function grupIndikator(id) {
+  if (DAFTAR.includes(id)) return "Bawaan";
+  if (/volume|vwap|obv|money-flow|accumulation|distribution|chaikin-mf|mfi|klinger|ease-of-movement|force-index/.test(id)) return "Volume";
+  if (/bollinger|atr|volatility|keltner|donchian|envelope|std|variance|range|bandwidth|chaikin-volatility/.test(id)) return "Volatilitas";
+  if (/pivot|support|resistance|fib|gann|supply|demand|order-block|liquidity|smc|smart-money|ict/.test(id)) return "Support & Pivot";
+  if (/pattern|candle|doji|hammer|engulfing|harami|star|signal|buy|sell|breakout|reversal|divergence|scalp|strategy|alert/.test(id)) return "Pola & Sinyal";
+  if (/rsi|macd|stoch|cci|momentum|roc|williams|awesome|tsi|qqe|oscillator|squeeze|wave|aroon|vortex|dmi|adx|elder|fisher|connors/.test(id)) return "Momentum";
+  if (/ema|sma|ma-|moving-average|ichimoku|supertrend|parabolic|alligator|trend|hull|ribbon|cross|channel|cloud|ssl|alpha|half|chandelier|zigzag/.test(id)) return "Trend";
+  return "Lainnya";
+}
+
 function fmt(v) {
   if (v == null || isNaN(v)) return "-";
   if (Math.abs(v) >= 1000) return v.toFixed(0);
@@ -130,6 +142,9 @@ export default function ChartTV({ ticker }) {
   useEffect(() => { const t = localStorage.getItem("swTemaTV") === "terang"; terangRef.current = t; setTerang(t); }, []);
   useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
   const [cari, setCari] = useState("");
+  const [grupInd, setGrupInd] = useState("Favorit");
+  const [indFav, setIndFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swIndikatorFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return []; });
+  function bintangInd(id) { setIndFav(prev => { const baru = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]; try { localStorage.setItem("swIndikatorFavoritTV", JSON.stringify(baru)); } catch (e) {} return baru; }); }
   const [semua, setSemua] = useState(DAFTAR);
   const [versi, setVersi] = useState(0);
   const [posisi, setPosisi] = useState({ atas: [], tinggi: [], idPane: {}, idWarna: {} });
@@ -295,7 +310,8 @@ export default function ChartTV({ ticker }) {
     setVersi(v => v + 1);
   }
 
-  const tampilSemua = semua.filter(id => (id + " " + namaIndikator(id)).toLowerCase().includes(cari.trim().toLowerCase()));
+  const cariInd = cari.trim().toLowerCase();
+  const tampilSemua = semua.filter(id => cariInd ? (id + " " + namaIndikator(id)).toLowerCase().includes(cariInd) : grupInd === "Semua" ? true : grupInd === "Favorit" ? indFav.includes(id) : grupIndikator(id) === grupInd);
 
   return (
     <div style={{ position: "relative" }}>
@@ -377,18 +393,22 @@ export default function ChartTV({ ticker }) {
               border: "1px solid #30363d", borderRadius: 6, padding: "6px 8px",
             }}
           />
-          <div style={{ maxHeight: 260, overflowY: "auto" }}>
-            {tampilSemua.slice(0, 60).map(id => (
-              <label key={id} style={{ display: "block", padding: "4px 2px", color: "#c9d1d9" }}>
-                <input
-                  type="checkbox"
-                  checked={aktif.includes(id)}
-                  onChange={() => toggle(id)}
-                />{" "}{namaIndikator(id)}
-              </label>
+          <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 8, whiteSpace: "nowrap" }}>
+            {GRUP_INDIKATOR.map(g => (
+              <button key={g} onClick={() => setGrupInd(g)} style={{ background: grupInd === g && !cariInd ? "#d1d4dc" : "#21262d", color: grupInd === g && !cariInd ? "#131722" : "#c9d1d9", border: 0, borderRadius: 999, padding: "5px 12px", fontSize: 13, cursor: "pointer", flexShrink: 0 }}>{g === "Favorit" ? "\u2605 Favorit" : g}</button>
             ))}
-            {tampilSemua.length > 60 && <div style={{ opacity: .6, padding: "4px 2px" }}>+{tampilSemua.length - 60} lagi, ketik buat nyaring</div>}
-            {!tampilSemua.length && <div style={{ opacity: .6 }}>nggak ketemu</div>}
+          </div>
+          <div style={{ maxHeight: 300, overflowY: "auto" }}>
+            {tampilSemua.slice(0, 300).map(id => (
+              <div key={id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 2px", color: "#c9d1d9" }}>
+                <label style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer" }}>
+                  <input type="checkbox" checked={aktif.includes(id)} onChange={() => toggle(id)} />{" "}{namaIndikator(id)}
+                </label>
+                <button aria-label={"Favorit " + namaIndikator(id)} onClick={() => bintangInd(id)} style={{ background: "transparent", border: 0, padding: "2px 6px", fontSize: 16, cursor: "pointer", color: indFav.includes(id) ? "#f5a623" : "#6e7681" }}>{indFav.includes(id) ? "\u2605" : "\u2606"}</button>
+              </div>
+            ))}
+            {tampilSemua.length > 300 && <div style={{ opacity: .6, padding: "4px 2px" }}>+{tampilSemua.length - 300} lagi, ketik buat nyaring</div>}
+            {!tampilSemua.length && <div style={{ opacity: .6, padding: "4px 2px" }}>{grupInd === "Favorit" && !cariInd ? "belum ada favorit, bintangin dari kelompok lain" : "nggak ketemu"}</div>}
           </div>
         </div>
       )}
