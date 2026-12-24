@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react"[STRIPPED 41 bytes]"18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d1d4dc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+import { useEffect, useState } from "react";
+const Ikon = ({ d }) => (
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d1d4dc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
 const Mata = () => <Ikon d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />;
 const MataCoret = () => <Ikon d="M3 3l18 18 M10.5 6.2A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.5M6.6 7.6A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9" />;
