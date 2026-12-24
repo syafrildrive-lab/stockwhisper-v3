@@ -3616,7 +3616,7 @@ async function load(id) {
   }
   if (!m || typeof m.calculate !== "function")
     return null;
-  return withStampedIds({ id, calculate: m.calculate, ...m.createRun ? { createRun: m.createRun } : {} });
+  return withStampedIds({ ...m, id, overlay: !!(m.metadata && m.metadata.overlay), plotConfig: m.plotConfig || [], hlineConfig: m.hlineConfig || [], fillConfig: m.fillConfig || [], arrowConfig: m.arrowConfig || [], calculate: m.calculate, ...(m.createRun ? { createRun: m.createRun } : {}) });
 }
 function loadIndicator(id) {
   let p = loaded.get(id);
