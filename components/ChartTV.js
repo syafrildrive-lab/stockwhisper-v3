@@ -14,7 +14,7 @@ const DAFTAR = [
 
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
-  const [status, setStatus] = useState("memuat...");
+  const [status, setStatus] = useState("");
   const [buka, setBuka] = useState(false);
   const [cari, setCari] = useState("");
   const [aktif, setAktif] = useState(() => {
@@ -36,13 +36,11 @@ export default function ChartTV({ ticker }) {
   useEffect(() => {
     let chart = null;
     let mati = false;
-
     (async () => {
       try {
         const r = await fetch("/api/chart?ticker=" + ticker);
         const j = await r.json();
         if (j.error) throw new Error(j.error);
-
         const bars = (j.candles || [])
           .filter(c => c && c.o != null && c.h != null && c.l != null && c.c != null)
           .map(c => ({
@@ -52,67 +50,61 @@ export default function ChartTV({ ticker }) {
           }))
           .sort((a, b) => a.time - b.time)
           .filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
-
         if (!bars.length) throw new Error("candle kosong");
         if (mati || !kotak.current) return;
-
         const LW = await import("lightweight-charts");
         const { loadIndicator } = await import("lightweight-charts-indicators/loader");
         const { IndicatorRenderer } = await import("lightweight-charts-indicators/render");
         if (mati || !kotak.current) return;
-
         chart = LW.createChart(kotak.current, {
-          height: 520,
+          height: 460,
           layout: { background: { color: "transparent" }, textColor: "#c9d1d9" },
           grid: { vertLines: { color: "#21262d" }, horzLines: { color: "#21262d" } },
           timeScale: { timeVisible: false },
         });
-
         const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
           borderVisible: false,
           wickUpColor: "#26a69a", wickDownColor: "#ef5350",
         });
         candle.setData(bars);
-
         const vol = chart.addSeries(LW.HistogramSeries, {
           priceFormat: { type: "volume" },
           priceScaleId: "",
+          lastValueVisible: false,
+          priceLineVisible: false,
         });
         vol.priceScale().applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
         vol.setData(bars.map(b => ({
           time: b.time, value: b.volume,
           color: b.close >= b.open ? "rgba(38,166,154,.5)" : "rgba(239,83,80,.5)",
         })));
-
         let pane = 1;
-        const terpasang = [];
+        const masalah = [];
         for (const id of aktif) {
           try {
             const entry = await loadIndicator(id);
-            if (!entry) { terpasang.push(id + " kosong"); continue; }
+            if (!entry) { masalah.push(id + " kosong"); continue; }
             if (mati) return;
             const result = entry.calculate(bars, {});
             const overlay = !!(result && result.metadata && result.metadata.overlay);
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
             renderer.render({ ...entry, overlay }, result, bars);
             if (!overlay) pane++;
-            terpasang.push(id);
           } catch (e) {
-            terpasang.push(id + " GAGAL: " + e.message);
+            masalah.push(id + " GAGAL: " + e.message);
           }
         }
-
+        chart.applyOptions({ height: 360 + (pane - 1) * 110 });
         chart.timeScale().setVisibleLogicalRange({
           from: Math.max(0, bars.length - 120),
           to: bars.length + 5,
         });
-        setStatus(ticker + " · " + bars.length + " candle · " + terpasang.join(", "));
+        setStatus(masalah.join(", "));
       } catch (e) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
-
     return () => { mati = true; if (chart) chart.remove(); };
   }, [ticker, aktif.join(",")]);
 
@@ -121,23 +113,36 @@ export default function ChartTV({ ticker }) {
   return (
     <div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 2px" }}>
-        <button onClick={() => setBuka(!buka)}>
+        <button
+          onClick={() => setBuka(!buka)}
+          style={{
+            background: "#161b22", color: "#c9d1d9",
+            border: "1px solid #30363d", borderRadius: 8,
+            padding: "6px 12px", fontSize: 13,
+          }}
+        >
           Indikator {aktif.length}/{DAFTAR.length}
         </button>
-        <span style={{ fontSize: 12, opacity: .7 }}>{status}</span>
+        {status && <span style={{ fontSize: 12, color: "#f85149" }}>{status}</span>}
       </div>
-
       {buka && (
-        <div style={{ border: "1px solid #30363d", borderRadius: 8, padding: 8, marginBottom: 8 }}>
+        <div style={{
+          border: "1px solid #30363d", borderRadius: 8,
+          padding: 8, marginBottom: 8, background: "#0d1117",
+        }}>
           <input
             value={cari}
             onChange={e => setCari(e.target.value)}
             placeholder="Cari indikator..."
-            style={{ width: "100%", marginBottom: 8 }}
+            style={{
+              width: "100%", marginBottom: 8, boxSizing: "border-box",
+              background: "#161b22", color: "#c9d1d9",
+              border: "1px solid #30363d", borderRadius: 6, padding: "6px 8px",
+            }}
           />
           <div style={{ maxHeight: 260, overflowY: "auto" }}>
             {tampil.map(id => (
-              <label key={id} style={{ display: "block", padding: "4px 2px" }}>
+              <label key={id} style={{ display: "block", padding: "4px 2px", color: "#c9d1d9" }}>
                 <input
                   type="checkbox"
                   checked={aktif.includes(id)}
@@ -149,7 +154,6 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
-
       <div ref={kotak} style={{ width: "100%" }} />
     </div>
   );
