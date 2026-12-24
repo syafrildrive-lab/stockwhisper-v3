@@ -12,9 +12,17 @@ const DAFTAR = [
   "connors-rsi","relative-volume-at-time"
 ];
 
+function fmt(v) {
+  if (v == null || isNaN(v)) return "-";
+  if (Math.abs(v) >= 1000) return v.toFixed(0);
+  if (Math.abs(v) >= 10) return v.toFixed(2);
+  return v.toFixed(3);
+}
+
 export default function ChartTV({ ticker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
+  const [legenda, setLegenda] = useState([]);
   const [buka, setBuka] = useState(false);
   const [cari, setCari] = useState("");
   const [aktif, setAktif] = useState(() => {
@@ -79,6 +87,9 @@ export default function ChartTV({ ticker }) {
           time: b.time, value: b.volume,
           color: b.close >= b.open ? "rgba(38,166,154,.5)" : "rgba(239,83,80,.5)",
         })));
+
+        const peta = new Map();
+        peta.set(candle, ticker);
         let pane = 1;
         const masalah = [];
         for (const id of aktif) {
@@ -86,20 +97,50 @@ export default function ChartTV({ ticker }) {
             const entry = await loadIndicator(id);
             if (!entry) { masalah.push(id + " kosong"); continue; }
             if (mati) return;
+            const sebelum = new Set();
+            chart.panes().forEach(p => p.getSeries().forEach(s => sebelum.add(s)));
             const result = entry.calculate(bars, {});
             const overlay = !!(result && result.metadata && result.metadata.overlay);
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
             renderer.render({ ...entry, overlay }, result, bars);
+            chart.panes().forEach(p => p.getSeries().forEach(s => {
+              if (!sebelum.has(s)) peta.set(s, id);
+            }));
             if (!overlay) pane++;
           } catch (e) {
             masalah.push(id + " GAGAL: " + e.message);
           }
         }
+
+        chart.subscribeCrosshairMove(param => {
+          if (!param || !param.time || !param.seriesData) return;
+          const perNama = {};
+          param.seriesData.forEach((data, series) => {
+            const nama = peta.get(series);
+            if (!nama || !data) return;
+            const nilai = data.close != null ? data.close : data.value;
+            if (nilai == null) return;
+            if (!perNama[nama]) perNama[nama] = [];
+            if (perNama[nama].length < 4) perNama[nama].push(fmt(nilai));
+          });
+          const tgl = new Date(param.time * 1000).toLocaleDateString("id-ID", {
+            day: "2-digit", month: "short", year: "2-digit",
+          });
+          const baris = [tgl];
+          if (perNama[ticker]) baris.push(ticker + " " + perNama[ticker][0]);
+          for (const id of aktif) {
+            if (perNama[id]) baris.push(id + " " + perNama[id].join(" · "));
+          }
+          setLegenda(baris);
+        });
+
         chart.applyOptions({ height: 360 + (pane - 1) * 110 });
         chart.timeScale().setVisibleLogicalRange({
           from: Math.max(0, bars.length - 120),
           to: bars.length + 5,
         });
+        const akhir = bars[bars.length - 1];
+        setLegenda([ticker + " " + fmt(akhir.close)]);
         setStatus(masalah.join(", "));
       } catch (e) {
         if (!mati) setStatus("gagal: " + e.message);
@@ -154,7 +195,20 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
-      <div ref={kotak} style={{ width: "100%" }} />
+      <div style={{ position: "relative" }}>
+        <div style={{
+          position: "absolute", top: 4, left: 6, zIndex: 3,
+          fontSize: 11, lineHeight: 1.5, color: "#c9d1d9",
+          background: "rgba(13,17,23,.72)", borderRadius: 6,
+          padding: "3px 7px", pointerEvents: "none",
+          fontFamily: "monospace", whiteSpace: "nowrap",
+        }}>
+          {legenda.map((b, i) => (
+            <div key={i} style={i === 1 ? { fontWeight: 700 } : null}>{b}</div>
+          ))}
+        </div>
+        <div ref={kotak} style={{ width: "100%" }} />
+      </div>
     </div>
   );
 }

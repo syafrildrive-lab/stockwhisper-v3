@@ -2140,7 +2140,7 @@ var IndicatorRenderer = class {
     const o = this.renderOpts;
     const precision = o.precision;
     return {
-      lastValueVisible: o.lastValueVisible ?? true,
+      lastValueVisible: o.lastValueVisible ?? false,
       priceLineVisible: o.priceLineVisible ?? false,
       title: o.titleVisible ? title : "",
       ...precision != null && { priceFormat: { type: "price", precision, minMove: Math.pow(10, -precision) } }
@@ -2273,7 +2273,7 @@ var IndicatorRenderer = class {
     return this.own(this.addSeries(LineSeries, {
       color: "transparent",
       lineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
       priceLineVisible: false,
       crosshairMarkerVisible: false,
       ...autoscale ? this.scaleOptions(pane) : { autoscaleInfoProvider: () => null }
@@ -2446,7 +2446,7 @@ var IndicatorRenderer = class {
         lineWidth: h.linewidth ?? 1,
         lineStyle: LINE_STYLES[h.linestyle ?? "solid"] ?? LineStyle.Solid,
         crosshairMarkerVisible: false,
-        lastValueVisible: true,
+        lastValueVisible: false,
         priceLineVisible: false,
         ...this.scaleOptions(pane)
       }, pane));
@@ -2507,7 +2507,7 @@ var IndicatorRenderer = class {
         topLineColor: "transparent",
         bottomLineColor: "transparent",
         lineVisible: false,
-        lastValueVisible: true,
+        lastValueVisible: false,
         priceLineVisible: false,
         crosshairMarkerVisible: false,
         ...this.scaleOptions(pane)
@@ -2723,7 +2723,7 @@ var IndicatorRenderer = class {
       borderVisible: true,
       wickUpColor: "#26a69a",
       wickDownColor: "#ef5350",
-      lastValueVisible: true,
+      lastValueVisible: false,
       priceLineVisible: false,
       ...this.scaleOptions(p)
     }, p));
@@ -2749,7 +2749,7 @@ var IndicatorRenderer = class {
       downColor: "#2962FF",
       openVisible: true,
       thinBars: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
       priceLineVisible: false,
       ...this.scaleOptions(p)
     }, p));
