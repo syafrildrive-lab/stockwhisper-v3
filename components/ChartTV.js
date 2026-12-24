@@ -80,6 +80,11 @@ export default function ChartTV({ ticker }) {
   const [status, setStatus] = useState("");
   const [buka, setBuka] = useState(false);
   const [tf, setTf] = useState("D");
+  const [terang, setTerang] = useState(false);
+  const terangRef = useRef(false);
+  const chartRef = useRef(null);
+  useEffect(() => { const t = localStorage.getItem("swTemaTV") === "terang"; terangRef.current = t; setTerang(t); }, []);
+  useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
   const [cari, setCari] = useState("");
   const [semua, setSemua] = useState(DAFTAR);
   const [versi, setVersi] = useState(0);
@@ -136,10 +141,11 @@ export default function ChartTV({ ticker }) {
         if (mati) return;
         chart = LW.createChart(el, {
           width: el.clientWidth, height: tinggi(), rightPriceScale: { minimumWidth: 44 },
-        layout: { background: { color: "#131722" }, textColor: "#d1d4dc", fontSize: 11 },
-        grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
+        layout: { background: { color: terangRef.current ? "#ffffff" : "#131722" }, textColor: terangRef.current ? "#131722" : "#d1d4dc", fontSize: 11 },
+        grid: { vertLines: { color: terangRef.current ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terangRef.current ? "#e0e3eb" : "#1e222d" } },
           timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });
+        chartRef.current = chart;
         let lebar = el.clientWidth;
         const saatResize = () => {
           if (el.clientWidth === lebar) return;
@@ -183,7 +189,7 @@ export default function ChartTV({ ticker }) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
-    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); };
+    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
   }, [ticker, tf]);
 
   // pasang indikator di chart yang sama: tanpa ambil data lagi dan tanpa buat ulang chart
@@ -243,19 +249,20 @@ export default function ChartTV({ ticker }) {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 2, alignItems: "center", padding: "4px 2px", overflowX: "auto", whiteSpace: "nowrap", background: "#131722", borderRadius: "8px 8px 0 0", margin: "0 -10px" }}>
-        <span style={{ color: "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 10px" }}>{ticker}</span>
+      <div style={{ display: "flex", gap: 2, alignItems: "center", padding: "4px 2px", overflowX: "auto", whiteSpace: "nowrap", background: terang ? "#ffffff" : "#131722", borderRadius: "8px 8px 0 0", margin: "0 -10px" }}>
+        <span style={{ color: terang ? "#131722" : "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 10px" }}>{ticker}</span>
         {["D", "W", "M", "3M", "6M", "12M"].map(t => (
-          <button key={t} onClick={() => setTf(t)} style={{ background: tf === t ? "#2a2e39" : "transparent", color: tf === t ? "#fff" : "#787b86", border: 0, borderRadius: 6, padding: "6px 9px", fontSize: 13, cursor: "pointer" }}>{t}</button>
+          <button key={t} onClick={() => { setStatus(""); setTf(t); }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 9px", fontSize: 13, cursor: "pointer" }}>{t}</button>
         ))}
         <button
           onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
-          style={{ background: "transparent", color: "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 13, cursor: "pointer" }}
+          style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 13, cursor: "pointer" }}
         >
           <span style={{ fontStyle: "italic", fontWeight: 700 }}>fx</span> Indikator {aktif.length}/{semua.length}
         </button>
-        {status && <span style={{ fontSize: 12, color: "#f85149", whiteSpace: "normal" }}>{status}</span>}
+        <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
+      {status && <div style={{ fontSize: 12, color: "#f85149", padding: "4px 2px", maxHeight: 32, overflow: "hidden" }}>{/lower than the chart timeframe/.test(status) ? "Ada indikator setingan Time Frame D, gak bisa di timeframe ini. Balik ke D atau ubah setingannya." : status}</div>}
       {buka && (
         <div style={{
           border: "1px solid #30363d", borderRadius: 8,
@@ -286,9 +293,9 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
-      <div style={{ position: "relative", background: "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
+      <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
-        <SetelanTV aktif={aktif} posisi={posisi} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
+        <div style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(terang ? { filter: "invert(1) hue-rotate(180deg)" } : {}) }}><SetelanTV aktif={aktif} posisi={posisi} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} /></div>
       </div>
     </div>
   );
