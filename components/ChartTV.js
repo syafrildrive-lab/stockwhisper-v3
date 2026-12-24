@@ -66,11 +66,11 @@ export default function ChartTV({ ticker }) {
         if (mati || !kotak.current) return;
         chart = LW.createChart(kotak.current, {
           height: 460,
-          layout: { background: { color: "transparent" }, textColor: "#c9d1d9" },
-          grid: { vertLines: { color: "#21262d" }, horzLines: { color: "#21262d" } },
+        layout: { background: { color: "#131722" }, textColor: "#d1d4dc", fontSize: 11 },
+        grid: { vertLines: { color: "#1e222d" }, horzLines: { color: "#1e222d" } },
           timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });
-        const onResize = () => { if (kotak.current) chart.applyOptions({ width: kotak.current.clientWidth }); }; window.addEventListener("resize", onResize); const candle = chart.addSeries(LW.CandlestickSeries, {
+    const onResize = () => { if (kotak.current) chart.applyOptions({ width: kotak.current.clientWidth, height: window.innerWidth > window.innerHeight ? Math.max(280, window.innerHeight - 130) : Math.max(440, window.innerHeight - 230), timeScale: { rightOffset: 3 }, rightPriceScale: { minimumWidth: 44 } }); }; window.addEventListener("resize", onResize); const candle = chart.addSeries(LW.CandlestickSeries, {
           upColor: "#26a69a", downColor: "#ef5350",
           borderVisible: false,
           wickUpColor: "#26a69a", wickDownColor: "#ef5350", priceFormat: { type: "price", precision: 0, minMove: 1 },
@@ -195,7 +195,7 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
-      <div style={{ position: "relative" }}>
+      <div style={{ position: "relative", background: "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div style={{
           position: "absolute", top: 4, right: 58, textAlign: "right", zIndex: 3,
           fontSize: 10, lineHeight: 1.45, color: "#c9d1d9",
