@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import SetelanTV from "./SetelanTV";
 
 const DAFTAR = [
   "ema","sma","bb","ichimoku","keltner","donchian","parabolic-sar",
@@ -25,6 +26,7 @@ export default function ChartTV({ ticker }) {
   const [legenda, setLegenda] = useState([]);
   const [buka, setBuka] = useState(false);
   const [cari, setCari] = useState("");
+  const [versi, setVersi] = useState(0);
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
@@ -99,7 +101,7 @@ export default function ChartTV({ ticker }) {
             if (mati) return;
             const sebelum = new Set();
             chart.panes().forEach(p => p.getSeries().forEach(s => sebelum.add(s)));
-            const result = entry.calculate(bars, {});
+            const result = entry.calculate(bars, (JSON.parse(localStorage.getItem("swSetelanTV") || "{}")[id] || {}));
             const overlay = !!(result && result.metadata && result.metadata.overlay);
             const renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane });
             renderer.render({ ...entry, overlay }, result, bars);
@@ -147,7 +149,7 @@ export default function ChartTV({ ticker }) {
       }
     })();
     return () => { mati = true; if (chart) chart.remove(); };
-  }, [ticker, aktif.join(",")]);
+  }, [ticker, aktif.join(","), versi]);
 
   const tampil = DAFTAR.filter(id => id.includes(cari.trim().toLowerCase()));
 
@@ -166,6 +168,7 @@ export default function ChartTV({ ticker }) {
         </button>
         {status && <span style={{ fontSize: 12, color: "#f85149" }}>{status}</span>}
       </div>
+        <SetelanTV aktif={aktif} onUbah={() => setVersi(v => v + 1)} />
       {buka && (
         <div style={{
           border: "1px solid #30363d", borderRadius: 8,
