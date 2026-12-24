@@ -288,7 +288,7 @@ export default function ChartTV({ ticker }) {
       let gantiTF = 0; const kodeJalan = pineKode.replace(/input\.timeframe\(([^)]*)\)/g, (m, g) => { const r = m.replace(/defval\s*=\s*(["'])\1/, 'defval="D"').replace(/\(\s*(["'])\1/, '("D"'); if (r !== m) gantiTF++; return r; }); window.__gantiTF = gantiTF;
       let argPine = kodeJalan;
       if (Indicator) { try { const ov = {}; for (const it of daftarInput(pineKode)) { const v = it.judul in pineInput ? pineInput[it.judul] : it.def; if (it.tipe === "timeframe" && !v) ov[it.judul] = "D"; else if (it.judul in pineInput && v !== "") ov[it.judul] = v; } argPine = new Indicator(kodeJalan, ov); } catch (e) { argPine = kodeJalan; } }
-      const hasil = await new PineTS(candles).run(argPine);
+      const hasil = await new PineTS(candles, "IDX:" + kode, tf).run(argPine);
       pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
       pineSeriesRef.current = [];
       const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
@@ -618,7 +618,7 @@ export default function ChartTV({ ticker }) {
         <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
-              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v7</span>
+              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v8</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
             <div style={{ display: "flex", gap: 8, paddingBottom: 10 }}>
