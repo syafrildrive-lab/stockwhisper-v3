@@ -285,7 +285,7 @@ export default function ChartTV({ ticker }) {
     try {
       const { PineTS, Indicator } = await import("pinets");
       const candles = d.bars.map(b => ({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }));
-      const kodeJalan = pineKode.replace(/input\.timeframe\(([^)]*)\)/g, (m, g) => m.replace(/defval\s*=\s*(["'])\1/, 'defval="D"').replace(/\(\s*(["'])\1/, '("D"'));
+      let gantiTF = 0; const kodeJalan = pineKode.replace(/input\.timeframe\(([^)]*)\)/g, (m, g) => { const r = m.replace(/defval\s*=\s*(["'])\1/, 'defval="D"').replace(/\(\s*(["'])\1/, '("D"'); if (r !== m) gantiTF++; return r; }); window.__gantiTF = gantiTF;
       let argPine = kodeJalan;
       if (Indicator) { try { const ov = {}; for (const it of daftarInput(pineKode)) { const v = it.judul in pineInput ? pineInput[it.judul] : it.def; if (it.tipe === "timeframe" && !v) ov[it.judul] = "D"; else if (it.judul in pineInput && v !== "") ov[it.judul] = v; } argPine = new Indicator(kodeJalan, ov); } catch (e) { argPine = kodeJalan; } }
       const hasil = await new PineTS(candles).run(argPine);
@@ -319,7 +319,7 @@ export default function ChartTV({ ticker }) {
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length;
       setPineStatus((n + jmlGambar) ? n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak" : "jalan, tapi gak ada plot/gambar. kunci: " + Object.keys(hasil.plots || {}).join(","));
       if (n + jmlGambar) setPineBuka(false);
-    } catch (e) { setPineStatus("error: " + e.message); }
+    } catch (e) { setPineStatus("error [tf diganti " + (window.__gantiTF ?? "?") + "]: " + e.message); }
   }
   function hapusPine() {
     const d = dataRef.current;
@@ -618,7 +618,7 @@ export default function ChartTV({ ticker }) {
         <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
-              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v6</span>
+              <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v7</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
             <div style={{ display: "flex", gap: 8, paddingBottom: 10 }}>
