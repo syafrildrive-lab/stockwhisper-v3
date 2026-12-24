@@ -138,6 +138,21 @@ export default function ChartTV({ ticker }) {
   const [tfFav, setTfFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swTfFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return ["D", "W", "M", "3M", "6M", "12M"]; });
   function bintangTf(t) { setTfFav(prev => { const baru = prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]; try { localStorage.setItem("swTfFavoritTV", JSON.stringify(baru)); } catch (e) {} return baru; }); }
 
+  const [kode, setKode] = useState(ticker);
+  const [ketik, setKetik] = useState(ticker);
+  useEffect(() => { setKode(ticker); setKetik(ticker); }, [ticker]);
+  const [terang, setTerang] = useState(false);
+  const terangRef = useRef(false);
+  const chartRef = useRef(null);
+  useEffect(() => { const t = localStorage.getItem("swTemaTV") === "terang"; terangRef.current = t; setTerang(t); }, []);
+  useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
+  const [cari, setCari] = useState("");
+  const [semua, setSemua] = useState(DAFTAR);
+  const [versi, setVersi] = useState(0);
+  const [posisi, setPosisi] = useState({ atas: [], tinggi: [], idPane: {}, idWarna: {} });
+  const dataRef = useRef(null);
+  const pasangRef = useRef({});
+  const [siapData, setSiapData] = useState(0);
   const [alat, setAlat] = useState("cursor");
   const [menuAlat, setMenuAlat] = useState(false);
   const [alatFav, setAlatFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swAlatFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return ["trend", "hline", "fib"]; });
@@ -214,21 +229,6 @@ export default function ChartTV({ ticker }) {
     }
     return <g key={g.id || "draf"} opacity={drafMode ? .75 : 1}>{isi}{pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3.5" fill="#fff" stroke={warna} strokeWidth="1.6" style={{ pointerEvents: "none" }} />)}</g>;
   }
-  const [kode, setKode] = useState(ticker);
-  const [ketik, setKetik] = useState(ticker);
-  useEffect(() => { setKode(ticker); setKetik(ticker); }, [ticker]);
-  const [terang, setTerang] = useState(false);
-  const terangRef = useRef(false);
-  const chartRef = useRef(null);
-  useEffect(() => { const t = localStorage.getItem("swTemaTV") === "terang"; terangRef.current = t; setTerang(t); }, []);
-  useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
-  const [cari, setCari] = useState("");
-  const [semua, setSemua] = useState(DAFTAR);
-  const [versi, setVersi] = useState(0);
-  const [posisi, setPosisi] = useState({ atas: [], tinggi: [], idPane: {}, idWarna: {} });
-  const dataRef = useRef(null);
-  const pasangRef = useRef({});
-  const [siapData, setSiapData] = useState(0);
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
