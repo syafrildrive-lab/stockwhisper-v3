@@ -158,6 +158,7 @@ export default function ChartTV({ ticker }) {
   const [alatFav, setAlatFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swAlatFavoritTV2")); if (Array.isArray(f)) return f.map(x => ({ trend: "trend-line", hline: "horizontal-line", fib: "fib-retracement", rect: "rectangle" }[x] || x)); } catch (e) {} return ["trend-line", "horizontal-line", "fib-retracement"]; });
   const gambarRef = useRef(null);
   const [bidik, setBidik] = useState(null);
+  const [magnet, setMagnet] = useState(false);
   const JUMLAH_TITIK = { "horizontal-line": 1, "horizontal-ray": 1, "vertical-line": 1, "cross-line": 1, "long-position": 1, "short-position": 1, "anchored-vwap": 1, "parallel-channel": 3, "trend-based-fib-extension": 3 };
   function titikBidik() {
     const d = dataRef.current; if (!d || !d.candle || !bidik) return null;
