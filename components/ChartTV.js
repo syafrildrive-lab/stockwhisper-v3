@@ -155,7 +155,7 @@ export default function ChartTV({ ticker }) {
   const [siapData, setSiapData] = useState(0);
   const [alat, setAlat] = useState("cursor");
   const [menuAlat, setMenuAlat] = useState(false);
-  const [alatFav, setAlatFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swAlatFavoritTV")); if (Array.isArray(f)) return f.map(x => ({ trend: "trend-line", hline: "horizontal-line", fib: "fib-retracement", rect: "rectangle" }[x] || x)); } catch (e) {} return ["trend-line", "horizontal-line", "fib-retracement"]; });
+  const [alatFav, setAlatFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swAlatFavoritTV2")); if (Array.isArray(f)) return f.map(x => ({ trend: "trend-line", hline: "horizontal-line", fib: "fib-retracement", rect: "rectangle" }[x] || x)); } catch (e) {} return ["trend-line", "horizontal-line", "fib-retracement"]; });
   const gambarRef = useRef(null);
   const alatRef = useRef("cursor");
   function pilihAlat(t) { setAlat(t); alatRef.current = t; const m = gambarRef.current; if (m) m.setTool(t === "cursor" || t === "eraser" ? null : t); }
@@ -250,9 +250,10 @@ export default function ChartTV({ ticker }) {
         try {
           const { DrawingManager } = await import("lightweight-charts-drawing");
           if (!mati) {
-            const m = new DrawingManager(chart, candle, { magnet: "weak", touchHitTolerance: 16, keyboard: false });
+            const m = new DrawingManager(chart, candle, { magnet: "off", touchHitTolerance: 22, keyboard: false, dragToPlace: true, clampToPane: true });
             gambarRef.current = m;
             try { const g = JSON.parse(localStorage.getItem("swGambarTV2")) || {}; if (g[kode]) m.importJSON(g[kode]); } catch (e) {}
+            m.on("tool", kind => { if (alatRef.current !== "eraser") { alatRef.current = kind || "cursor"; setAlat(kind || "cursor"); } });
             m.on("change", () => { try { const g = JSON.parse(localStorage.getItem("swGambarTV2")) || {}; g[kode] = m.exportJSON(); localStorage.setItem("swGambarTV2", JSON.stringify(g)); } catch (e) {} });
             m.on("selection", ids => { if (alatRef.current === "eraser" && ids && ids.length) ids.forEach(id => m.remove(id)); });
             m.on("textEdit", ev => { const isi = window.prompt("Teks:", (ev && ev.drawing && ev.drawing.text) || ""); if (isi != null && ev && ev.drawing) m.update({ ...ev.drawing, text: isi }); });
