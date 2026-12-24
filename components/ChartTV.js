@@ -63,6 +63,7 @@ export default function ChartTV({ ticker }) {
   const [status, setStatus] = useState("");
   const [buka, setBuka] = useState(false);
   const [cari, setCari] = useState("");
+  const [semua, setSemua] = useState(DAFTAR);
   const [versi, setVersi] = useState(0);
   const [posisi, setPosisi] = useState({ atas: [], tinggi: [], idPane: {}, idWarna: {} });
   const dataRef = useRef(null);
@@ -219,20 +220,20 @@ export default function ChartTV({ ticker }) {
     setVersi(v => v + 1);
   }
 
-  const tampil = DAFTAR.filter(id => (id + " " + namaIndikator(id)).toLowerCase().includes(cari.trim().toLowerCase()));
+  const tampilSemua = semua.filter(id => (id + " " + namaIndikator(id)).toLowerCase().includes(cari.trim().toLowerCase()));
 
   return (
     <div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 2px" }}>
         <button
-          onClick={() => setBuka(!buka)}
+          onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
           style={{
             background: "#161b22", color: "#c9d1d9",
             border: "1px solid #30363d", borderRadius: 8,
             padding: "6px 12px", fontSize: 13,
           }}
         >
-          Indikator {aktif.length}/{DAFTAR.length}
+          Indikator {aktif.length}/{semua.length}
         </button>
         {status && <span style={{ fontSize: 12, color: "#f85149" }}>{status}</span>}
       </div>
@@ -252,7 +253,7 @@ export default function ChartTV({ ticker }) {
             }}
           />
           <div style={{ maxHeight: 260, overflowY: "auto" }}>
-            {tampil.map(id => (
+            {tampilSemua.slice(0, 60).map(id => (
               <label key={id} style={{ display: "block", padding: "4px 2px", color: "#c9d1d9" }}>
                 <input
                   type="checkbox"
@@ -261,7 +262,8 @@ export default function ChartTV({ ticker }) {
                 />{" "}{namaIndikator(id)}
               </label>
             ))}
-            {!tampil.length && <div style={{ opacity: .6 }}>nggak ketemu</div>}
+            {tampilSemua.length > 60 && <div style={{ opacity: .6, padding: "4px 2px" }}>+{tampilSemua.length - 60} lagi, ketik buat nyaring</div>}
+            {!tampilSemua.length && <div style={{ opacity: .6 }}>nggak ketemu</div>}
           </div>
         </div>
       )}
