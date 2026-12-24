@@ -196,17 +196,6 @@ export default function ChartTV({ ticker }) {
         </div>
       )}
       <div style={{ position: "relative", background: "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
-        <div style={{
-          position: "absolute", top: 4, right: 58, textAlign: "right", zIndex: 3,
-          fontSize: 10, lineHeight: 1.45, color: "#c9d1d9",
-          background: "rgba(13,17,23,.55)", borderRadius: 6,
-          padding: "3px 7px", pointerEvents: "none",
-          fontFamily: "monospace", whiteSpace: "nowrap",
-        }}>
-          {legenda.map((b, i) => (
-            <div key={i} style={i === 1 ? { fontWeight: 700 } : null}>{b}</div>
-          ))}
-        </div>
         <div ref={kotak} style={{ width: "100%" }} />
       </div>
     </div>
