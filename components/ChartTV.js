@@ -264,10 +264,16 @@ export default function ChartTV({ ticker }) {
             style={{ width: 58, background: "transparent", border: 0, outline: "none", color: terang ? "#131722" : "#d1d4dc", fontWeight: 700, fontSize: 14, padding: "6px 2px", textTransform: "uppercase" }} />
         </span>
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
-        {["D", "W", "M", "3M", "6M", "12M"].filter(t => tfFav.includes(t) || t === tf).map(t => (
-          <button key={t} onClick={() => { setStatus(""); setTf(t); }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
-        ))}
-        <button aria-label="Semua timeframe" onClick={() => setMenuTf(!menuTf)} style={{ background: menuTf ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 5px", fontSize: 11, cursor: "pointer" }}>{menuTf ? "\u25b2" : "\u25bc"}</button>
+        {(() => { const tampilTf = ["D", "W", "M", "3M", "6M", "12M"].filter(t => tfFav.includes(t) || t === tf); return (<>
+          {tampilTf.map(t => (
+            <button key={t} onClick={() => { if (tampilTf.length === 1) setMenuTf(!menuTf); else { setStatus(""); setTf(t); } }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
+          ))}
+          {tampilTf.length > 1 && (
+            <button aria-label="Semua timeframe" onClick={() => setMenuTf(!menuTf)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
+              <svg width="12" height="12" viewBox="0 0 12 12" style={{ transform: menuTf ? "rotate(180deg)" : "rotate(0deg)", transition: "transform .2s ease" }}><polyline points="2,4 6,8 10,4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          )}
+        </>); })()}
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button
           onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
