@@ -134,7 +134,7 @@ export default function ChartTV({ ticker }) {
           setLegenda(baris);
         });
 
-        chart.applyOptions({ height: 360 + (pane - 1) * 110 });
+        chart.applyOptions({ height: 360 + (pane - 1) * 110 }); onResize();
         chart.timeScale().setVisibleLogicalRange({
           from: Math.max(0, bars.length - 120),
           to: bars.length + 5,
