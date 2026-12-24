@@ -286,7 +286,7 @@ export default function ChartTV({ ticker }) {
       const { PineTS, Indicator } = await import("pinets");
       const candles = d.bars.map(b => ({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }));
       let argPine = pineKode;
-      if (Indicator) { try { const ov = {}; for (const it of daftarInput(pineKode)) if (it.judul in pineInput) ov[it.judul] = pineInput[it.judul]; argPine = new Indicator(pineKode, ov); } catch (e) { argPine = pineKode; } }
+      if (Indicator) { try { const ov = {}; for (const it of daftarInput(pineKode)) { const v = it.judul in pineInput ? pineInput[it.judul] : it.def; if (it.tipe === "timeframe" && !v) ov[it.judul] = "D"; else if (it.judul in pineInput && v !== "") ov[it.judul] = v; } argPine = new Indicator(pineKode, ov); } catch (e) { argPine = pineKode; } }
       const hasil = await new PineTS(candles).run(argPine);
       pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
       pineSeriesRef.current = [];
