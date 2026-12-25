@@ -353,7 +353,7 @@ export default function ChartTV({ ticker }) {
           if (Indicator) { try { const ov = {}; for (const it of daftarInput(slot.kode)) { const v = it.judul in slot.input ? slot.input[it.judul] : it.def; if (it.tipe === "timeframe" && !v) ov[it.judul] = "D"; else if (it.judul in slot.input && v !== "") ov[it.judul] = v; } argPine = new Indicator(kodeJalan, ov); } catch (e) { argPine = kodeJalan; } }
           const hasil = await new PineTS(candles, "IDX:" + kode, tf).run(argPine);
           const g = kumpulGambar(hasil.plots);
-          gambar.garis.push(...g.garis); gambar.label.push(...g.label); gambar.kotak.push(...g.kotak); gambar.latar.push(...(g.latar || [])); gambar.kunci.push(...Object.entries(g.mentah || {}).map(([k,v]) => k + ":" + v));
+          gambar.garis.push(...g.garis); gambar.label.push(...g.label); gambar.kotak.push(...g.kotak); gambar.latar.push(...(/bgcolor\s*\(/.test(slot.kode) ? (g.latar || []) : [])); gambar.kunci.push(...Object.entries(g.mentah || {}).map(([k,v]) => k + ":" + v));
           for (const [judul, plot] of Object.entries(hasil.plots || {})) {
             if (judul.startsWith("__")) continue;
             if (slot.sembunyi && slot.sembunyi[judul]) continue;
