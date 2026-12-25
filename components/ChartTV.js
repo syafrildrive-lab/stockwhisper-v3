@@ -678,8 +678,8 @@ export default function ChartTV({ ticker }) {
 
       {status && <div style={{ fontSize: 12, color: "#f85149", padding: "4px 2px", maxHeight: 32, overflow: "hidden" }}>{/lower than the chart timeframe/.test(status) ? "Ada indikator setingan Time Frame D, gak bisa di timeframe ini. Balik ke D atau ubah setingannya." : status}</div>}
       {buka && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setBuka(false)}>
-          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 8px", boxSizing: "border-box" }}>
+        <div style={{ position: "fixed", top: 110, left: 0, right: 0, bottom: 0, zIndex: 80, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setBuka(false)}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, height: "calc(100dvh - 118px)", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 8px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
               <span style={{ fontSize: 20, fontWeight: 700 }}>Indicators</span>
               <button aria-label="Tutup" onClick={() => setBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: terang ? "#131722" : "#d1d4dc", padding: "2px 6px" }}>{"\u00d7"}</button>
@@ -706,8 +706,8 @@ export default function ChartTV({ ticker }) {
         </div>
       )}
       {pineBuka && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
-          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "92dvh", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
+        <div style={{ position: "fixed", top: 110, left: 0, right: 0, bottom: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, height: "calc(100dvh - 118px)", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 10px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
               <span style={{ fontSize: 20, fontWeight: 700 }}>Pine Script v13</span>
               <button aria-label="Tutup" onClick={() => setPineBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "inherit", padding: "2px 6px" }}>{"\u00d7"}</button>

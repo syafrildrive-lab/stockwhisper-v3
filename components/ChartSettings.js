@@ -222,7 +222,7 @@ export function ChartSettingsModal({ c, terang }) {
     </>,
   };
   return createPortal((
-    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#0007', display: 'flex', alignItems: 'flex-end' }}>
+    <div style={{ position: 'fixed', top: 110, left: 0, right: 0, bottom: 0, zIndex: 1000, background: '#0007', display: 'flex', alignItems: 'flex-end' }}>
       <div role="dialog" aria-label="Chart settings" style={{ width: '100%', maxWidth: 520, margin: '0 auto', height: '78vh', display: 'flex', flexDirection: 'column', background: th.bg, color: th.fg, borderRadius: '14px 14px 0 0', fontSize: 14, colorScheme: terang ? 'light' : 'dark' }}>
         <div style={{ ...flex, padding: '14px 16px 6px', fontWeight: 700 }}>
           <span style={{ ...flex, gap: 8 }}><Icon d="M4 7h10m4 0h2M4 17h2m4 0h10M16 5v4M8 15v4" />Chart settings</span>
