@@ -16,7 +16,7 @@ export const namaIndikator = (id) => NAMA[id] || id;
 // jumlah angka setelan utama yang tampil di legend
 const UTAMA = { "ema": 1, "sma": 1, "bb": 2, "ichimoku": 3, "keltner": 2, "donchian": 1, "supertrend": 2, "williams-alligator": 3, "envelope": 2, "ma-cross": 2, "ma-ribbon": 4, "zigzag": 2, "vwap": 0, "hull-suite": 1, "ssl-channel": 1, "alpha-trend": 2, "half-trend": 2, "ut-bot": 2, "chandelier-exit": 2, "rsi": 1, "macd": 3, "stoch": 3, "stoch-rsi": 4, "adx": 2, "atr": 1, "cci": 1, "mfi": 1, "obv": 0, "momentum": 1, "roc": 1, "williams-r": 1, "awesome-oscillator": 0, "dmi": 2, "aroon": 1, "vortex": 1, "tsi": 3, "squeeze-momentum": 4, "wavetrend": 2, "qqe-mod": 3, "macd-4c": 3, "rvol": 1, "chaikin-mf": 1, "bb-percent-b": 2, "connors-rsi": 3, "relative-volume-at-time": 1 };
 const PALET = ["#d1d4dc","#f23645","#ff9800","#ffeb3b","#089981","#00bcd4","#2962ff","#7e57c2","#e91e63","#787b86"];
-export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }) {
+export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, pine = [], onPineMata, onPineGir, onPineHapus }) {
   const [siap, setSiap] = useState(false);
   useEffect(() => { setSiap(true); }, []);
   useEffect(() => {
