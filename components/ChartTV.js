@@ -646,7 +646,7 @@ export default function ChartTV({ ticker }) {
           onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
           style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, cursor: "pointer" }}
         >
-          <span style={{ fontSize: 16 }}>{"\u0192\u2093"}</span> {aktif.length}
+          <span style={{ fontSize: 16, fontWeight: 700, backgroundImage: "linear-gradient(90deg,#a855f7,#2962ff)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{"\u0192\u2093"}</span> {aktif.length}
         </button>
         <button onClick={() => setPineBuka(true)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Pine</button>
         <ChartSettingsButton onClick={atur.open} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }} />
