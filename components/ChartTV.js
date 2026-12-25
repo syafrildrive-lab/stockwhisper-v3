@@ -145,7 +145,7 @@ function kumpulGambar(plots) {
     if (kunci.includes("line") && !kunci.includes("linefill")) keluar.garis.push(...daftar);
     else if (kunci.includes("label")) keluar.label.push(...daftar);
     else if (kunci.includes("box")) keluar.kotak.push(...daftar);
-    else if (kunci.includes("bgcolor") || kunci.includes("background")) daftar.forEach((o, i) => keluar.latar.push({ i: o && (o.barIndex ?? o.index ?? i), warna: typeof o === "string" ? o : (o && (o.value ?? o.color ?? o.bgcolor)) }));
+    else if (/(^|[._])bgcolor(_\d+)?$/.test(kunci)) daftar.forEach((o, i) => keluar.latar.push({ i: o && (o.barIndex ?? o.index ?? i), warna: typeof o === "string" ? o : (o && (o.value ?? o.color ?? o.bgcolor)) }));
   }
   return keluar;
 }
