@@ -774,7 +774,7 @@ export default function ChartTV({ ticker }) {
       <ChartSettingsModal c={atur} terang={terang} />
       {ohlc && <div style={{ fontSize: 12, padding: "4px 12px", margin: "0 -10px", background: terang ? "#ffffff" : "#131722", color: terang ? "#131722" : "#d1d4dc" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-          {atur.s.logo && <span style={{ width: 18, height: 18, borderRadius: 9, background: "#2962ff", color: "#fff", fontSize: 9, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0 }}>{kode.slice(0, 2)}</span>}
+          {atur.s.logo && <span style={{ width: 18, height: 18, borderRadius: 9, background: "#2962ff", color: "#fff", fontSize: 9, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0, position: "relative", overflow: "hidden" }}>{kode.slice(0, 2)}<img src={"https://assets.stockbit.com/logos/companies/" + kode + ".png"} alt="" onError={e => { e.currentTarget.style.display = "none"; }} style={{ position: "absolute", inset: 0, width: 18, height: 18, borderRadius: 9, background: "#fff", objectFit: "contain" }} /></span>}
           <b>{kode}</b>
           {atur.s.company && <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{nama}</span>}
         </div>
