@@ -274,7 +274,7 @@ export default function ChartTV({ ticker }) {
         const x = keX(o.i); if (x == null) continue;
         const x2 = keX(o.i + 1);
         const lebarBar = x2 != null && x2 > x ? x2 - x : 6;
-        ctx.globalAlpha = /rgba\(|#[0-9a-f]{8}\b/i.test(w) ? 1 : 0.15;
+        const _a=w.split(","); if(_a.length===4&&parseFloat(_a[3])>=0.99)continue; ctx.globalAlpha = /rgba\(|#[0-9a-f]{8}\b/i.test(w) ? 1 : 0.15;
         ctx.fillStyle = w;
         ctx.fillRect(x - lebarBar / 2, 0, lebarBar, tinggi);
         ctx.globalAlpha = 1;
