@@ -284,7 +284,7 @@ export default function ChartTV({ ticker }) {
         let x1 = keX(kiri), x2 = keX(kanan);
         const y1 = keY(atas), y2 = keY(bawah);
         if (x1 == null || y1 == null || y2 == null) continue;
-        if (x2 == null || String(o.extend || "").includes("right")) x2 = lebar;
+        if (x2 == null || ["r","lr","both","right","left_right"].includes(String(o.extend || ""))) x2 = lebar;
         const isi = warnaDari(o.bgcolor || o.backgroundColor || o.color, "rgba(41,98,255,.15)");
         if (isi) { ctx.fillStyle = isi; ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); }
         const tepi = warnaDari(o.border_color || o.borderColor, null);
@@ -296,8 +296,8 @@ export default function ChartTV({ ticker }) {
         let x1 = keX(a.x), x2 = keX(b.x);
         const y1 = keY(a.y), y2 = keY(b.y);
         if (x1 == null || y1 == null || y2 == null) continue;
-        if (x2 == null || String(o.extend || "").includes("right")) x2 = lebar;
-        if (String(o.extend || "").includes("left")) x1 = 0;
+        if (x2 == null || ["r","lr","both","right","left_right"].includes(String(o.extend || ""))) x2 = lebar;
+        if (["l","lr","both","left","left_right"].includes(String(o.extend || ""))) x1 = 0;
         const w = warnaDari(o.color, "#2962ff"); if (!w) continue;
         ctx.strokeStyle = w; ctx.lineWidth = o.width || 1;
         const gaya = String(o.style || "");
@@ -402,7 +402,7 @@ export default function ChartTV({ ticker }) {
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length + gambar.latar.length;
       const datar = d.bars.filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
       const datar200 = d.bars.slice(-200).filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
-      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + " ||KOTAK " + gambar.kotak.map(o=>[o.left,o.right,Math.round(o.top||0),Math.round(o.bottom||0),o.bgcolor||o.backgroundColor||o.color,o.extend,(o._deleted||o.deleted)?"del":""].join("/")).join(" ; ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
+      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
       if ((n + jmlGambar) && !datar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
