@@ -96,7 +96,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   const pane = (id) => posisi.idPane[id] == null ? -1 : posisi.idPane[id];
   const nomorPane = [...new Set([0, ...aktif.map(pane)])].filter((n) => n >= 0);
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
-  const ikon = { background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
+  const ikon = { color:terang ? "#131722" : "#d1d4dc", background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
   const dipilih = daftar.find((d) => d.id === terbuka);
   const pineIsi = (pine || []).map((x, i) => ({ ...x, no: i })).filter((x) => (x.kode || "").trim());
   if (!siap || (!aktif.length && !pineIsi.length)) return null;
@@ -140,7 +140,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
         <div style={{ position:"fixed", inset:0, zIndex:1000, background:"#131722", opacity:1, transition:"none", animation:"none", color:"#d1d4dc", display:"flex", flexDirection:"column" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"16px 16px 8px" }}>
             <b style={{ fontSize:17 }}>{namaIndikator(dipilih.id)}</b>
-            <button aria-label="Tutup" style={ikon} onClick={batal}><Silang /></button>
+            <button aria-label="Tutup" style={{ ...ikon, color:"#d1d4dc" }} onClick={batal}><Silang /></button>
           </div>
           <div style={{ display:"flex", gap:22, padding:"0 16px", borderBottom:"1px solid #2a2e39" }}>
             {daftarTab.map((t) => (
