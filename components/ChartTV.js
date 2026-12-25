@@ -260,10 +260,7 @@ export default function ChartTV({ ticker }) {
       const jarak = bars.length > 1 ? (bars[bars.length - 1].time - bars[bars.length - 2].time) || 86400 : 86400;
       const keX = (x) => {
         if (x == null || isNaN(x)) return null;
-        let idx;
-        if (x > 1e11) idx = bars.length - 1 + (x / 1000 - bars[bars.length - 1].time) / jarak;
-        else if (x > 1e9) idx = bars.length - 1 + (x - bars[bars.length - 1].time) / jarak;
-        else idx = x;
+        let idx; if(x>1e9){const t=x>1e11?x/1000:x;let lo=0,hi=bars.length-1;if(t<=bars[0].time)idx=(t-bars[0].time)/jarak;else if(t>=bars[hi].time)idx=hi+(t-bars[hi].time)/jarak;else{while(hi-lo>1){const mid=(lo+hi)>>1;if(bars[mid].time<=t)lo=mid;else hi=mid;}idx=lo+(t-bars[lo].time)/((bars[hi].time-bars[lo].time)||jarak);}}else idx=x;
         // x kecil tapi ternyata waktu bar persis: cocokkan
         return ts.logicalToCoordinate(idx);
       };
