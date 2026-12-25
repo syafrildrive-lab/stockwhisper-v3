@@ -1,6 +1,7 @@
 'use client';
 // Chart Settings StockWhisper: modal, penyimpanan, penerapan ke Lightweight Charts
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const KEY = 'sw_chart_settings_v1';
 const BLUE = '#00aaf5', CLEAR = 'rgba(0,0,0,0)';
@@ -220,7 +221,7 @@ export function ChartSettingsModal({ c, terang }) {
       {sw('values', 'Values')}
     </>,
   };
-  return (
+  return createPortal((
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#0007', display: 'flex', alignItems: 'flex-end' }}>
       <div role="dialog" aria-label="Chart settings" style={{ width: '100%', maxWidth: 520, margin: '0 auto', height: '78vh', display: 'flex', flexDirection: 'column', background: th.bg, color: th.fg, borderRadius: '14px 14px 0 0', fontSize: 14, colorScheme: terang ? 'light' : 'dark' }}>
         <div style={{ ...flex, padding: '14px 16px 6px', fontWeight: 700 }}>
@@ -243,5 +244,5 @@ export function ChartSettingsModal({ c, terang }) {
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
