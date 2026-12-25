@@ -106,7 +106,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   const gayaLegend = (n) => {
     const baris = aktif.filter((id) => pane(id) === n).length + (n === 0 ? 1 : 0);
     const muat = posisi.tinggi[n];
-    return { position:"absolute", left:8, top:(posisi.atas[n] || 0) + (n ? 2 : 6), zIndex:30, maxWidth:"calc(100% - 56px)", color:terang ? "#131722" : "#d1d4dc", textShadow:"none", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:14, fontWeight:400, lineHeight:"18px", letterSpacing:0, pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start", ...(muat && baris * 20 + 8 > muat ? { maxHeight: muat - 8, overflowY:"auto", pointerEvents:"auto" } : {}) };
+    return { position:"absolute", left:8, top:(posisi.atas[n] || 0) + (n ? 2 : 6), zIndex:30, maxWidth:"calc(100% - 56px)", color:terang ? "#131722" : "#d1d4dc", textShadow:"none", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:12, fontWeight:400, lineHeight:"18px", letterSpacing:0, pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start", ...(muat && baris * 20 + 8 > muat ? { maxHeight: muat - 8, overflowY:"auto", pointerEvents:"auto" } : {}) };
   };
   return (
     <span>
@@ -118,7 +118,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
             const tersembunyi = sembunyi.includes(id);
             return (
               <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 5px", borderRadius:4, background:terang ? "rgba(255,255,255,0.75)" : "rgba(19,23,34,0.55)", border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
-                <span style={{ whiteSpace:"nowrap", fontWeight:600, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#ffffff"), textShadow:"none" }}>{namaIndikator(id)}</span>
+                <span style={{ whiteSpace:"nowrap", fontWeight:400, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#d1d4dc"), textShadow:"none" }}>{namaIndikator(id)}</span>
                 <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : (((posisi.idWarna[id] || [])[0] && ((warna[id] || {})[(posisi.idWarna[id][0]).kunci] || (posisi.idWarna[id][0]).asli)) || (terang ? "#131722" : "#d1d4dc")), textShadow:"none" }}>{inputs ? ringkas(id) : ""}</span>
                 {values && !dipakai && !tersembunyi && <span style={{ display:"flex", gap:6, minWidth:0, overflow:"hidden", whiteSpace:"nowrap" }}>{(posisi.idNilai?.[id] || []).map((v, i) => <span key={i} style={{ color:v.warna }}>{v.teks}</span>)}</span>}
                 {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
