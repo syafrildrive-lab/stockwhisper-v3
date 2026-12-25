@@ -337,7 +337,7 @@ export default function ChartTV({ ticker }) {
     setPineStatus("menjalankan " + jalan.length + " slot...");
     try {
       const { PineTS, Indicator } = await import("pinets");
-      const candles = d.bars.map(b => ({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }));
+      const geser = Math.max(0, d.bars.length - 2000); const candles = d.bars.slice(geser).map(b => ({ open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, openTime: b.time * 1000 }));
       pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
       pineSeriesRef.current = [];
       const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
@@ -350,26 +350,26 @@ export default function ChartTV({ ticker }) {
           if (Indicator) { try { const ov = {}; for (const it of daftarInput(slot.kode)) { const v = it.judul in slot.input ? slot.input[it.judul] : it.def; if (it.tipe === "timeframe" && !v) ov[it.judul] = "D"; else if (it.judul in slot.input && v !== "") ov[it.judul] = v; } argPine = new Indicator(kodeJalan, ov); } catch (e) { argPine = kodeJalan; } }
           const hasil = await new PineTS(candles, "IDX:" + kode, tf).run(argPine);
           const g = kumpulGambar(hasil.plots);
-          gambar.garis.push(...g.garis); gambar.label.push(...g.label); gambar.kotak.push(...g.kotak); gambar.latar.push(...(/bgcolor\s*\(/.test(slot.kode) ? (g.latar || []) : [])); gambar.kunci.push(...Object.entries(g.mentah || {}).map(([k,v]) => k + ":" + v));
+          gambar.garis.push(...g.garis); gambar.label.push(...g.label); gambar.kotak.push(...g.kotak); gambar.latar.push(...(/bgcolor\s*\(/.test(slot.kode) ? (g.latar || []).map(o => ({ ...o, i: o.i + geser })) : [])); gambar.kunci.push(...Object.entries(g.mentah || {}).map(([k,v]) => k + ":" + v));
           for (const [judul, plot] of Object.entries(hasil.plots || {})) {
             if (judul.startsWith("__")) continue;
             if (slot.sembunyi && slot.sembunyi[judul]) continue;
             const gaya = String(plot.options?.style || "");
             jenis.push(slot.no + "/" + judul + ":" + (gaya || "?") + "(" + (plot.data || []).length + ")");
             if (gaya === "background") {
-              (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i, warna: w, judul }); });
+              (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i: i + geser, warna: w, judul }); });
               continue;
             }
             if (gaya === "barcolor" || gaya === "candle" || gaya === "bar") continue;
             const contohCandle = (plot.data || []).find((p) => p && typeof p.value === "object" && p.value && ("open" in p.value || "close" in p.value));
         if (contohCandle) {
           const cd = (plot.data || []).map((p, i) => {
-            const v = p && p.value; if (!v || !d.bars[i]) return null;
+            const v = p && p.value; if (!v || !d.bars[i + geser]) return null;
             const o = Number(v.open), h = Number(v.high), l = Number(v.low), c = Number(v.close);
             if (![o,h,l,c].every(Number.isFinite)) return null;
             const op = p.options || {};
             const warna = op.color || v.color || undefined;
-            return { time: d.bars[i].time, open: o, high: h, low: l, close: c, color: warna, wickColor: op.wickcolor || op.wickColor || warna, borderColor: op.bordercolor || op.borderColor || warna };
+            return { time: d.bars[i + geser].time, open: o, high: h, low: l, close: c, color: warna, wickColor: op.wickcolor || op.wickColor || warna, borderColor: op.bordercolor || op.borderColor || warna };
           }).filter(Boolean);
           if (cd.length) {
             const seriC = d.chart.addSeries(d.LW.CandlestickSeries, { title: judul, priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: () => null }, 0);
@@ -379,7 +379,7 @@ export default function ChartTV({ ticker }) {
         }
         const data = (plot.data || []).map((p, i) => {
               const v = p && typeof p === "object" ? p.value : p;
-              return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
+              return typeof v === "number" && isFinite(v) && d.bars[i + geser] ? { time: d.bars[i + geser].time, value: v } : null;
             }).filter(Boolean);
             if (!data.length) continue;
             const opsi = plot.options || {};
