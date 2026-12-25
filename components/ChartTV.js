@@ -281,7 +281,7 @@ export default function ChartTV({ ticker }) {
         if (o._deleted || o.deleted) continue;
         const a = titikDari(o, "x1", "y1"), b = titikDari(o, "x2", "y2");
         const kiri = o.left ?? a.x, kanan = o.right ?? b.x, atas = o.top ?? a.y, bawah = o.bottom ?? b.y;
-        const tKiri = kiri > 1e11 ? kiri/1000 : kiri; const wrn = String(o.bgcolor || o.backgroundColor || o.color || ""); let tembus = false, diAtas = false, diBawah = false; for (const bb of bars) { if (bb.time <= tKiri) continue; if (bb.close > atas) { if (diBawah) { tembus = true; break; } diAtas = true; } if (bb.close < bawah) { if (diAtas) { tembus = true; break; } diBawah = true; } if (wrn.includes("00ff68") && bb.close < bawah && !diAtas) { tembus = true; break; } if (wrn.includes("f77c80") && bb.close > atas && !diBawah) { tembus = true; break; } } if (tembus) continue; let x1 = keX(kiri), x2 = keX(kanan);
+        const tKiri = kiri > 1e11 ? kiri/1000 : kiri; const wrn = String(o.bgcolor || o.backgroundColor || o.color || ""); let tembus = false, diAtas = false, diBawah = false; for (const bb of bars) { if (bb.time <= tKiri) continue; if (bb.close > atas) { if (diBawah) { tembus = true; break; } diAtas = true; } if (bb.close < bawah) { if (diAtas) { tembus = true; break; } diBawah = true; } if (wrn.includes("00ff68") && bb.close < bawah) { tembus = true; break; } if (wrn.includes("f77c80") && bb.close > atas) { tembus = true; break; } } if (tembus) continue; let x1 = keX(kiri), x2 = keX(kanan);
         const y1 = keY(atas), y2 = keY(bawah);
         if (x1 == null || y1 == null || y2 == null) continue;
         if (x2 == null || ["r","lr","both","right","left_right"].includes(String(o.extend || ""))) x2 = lebar;
