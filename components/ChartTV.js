@@ -384,10 +384,7 @@ export default function ChartTV({ ticker }) {
               const v = p && typeof p === "object" ? p.value : p;
               return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
             }).filter(Boolean);
-            if (!data.length) { 
-              (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na")  });
-              continue;
-            }
+            if (!data.length) continue;
             const opsi = plot.options || {};
             const overlay = opsi.overlay ?? hasil.indicator?.overlay ?? true;
             const paneIndex = overlay ? 0 : d.chart.panes().length;
