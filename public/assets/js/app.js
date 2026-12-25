@@ -105,6 +105,7 @@ async function loadCandles(ticker, range) {
     if (!chart) throw new Error("Library chart tidak termuat. Periksa koneksi internet.");
     const candles = data.candles || [];
     currentCandles = candles;
+    if (window.renderSMC) renderSMC(candles);
     candleSeries.setData(candles.map(c => ({ time:c.time, open:c.open, high:c.high, low:c.low, close:c.close })));
     volumeSeries.setData(candles.map(c => ({ time:c.time, value:c.volume, color:c.close >= c.open ? "#22b98766" : "#e35d6866" })));
     chart.timeScale().fitContent();
