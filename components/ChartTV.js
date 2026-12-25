@@ -357,7 +357,23 @@ export default function ChartTV({ ticker }) {
           for (const [judul, plot] of Object.entries(hasil.plots || {})) {
             if (judul.startsWith("__")) continue;
             if (slot.sembunyi && slot.sembunyi[judul]) continue;
-            const data = (plot.data || []).map((p, i) => {
+            const contohCandle = (plot.data || []).find((p) => p && typeof p.value === "object" && p.value && ("open" in p.value || "close" in p.value));
+        if (contohCandle) {
+          const cd = (plot.data || []).map((p, i) => {
+            const v = p && p.value; if (!v || !d.bars[i]) return null;
+            const o = Number(v.open), h = Number(v.high), l = Number(v.low), c = Number(v.close);
+            if (![o,h,l,c].every(Number.isFinite)) return null;
+            const op = p.options || {};
+            const warna = op.color || v.color || undefined;
+            return { time: d.bars[i].time, open: o, high: h, low: l, close: c, color: warna, wickColor: op.wickcolor || op.wickColor || warna, borderColor: op.bordercolor || op.borderColor || warna };
+          }).filter(Boolean);
+          if (cd.length) {
+            const seriC = d.chart.addSeries(d.LW.CandlestickSeries, { title: judul, priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: () => null }, 0);
+            seriC.setData(cd); pineSeriesRef.current.push(seriC); n++;
+          }
+          continue;
+        }
+        const data = (plot.data || []).map((p, i) => {
               const v = p && typeof p === "object" ? p.value : p;
               return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
             }).filter(Boolean);
