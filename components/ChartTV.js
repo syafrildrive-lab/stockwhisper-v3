@@ -344,7 +344,7 @@ export default function ChartTV({ ticker }) {
       pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
       pineSeriesRef.current = [];
       const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
-      const gambar = { garis: [], label: [], kotak: [], latar: [] };
+      const gambar = { garis: [], label: [], kotak: [], latar: [], kunci: [] };
       let n = 0; const gagal = [];
       for (const slot of jalan) {
         try {
@@ -353,7 +353,7 @@ export default function ChartTV({ ticker }) {
           if (Indicator) { try { const ov = {}; for (const it of daftarInput(slot.kode)) { const v = it.judul in slot.input ? slot.input[it.judul] : it.def; if (it.tipe === "timeframe" && !v) ov[it.judul] = "D"; else if (it.judul in slot.input && v !== "") ov[it.judul] = v; } argPine = new Indicator(kodeJalan, ov); } catch (e) { argPine = kodeJalan; } }
           const hasil = await new PineTS(candles, "IDX:" + kode, tf).run(argPine);
           const g = kumpulGambar(hasil.plots);
-          gambar.garis.push(...g.garis); gambar.label.push(...g.label); gambar.kotak.push(...g.kotak); gambar.latar.push(...(g.latar || []));
+          gambar.garis.push(...g.garis); gambar.label.push(...g.label); gambar.kotak.push(...g.kotak); gambar.latar.push(...(g.latar || [])); gambar.kunci.push(...Object.entries(g.mentah || {}).map(([k,v]) => k + ":" + v));
           for (const [judul, plot] of Object.entries(hasil.plots || {})) {
             if (judul.startsWith("__")) continue;
             if (slot.sembunyi && slot.sembunyi[judul]) continue;
@@ -401,7 +401,7 @@ export default function ChartTV({ ticker }) {
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length + gambar.latar.length;
       const datar = d.bars.filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
       const datar200 = d.bars.slice(-200).filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
-      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar, bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
+      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + gambar.kunci.join(" ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
       if ((n + jmlGambar) && !datar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
