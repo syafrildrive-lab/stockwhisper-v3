@@ -137,11 +137,22 @@ function kumpulGambar(plots) {
     if (v.data !== undefined) { ambil(v.data, daftar, dalam + 1); return; }
     daftar.push(v);
   };
+  const snapshotTerakhir = (plot) => {
+    const data = plot && plot.data !== undefined ? plot.data : plot;
+    if (!Array.isArray(data)) return data;
+    for (let i = data.length - 1; i >= 0; i--) {
+      const d = [];
+      ambil(data[i], d, 0);
+      if (d.length) return data[i];
+    }
+    return data;
+  };
   for (const [kunci, plot] of Object.entries(plots || {})) {
     if (!kunci.startsWith("__")) continue;
     const daftar = []; const hidup = o => !(o && (o.deleted || o.isDeleted || o._deleted));
-    ambil(plot && plot.data !== undefined ? plot.data : plot, daftar, 0);
-    keluar.mentah[kunci] = daftar.length;
+    const semua = []; ambil(plot && plot.data !== undefined ? plot.data : plot, semua, 0);
+    ambil(kunci.includes("bgcolor") ? (plot && plot.data !== undefined ? plot.data : plot) : snapshotTerakhir(plot), daftar, 0);
+    keluar.mentah[kunci] = semua.length + "->" + daftar.length;
     if (kunci.includes("line") && !kunci.includes("linefill")) keluar.garis.push(...daftar.filter(hidup));
     else if (kunci.includes("label")) keluar.label.push(...daftar.filter(hidup));
     else if (kunci.includes("box")) keluar.kotak.push(...daftar.filter(hidup));
@@ -280,12 +291,12 @@ export default function ChartTV({ ticker }) {
       for (const o of g.kotak) {
         if (o._deleted || o.deleted) continue;
         const a = titikDari(o, "x1", "y1"), b = titikDari(o, "x2", "y2");
-        const kiri = o.left ?? a.x, kanan = o.right ?? b.x, atas = o.top ?? a.y, bawah = o.bottom ?? b.y;
-        const tKiri = kiri > 1e11 ? kiri/1000 : kiri; const wrn = String(o.bgcolor || o.backgroundColor || o.color || ""); let tembus = wrn.includes("f77c80"), diAtas = false, diBawah = false; for (const bb of bars) { if (bb.time <= tKiri) continue; if (bb.close > atas) { if (diBawah) { tembus = true; break; } diAtas = true; } if (bb.close < bawah) { if (diAtas) { tembus = true; break; } diBawah = true; } if (wrn.includes("00ff68") && bb.close < bawah) { tembus = true; break; } if (wrn.includes("f77c80") && bb.close > atas) { tembus = true; break; } } if (tembus) continue; let x1 = keX(kiri), x2 = keX(kanan);
+        const kiri = o.left ?? a.x, kanan = o.right ?? b.x, atas = Math.max(o.top ?? a.y, o.bottom ?? b.y), bawah = Math.min(o.top ?? a.y, o.bottom ?? b.y);
+        const tKiri = kiri > 1e11 ? kiri/1000 : kiri; const wrn = String(o.bgcolor || o.bgColor || o.backgroundColor || o.background_color || o.color || ""); let tembus = false, diAtas = false, diBawah = false; for (const bb of bars) { if (bb.time <= tKiri) continue; if (bb.close > atas) { if (diBawah) { tembus = true; break; } diAtas = true; } if (bb.close < bawah) { if (diAtas) { tembus = true; break; } diBawah = true; } if (wrn.includes("00ff68") && bb.close < bawah) { tembus = true; break; } if (wrn.includes("f77c80") && bb.close > atas) { tembus = true; break; } } if (tembus) continue; let x1 = keX(kiri), x2 = keX(kanan);
         const y1 = keY(atas), y2 = keY(bawah);
         if (x1 == null || y1 == null || y2 == null) continue;
         if (x2 == null || ["r","lr","both","right","left_right"].includes(String(o.extend || ""))) x2 = lebar;
-        const isi = warnaDari(o.bgcolor || o.backgroundColor || o.color, "rgba(41,98,255,.15)");
+        const isi = warnaDari(o.bgcolor || o.bgColor || o.backgroundColor || o.background_color || o.color, "rgba(41,98,255,.15)");
         if (isi) { ctx.fillStyle = isi; ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); }
         const tepi = warnaDari(o.border_color || o.borderColor, null);
         if (tepi) { ctx.strokeStyle = tepi; ctx.lineWidth = o.border_width || o.borderWidth || 1; ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)); }
