@@ -601,7 +601,9 @@ export default function ChartTV({ ticker }) {
   }, [siapData, aktif.join(","), versi, atur.s.indValues]);
 
   function sembunyikan(id, ya) {
-    setVersi(v => v + 1);
+    const t = pasangRef.current[id];
+    if (!t || !t.series) { setVersi(v => v + 1); return; }
+    t.series.forEach(x => { try { x.applyOptions({ visible: !ya }); } catch (e) {} });
   }
 
   const cariInd = cari.trim().toLowerCase();
