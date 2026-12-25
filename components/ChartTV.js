@@ -139,12 +139,12 @@ function kumpulGambar(plots) {
   };
   for (const [kunci, plot] of Object.entries(plots || {})) {
     if (!kunci.startsWith("__")) continue;
-    const daftar = [];
+    const daftar = []; const hidup = o => !(o && (o.deleted || o.isDeleted || o._deleted));
     ambil(plot && plot.data !== undefined ? plot.data : plot, daftar, 0);
     keluar.mentah[kunci] = daftar.length;
-    if (kunci.includes("line") && !kunci.includes("linefill")) keluar.garis.push(...daftar);
-    else if (kunci.includes("label")) keluar.label.push(...daftar);
-    else if (kunci.includes("box")) keluar.kotak.push(...daftar);
+    if (kunci.includes("line") && !kunci.includes("linefill")) keluar.garis.push(...daftar.filter(hidup));
+    else if (kunci.includes("label")) keluar.label.push(...daftar.filter(hidup));
+    else if (kunci.includes("box")) keluar.kotak.push(...daftar.filter(hidup));
     else if (kunci.includes("bgcolor")) daftar.forEach((o, i) => keluar.latar.push({ i: o && (o.barIndex ?? o.index ?? i), warna: typeof o === "string" ? o : (o && (o.value ?? o.color ?? o.bgcolor)) }));
   }
   return keluar;
