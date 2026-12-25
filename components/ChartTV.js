@@ -402,7 +402,7 @@ export default function ChartTV({ ticker }) {
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length + gambar.latar.length;
       const datar = d.bars.filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
       const datar200 = d.bars.slice(-200).filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
-      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
+      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + " ||KOTAK " + gambar.kotak.map(o=>[o.left,o.right,Math.round(o.top||0),Math.round(o.bottom||0),o.bgcolor||o.backgroundColor||o.color,o.extend,(o._deleted||o.deleted)?"del":""].join("/")).join(" ; ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
       if ((n + jmlGambar) && !datar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
