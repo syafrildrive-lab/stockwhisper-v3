@@ -312,7 +312,7 @@
       width: 100%; height: 185px; background-color: #0d121a;
       border: 1px solid #222c3c; border-radius: 8px; display: block;
     }
-  </style>
+  .stat-val.up{color:#00e676!important}.stat-val.down{color:#ff5252!important}</style>
 </head>
 <body>
   <div class="app-wrap">
@@ -397,7 +397,7 @@
 
   <script>
     // 严格兼容 iPad Air 1 (iOS 12.5.8 Safari) 双走势图版（背景近30日 + 右下角小巧近2年）
-    var STORAGE_KEY = "ipad_stock_heatmap_wl_v3";
+    var STORAGE_KEY = "ipad_stock_heatmap_wl_v3_idx2";
     var INTERVAL_OPTIONS = [10, 30, 60];
     var intervalIdx = 0;
     var refreshTimer = null;
@@ -521,7 +521,7 @@
         var raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           var obj = JSON.parse(raw);
-          if (obj && obj.a_shares && obj.a_shares.length > 0 && obj.us_tech && obj.us_tech.length > 0) {
+          if (obj && Array.isArray(obj.a_shares) && Array.isArray(obj.us_tech)) {
             return obj;
           }
         }
@@ -1382,7 +1382,12 @@
       document.getElementById("detailLow").innerHTML = formatPrice(item.low);
 
       document.getElementById("detailModal").className = "modal-mask show";
-      drawDetailChart(document.getElementById("detailCanvas"), item.spark2Y, item.change_pct);
+      drawDetailChart(document.getElementById("detailCanvas"), [], -item.change_pct);
+      fetch("/api/heatmap-chart?ticker=" + encodeURIComponent(item.code))
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          drawDetailChart(document.getElementById("detailCanvas"), j.points || [], -item.change_pct);
+        }).catch(function(){});
     }
 
     function closeDetailModal() {
