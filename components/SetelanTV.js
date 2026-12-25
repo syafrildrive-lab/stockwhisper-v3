@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 const Ikon = ({ d }) => (
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d1d4dc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
 const Mata = () => <Ikon d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />;
 const MataCoret = () => <Ikon d="M3 3l18 18 M10.5 6.2A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.5M6.6 7.6A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9" />;
@@ -16,13 +16,14 @@ export const namaIndikator = (id) => NAMA[id] || id;
 // jumlah angka setelan utama yang tampil di legend
 const UTAMA = { "ema": 1, "sma": 1, "bb": 2, "ichimoku": 3, "keltner": 2, "donchian": 1, "supertrend": 2, "williams-alligator": 3, "envelope": 2, "ma-cross": 2, "ma-ribbon": 4, "zigzag": 2, "vwap": 0, "hull-suite": 1, "ssl-channel": 1, "alpha-trend": 2, "half-trend": 2, "ut-bot": 2, "chandelier-exit": 2, "rsi": 1, "macd": 3, "stoch": 3, "stoch-rsi": 4, "adx": 2, "atr": 1, "cci": 1, "mfi": 1, "obv": 0, "momentum": 1, "roc": 1, "williams-r": 1, "awesome-oscillator": 0, "dmi": 2, "aroon": 1, "vortex": 1, "tsi": 3, "squeeze-momentum": 4, "wavetrend": 2, "qqe-mod": 3, "macd-4c": 3, "rvol": 1, "chaikin-mf": 1, "bb-percent-b": 2, "connors-rsi": 3, "relative-volume-at-time": 1 };
 const PALET = ["#d1d4dc","#f23645","#ff9800","#ffeb3b","#089981","#00bcd4","#2962ff","#7e57c2","#e91e63","#787b86"];
-export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, terang }) {
+export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi }) {
   const [siap, setSiap] = useState(false);
   useEffect(() => { setSiap(true); }, []);
   useEffect(() => {
     try { setSembunyi(JSON.parse(localStorage.getItem("swSembunyiTV")) || []); } catch (e) {}
   }, [aktif.join(",")]);
   const [menu, setMenu] = useState("");
+  const [pinePilih, setPinePilih] = useState(-1);
   const [lipat, setLipat] = useState(false);
   const [terpilih, setTerpilih] = useState("");
   const [terbuka, setTerbuka] = useState("");
@@ -95,16 +96,17 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   const pane = (id) => posisi.idPane[id] == null ? -1 : posisi.idPane[id];
   const nomorPane = [...new Set([0, ...aktif.map(pane)])].filter((n) => n >= 0);
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
-  const ikon = { color:"inherit", background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
+  const ikon = { background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
   const dipilih = daftar.find((d) => d.id === terbuka);
-  if (!siap || !aktif.length) return null;
+  const pineIsi = (pine || []).map((x, i) => ({ ...x, no: i })).filter((x) => (x.kode || "").trim());
+  if (!siap || (!aktif.length && !pineIsi.length)) return null;
   const adaWarna = !!(dipilih && (posisi.idWarna[dipilih.id] || []).length);
   const daftarTab = [dipilih?.cfg.length && "Input", adaWarna && "Corak", "Visibilitas"].filter(Boolean);
   const tabAktif = daftarTab.includes(tab) ? tab : daftarTab[0];
   const gayaLegend = (n) => {
     const baris = aktif.filter((id) => pane(id) === n).length + (n === 0 ? 1 : 0);
     const muat = posisi.tinggi[n];
-    return { position:"absolute", left:8, top:(posisi.atas[n] || 0) + (n ? 2 : 6), zIndex:30, maxWidth:"calc(100% - 56px)", color:terang ? "#131722" : "#d1d4dc", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:13, fontWeight:400, lineHeight:"18px", letterSpacing:0, pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start", ...(muat && baris * 20 + 8 > muat ? { maxHeight: muat - 8, overflowY:"auto", pointerEvents:"auto" } : {}) };
+    return { position:"absolute", left:8, top:(posisi.atas[n] || 0) + (n ? 2 : 6), zIndex:30, maxWidth:"calc(100% - 56px)", color:"#d1d4dc", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:13, fontWeight:400, lineHeight:"18px", letterSpacing:0, pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start", ...(muat && baris * 20 + 8 > muat ? { maxHeight: muat - 8, overflowY:"auto", pointerEvents:"auto" } : {}) };
   };
   return (
     <span>
@@ -115,9 +117,9 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
             const dipakai = terpilih === id;
             const tersembunyi = sembunyi.includes(id);
             return (
-              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, background:dipakai ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", cursor:"pointer", pointerEvents:"auto" }}>
-                <span style={{ whiteSpace:"nowrap", fontWeight:500, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#ffffff") }}>{namaIndikator(id)}</span>
-                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : (terang ? "#434651" : "#d1d4dc") }}>{ringkas(id)}</span>
+              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
+                <span style={{ whiteSpace:"nowrap", fontWeight:500, color:tersembunyi ? "#787b86" : "#ffffff" }}>{namaIndikator(id)}</span>
+                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : "#d1d4dc" }}>{ringkas(id)}</span>
                 {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
                 {dipakai && (
                   <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
@@ -128,6 +130,25 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
                   </span>
                 )}
                 {menu === id && <button style={{ ...kotak, position:"absolute", top:"100%", right:0, width:"auto", zIndex:1, whiteSpace:"nowrap" }} onClick={(e) => { e.stopPropagation(); resetSemua(id); setMenu(""); }}>Reset ke default</button>}
+              </div>
+            );
+          })}
+          {!lipat && n === 0 && pineIsi.map((x) => {
+            const dipakai = pinePilih === x.no;
+            const tersembunyi = x.aktif === false;
+            const m = (x.kode || "").match(/(?:indicator|strategy)\s*\(\s*["']([^"']+)["']/);
+            const nama = m ? m[1] : "Pine " + (x.no + 1);
+            return (
+              <div key={"pine" + x.no} onClick={() => setPinePilih(dipakai ? -1 : x.no)} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
+                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", fontWeight:500, color:tersembunyi ? "#787b86" : "#ffffff" }}>{nama}</span>
+                {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
+                {dipakai && (
+                  <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
+                    <button aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={ikon} onClick={() => onPineMata && onPineMata(x.no)}>{tersembunyi ? <MataCoret /> : <Mata />}</button>
+                    <button aria-label="Setelan" style={ikon} onClick={() => onPineGir && onPineGir(x.no)}><Gir /></button>
+                    <button aria-label="Hapus" style={ikon} onClick={() => onPineHapus && onPineHapus(x.no)}><Sampah /></button>
+                  </span>
+                )}
               </div>
             );
           })}

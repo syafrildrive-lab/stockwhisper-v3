@@ -748,7 +748,7 @@ export default function ChartTV({ ticker }) {
         <canvas ref={kanvasPineRef} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
 
 
-        <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} />
+        <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} pine={pineSlots} onPineMata={(i) => simpanSlot(i, { aktif: pineSlots[i]?.aktif === false })} onPineGir={(i) => { try { setPineSlot(i); } catch (e) {} setPineTab("input"); setPineBuka(true); }} onPineHapus={(i) => { if (confirm("Kosongkan slot Pine " + (i + 1) + "?")) simpanSlot(i, { kode: "", aktif: false }); }} />
       </div>
     </div>
   );
