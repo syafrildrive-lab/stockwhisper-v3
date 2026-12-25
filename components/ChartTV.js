@@ -145,7 +145,7 @@ function kumpulGambar(plots) {
     if (kunci.includes("line") && !kunci.includes("linefill")) keluar.garis.push(...daftar);
     else if (kunci.includes("label")) keluar.label.push(...daftar);
     else if (kunci.includes("box")) keluar.kotak.push(...daftar);
-    else if (/(^|[._])bgcolor(_\d+)?$/.test(kunci)) daftar.forEach((o, i) => keluar.latar.push({ i: o && (o.barIndex ?? o.index ?? i), warna: typeof o === "string" ? o : (o && (o.value ?? o.color ?? o.bgcolor)) }));
+    else if (kunci.includes("bgcolor")) daftar.forEach((o, i) => keluar.latar.push({ i: o && (o.barIndex ?? o.index ?? i), warna: typeof o === "string" ? o : (o && (o.value ?? o.color ?? o.bgcolor)) }));
   }
   return keluar;
 }
@@ -377,7 +377,7 @@ export default function ChartTV({ ticker }) {
               const v = p && typeof p === "object" ? p.value : p;
               return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
             }).filter(Boolean);
-            if (!data.length) { if (!/bgcolor|background/i.test(judul)) continue;
+            if (!data.length) { 
               (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i, warna: w, judul }); });
               continue;
             }
