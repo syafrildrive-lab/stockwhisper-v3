@@ -164,7 +164,7 @@ function warnaDari(v, cadangan) {
 function daftarOutput(kode) {
   const keluar = [];
   for (const baris of String(kode || "").split("\n")) {
-    const m = baris.match(/\b(plotshape|plotchar|plotarrow|plot|bgcolor|hline)\s*\(/);
+    const m = baris.match(/\b(plotcandle|plotbar|plotshape|plotchar|plotarrow|plot|bgcolor|hline)\s*\(/);
     if (!m) continue;
     const t = baris.match(/title\s*=\s*"([^"]+)"/) || baris.match(/,\s*"([^"]+)"/);
     const judul = t ? t[1] : m[1];
