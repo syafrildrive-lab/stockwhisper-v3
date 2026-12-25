@@ -361,7 +361,7 @@ export default function ChartTV({ ticker }) {
               const v = p && typeof p === "object" ? p.value : p;
               return typeof v === "number" && isFinite(v) && d.bars[i] ? { time: d.bars[i].time, value: v } : null;
             }).filter(Boolean);
-            if (!data.length) {
+            if (!data.length) { if (!/bgcolor|background/i.test(judul)) continue;
               (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i, warna: w, judul }); });
               continue;
             }
