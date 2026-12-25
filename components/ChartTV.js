@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import SetelanTV, { namaIndikator } from "./SetelanTV";
+import { useChartSettings, useApplyChartSettings, ChartOverlay, ChartSettingsButton, ChartSettingsModal } from "./ChartSettings";
 
 const DAFTAR = [
   "ema","sma","bb","ichimoku","keltner","donchian","parabolic-sar",
@@ -25,6 +26,12 @@ function grupIndikator(id) {
   return "Lainnya";
 }
 
+function singkat(v) {
+  if (v == null || isNaN(v)) return "-";
+  if (Math.abs(v) >= 1e9) return (v / 1e9).toFixed(2) + "B";
+  if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(2) + "M";
+  return fmt(v);
+}
 function fmt(v) {
   if (v == null || isNaN(v)) return "-";
   if (Math.abs(v) >= 1000) return v.toFixed(0);
@@ -418,6 +425,10 @@ export default function ChartTV({ ticker }) {
   const dataRef = useRef(null);
   const pasangRef = useRef({});
   const [siapData, setSiapData] = useState(0);
+  const atur = useChartSettings();
+  const candleRef = useRef(null);
+  const [nama, setNama] = useState("");
+  useApplyChartSettings({ chartRef, candleRef, candles: dataRef.current?.bars, s: atur.s, terang, hollow: tipe === "hollow" });
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
@@ -450,6 +461,7 @@ export default function ChartTV({ ticker }) {
         const r = await fetch("/api/chart?ticker=" + kode);
         const j = await r.json();
         if (j.error) throw new Error(j.error);
+        if (!mati) setNama(j.name || j.longName || j.shortName || j.nama || "");
         const barsMentah = (j.candles || [])
           .filter(c => c && c.o != null && c.h != null && c.l != null && c.c != null)
           .map(c => ({
@@ -504,17 +516,30 @@ export default function ChartTV({ ticker }) {
         chart.timeScale().applyOptions({ rightOffset: 3 });
         if (bars.length < 60) chart.timeScale().fitContent(); else chart.timeScale().setVisibleLogicalRange({ from: bars.length - 120, to: bars.length + 5 });
         dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer, LW };
+        candleRef.current = candle;
         const idxWaktu = new Map(bars.map((b, i) => [b.time, i]));
-        const tampilOhlc = (i) => { const b = bars[i]; if (!b) return; const prev = bars[i - 1]; setOhlc({ ...b, persen: prev ? (b.close / prev.close - 1) * 100 : 0 }); };
+        let iLegend = bars.length - 1;
+        const tampilOhlc = (i) => { const b = bars[i]; if (!b) return; iLegend = i; const prev = bars[i - 1]; setOhlc({ ...b, persen: prev ? (b.close / prev.close - 1) * 100 : 0 }); };
         tampilOhlc(bars.length - 1);
         chart.subscribeCrosshairMove((p) => { if (p && p.time != null && idxWaktu.has(p.time)) tampilOhlc(idxWaktu.get(p.time)); else tampilOhlc(bars.length - 1); });
         setSiapData(n => n + 1);
         jam = setInterval(() => {
           let y = 0;
           const atas = [], tinggiPane = [], idPane = {}, idWarna = {};
+          const idNilai = {};
           chart.panes().forEach(p => { atas.push(y); tinggiPane.push(p.getHeight()); y += p.getHeight() + 1; });
-          for (const [id, p] of Object.entries(pasangRef.current)) { idPane[id] = p.pane; idWarna[id] = p.warna; }
-          const baru = { atas, tinggi: tinggiPane, idPane, idWarna };
+          for (const [id, p] of Object.entries(pasangRef.current)) {
+            idPane[id] = p.pane; idWarna[id] = p.warna;
+            idNilai[id] = p.series.flatMap(x => {
+              try {
+                const o = x.options();
+                if (o.visible === false || (o.lineVisible === false && !o.pointMarkersVisible)) return [];
+                const t = x.dataByIndex(iLegend, -1), v = t?.value ?? t?.close;
+                return v == null ? [] : [{ teks: singkat(v), warna: t.color || o.color || o.lineColor || o.topLineColor }];
+              } catch (e) { return []; }
+            });
+          }
+          const baru = { atas, tinggi: tinggiPane, idPane, idWarna, idNilai };
           setPosisi(lama => JSON.stringify(lama) === JSON.stringify(baru) ? lama : baru);
         }, 250);
       } catch (e) {
@@ -561,6 +586,7 @@ export default function ChartTV({ ticker }) {
           if (series[0]) series[0].applyOptions({ lastValueVisible: true, priceLineVisible: false });
           if (overlay) series.forEach(s => { try { s.applyOptions({ autoscaleInfoProvider: () => null }); } catch (e) {} });
           warna = warnai(series, pilihan[id] || {}, id);
+          if (!atur.s.indValues) series.forEach(x => x.applyOptions({ lastValueVisible: false }));
           if (tersembunyi.includes(id)) { if (overlay) { try { renderer?.clear?.(); } catch (e) {} } series.forEach(s => { try { s.applyOptions({ visible: false }); } catch (e) {} }); }
         } catch (e) { masalah.push(id + ": " + e.message); }
         if (!overlay) { const p = chart.panes()[di]; if (p) { if (p.setStretchFactor) p.setStretchFactor(1); if (p.setHeight) p.setHeight(90); } }
@@ -572,7 +598,7 @@ export default function ChartTV({ ticker }) {
       setStatus(masalah.join(", "));
     })();
     return () => { usang = true; };
-  }, [siapData, aktif.join(","), versi]);
+  }, [siapData, aktif.join(","), versi, atur.s.indValues]);
 
   function sembunyikan(id, ya) {
     setVersi(v => v + 1);
@@ -621,6 +647,7 @@ export default function ChartTV({ ticker }) {
           <span style={{ fontSize: 16 }}>{"\u0192\u2093"}</span> {aktif.length}
         </button>
         <button onClick={() => setPineBuka(true)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Pine</button>
+        <ChartSettingsButton onClick={atur.open} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }} />
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
@@ -742,13 +769,26 @@ export default function ChartTV({ ticker }) {
           </div>
         </div>
       )}
-      {ohlc && <div style={{ fontSize: 12, padding: "4px 12px", margin: "0 -10px", background: terang ? "#ffffff" : "#131722", color: terang ? "#131722" : "#d1d4dc", whiteSpace: "nowrap", overflow: "hidden" }}><b>{kode}</b> <span style={{ color: ohlc.persen >= 0 ? "#089981" : "#f23645" }}>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} {ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</span></div>}
+      <ChartSettingsModal c={atur} terang={terang} />
+      {ohlc && <div style={{ fontSize: 12, padding: "4px 12px", margin: "0 -10px", background: terang ? "#ffffff" : "#131722", color: terang ? "#131722" : "#d1d4dc" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+          {atur.s.logo && <span style={{ width: 18, height: 18, borderRadius: 9, background: "#2962ff", color: "#fff", fontSize: 9, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0 }}>{kode.slice(0, 2)}</span>}
+          <b>{kode}</b>
+          {atur.s.company && <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{nama}</span>}
+        </div>
+        <div style={{ color: ohlc.persen >= 0 ? "#089981" : "#f23645" }}>
+          {atur.s.ohlc && <>O{fmt(ohlc.open)} H{fmt(ohlc.high)} L{fmt(ohlc.low)} C{fmt(ohlc.close)} </>}
+          {atur.s.volume && <>Vol {singkat(ohlc.volume)} </>}
+          {atur.s.ret && <>{ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</>}
+        </div>
+      </div>}
       <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
         <div ref={kotak} style={{ width: "100%" }} />
+        <ChartOverlay chartRef={chartRef} candles={dataRef.current?.bars} s={atur.s} terang={terang} symbol={kode} />
         <canvas ref={kanvasPineRef} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
 
 
-        <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} terang={terang} pine={pineSlots} onPineMata={(i) => { const baru = pineSlots.map((x, j) => j === i ? { ...x, aktif: x.aktif === false } : x); simpanSlot(i, { aktif: baru[i].aktif }); jalankanPine(baru); }} onPineGir={(i) => { try { setPineSlot(i); } catch (e) {} setPineTab("input"); setPineBuka(true); }} onPineHapus={(i) => { if (confirm("Kosongkan slot Pine " + (i + 1) + "?")) { const baru = pineSlots.map((x, j) => j === i ? { ...x, kode: "", aktif: false } : x); simpanSlot(i, { kode: "", aktif: false }); jalankanPine(baru); } }} />
+        <SetelanTV inputs={atur.s.inputs} values={atur.s.values} aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} terang={terang} pine={pineSlots} onPineMata={(i) => { const baru = pineSlots.map((x, j) => j === i ? { ...x, aktif: x.aktif === false } : x); simpanSlot(i, { aktif: baru[i].aktif }); jalankanPine(baru); }} onPineGir={(i) => { try { setPineSlot(i); } catch (e) {} setPineTab("input"); setPineBuka(true); }} onPineHapus={(i) => { if (confirm("Kosongkan slot Pine " + (i + 1) + "?")) { const baru = pineSlots.map((x, j) => j === i ? { ...x, kode: "", aktif: false } : x); simpanSlot(i, { kode: "", aktif: false }); jalankanPine(baru); } }} />
       </div>
     </div>
   );

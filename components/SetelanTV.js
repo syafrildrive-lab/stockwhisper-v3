@@ -16,7 +16,7 @@ export const namaIndikator = (id) => NAMA[id] || id;
 // jumlah angka setelan utama yang tampil di legend
 const UTAMA = { "ema": 1, "sma": 1, "bb": 2, "ichimoku": 3, "keltner": 2, "donchian": 1, "supertrend": 2, "williams-alligator": 3, "envelope": 2, "ma-cross": 2, "ma-ribbon": 4, "zigzag": 2, "vwap": 0, "hull-suite": 1, "ssl-channel": 1, "alpha-trend": 2, "half-trend": 2, "ut-bot": 2, "chandelier-exit": 2, "rsi": 1, "macd": 3, "stoch": 3, "stoch-rsi": 4, "adx": 2, "atr": 1, "cci": 1, "mfi": 1, "obv": 0, "momentum": 1, "roc": 1, "williams-r": 1, "awesome-oscillator": 0, "dmi": 2, "aroon": 1, "vortex": 1, "tsi": 3, "squeeze-momentum": 4, "wavetrend": 2, "qqe-mod": 3, "macd-4c": 3, "rvol": 1, "chaikin-mf": 1, "bb-percent-b": 2, "connors-rsi": 3, "relative-volume-at-time": 1 };
 const PALET = ["#d1d4dc","#f23645","#ff9800","#ffeb3b","#089981","#00bcd4","#2962ff","#7e57c2","#e91e63","#787b86"];
-export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, terang, pine = [], onPineMata, onPineGir, onPineHapus }) {
+export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, terang, pine = [], onPineMata, onPineGir, onPineHapus, inputs = true, values = true }) {
   const [siap, setSiap] = useState(false);
   useEffect(() => { setSiap(true); }, []);
   useEffect(() => {
@@ -119,7 +119,8 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
             return (
               <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 5px", borderRadius:4, background:terang ? "rgba(255,255,255,0.75)" : "rgba(19,23,34,0.55)", border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
                 <span style={{ whiteSpace:"nowrap", fontWeight:600, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#ffffff"), textShadow:"none" }}>{namaIndikator(id)}</span>
-                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : (((posisi.idWarna[id] || [])[0] && ((warna[id] || {})[(posisi.idWarna[id][0]).kunci] || (posisi.idWarna[id][0]).asli)) || (terang ? "#131722" : "#d1d4dc")), textShadow:"none" }}>{ringkas(id)}</span>
+                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : (((posisi.idWarna[id] || [])[0] && ((warna[id] || {})[(posisi.idWarna[id][0]).kunci] || (posisi.idWarna[id][0]).asli)) || (terang ? "#131722" : "#d1d4dc")), textShadow:"none" }}>{inputs ? ringkas(id) : ""}</span>
+                {values && !dipakai && !tersembunyi && <span style={{ display:"flex", gap:6, minWidth:0, overflow:"hidden", whiteSpace:"nowrap" }}>{(posisi.idNilai?.[id] || []).map((v, i) => <span key={i} style={{ color:v.warna }}>{v.teks}</span>)}</span>}
                 {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
                 {dipakai && (
                   <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
