@@ -325,11 +325,11 @@ export default function ChartTV({ ticker }) {
     requestAnimationFrame(gambarUlang);
     return () => { hidup = false; };
   }, []);
-  async function jalankanPine() {
+  async function jalankanPine(slotsBaru) {
     const d = dataRef.current;
     if (!d) { setPineStatus("chart belum siap"); return; }
-    const jalan = pineSlots.map((x, i) => ({ ...x, no: i + 1 })).filter(x => x.aktif !== false && x.kode.trim() && (!x.vis || x.vis[grupTF(tf)] !== false));
-    if (!jalan.length) { setPineStatus("semua slot kosong / nonaktif"); return; }
+    const jalan = (slotsBaru || pineSlots).map((x, i) => ({ ...x, no: i + 1 })).filter(x => x.aktif !== false && x.kode.trim() && (!x.vis || x.vis[grupTF(tf)] !== false));
+    if (!jalan.length) { try { pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} }); pineSeriesRef.current = []; } catch (e) {} setPineStatus("semua slot kosong / nonaktif"); return; }
     setPineStatus("menjalankan " + jalan.length + " slot...");
     try {
       const { PineTS, Indicator } = await import("pinets");
@@ -748,7 +748,7 @@ export default function ChartTV({ ticker }) {
         <canvas ref={kanvasPineRef} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
 
 
-        <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} pine={pineSlots} onPineMata={(i) => simpanSlot(i, { aktif: pineSlots[i]?.aktif === false })} onPineGir={(i) => { try { setPineSlot(i); } catch (e) {} setPineTab("input"); setPineBuka(true); }} onPineHapus={(i) => { if (confirm("Kosongkan slot Pine " + (i + 1) + "?")) simpanSlot(i, { kode: "", aktif: false }); }} />
+        <SetelanTV aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} terang={terang} pine={pineSlots} onPineMata={(i) => { const baru = pineSlots.map((x, j) => j === i ? { ...x, aktif: x.aktif === false } : x); simpanSlot(i, { aktif: baru[i].aktif }); jalankanPine(baru); }} onPineGir={(i) => { try { setPineSlot(i); } catch (e) {} setPineTab("input"); setPineBuka(true); }} onPineHapus={(i) => { if (confirm("Kosongkan slot Pine " + (i + 1) + "?")) { const baru = pineSlots.map((x, j) => j === i ? { ...x, kode: "", aktif: false } : x); simpanSlot(i, { kode: "", aktif: false }); jalankanPine(baru); } }} />
       </div>
     </div>
   );
