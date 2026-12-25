@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="行情热力图">
-  <title>全球行情热力图 · 双走势版</title>
+  <meta name="apple-mobile-web-app-title" content="行情热Heatmap IDX">
+  <title>全球行情热Heatmap IDX · 双走势版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -318,15 +318,15 @@
   <div class="app-wrap">
     <div class="topbar">
       <div class="brand">
-        <span class="brand-title">全球多资产热力图</span>
+        <span class="brand-title">StockWhisper Heatmap IDX</span>
         <span class="brand-clock" id="clockText">--:--:--</span>
       </div>
       <div class="controls">
         <span class="status-dot" id="statusDot"></span>
         <span class="status-text" id="statusText">加载中...</span>
-        <button class="btn" id="intervalBtn" onclick="cycleInterval()">10秒</button>
-        <button class="btn" onclick="refreshAll(true)">刷新</button>
-        <button class="btn btn-primary" onclick="openWatchlistModal()">管理自选</button>
+        <button class="btn" id="intervalBtn" onclick="cycleInterval()">10dtk</button>
+        <button class="btn" onclick="refreshAll(true)">Refresh</button>
+        <button class="btn btn-primary" onclick="openWatchlistModal()">Watchlist</button>
       </div>
     </div>
 
@@ -335,25 +335,25 @@
     <div class="footerbar">
       <div class="footer-tip">红涨绿跌 · 背景=近30日走势 · 右下小图=近2年周K走势 · 点击看大图</div>
       <div class="legend">
-        <div class="legend-chip" style="background-color:#00a84c;">-3%</div>
-        <div class="legend-chip" style="background-color:#1c7c46;">-2%</div>
-        <div class="legend-chip" style="background-color:#26543d;">-1%</div>
+        <div class="legend-chip" style="background-color:#00a84c;">+3%</div>
+        <div class="legend-chip" style="background-color:#1c7c46;">+2%</div>
+        <div class="legend-chip" style="background-color:#26543d;">+1%</div>
         <div class="legend-chip" style="background-color:#353c48;">0%</div>
-        <div class="legend-chip" style="background-color:#6e2c30;">+1%</div>
-        <div class="legend-chip" style="background-color:#a82a2a;">+2%</div>
-        <div class="legend-chip" style="background-color:#e03131;">+3%</div>
+        <div class="legend-chip" style="background-color:#6e2c30;">-1%</div>
+        <div class="legend-chip" style="background-color:#a82a2a;">-2%</div>
+        <div class="legend-chip" style="background-color:#e03131;">-3%</div>
       </div>
     </div>
   </div>
 
-  <!-- 管理自选弹窗 -->
+  <!-- Watchlist弹窗 -->
   <div class="modal-mask" id="watchlistModal">
     <div class="modal-box">
       <div class="modal-title">
-        <span>管理自选股（支持粘贴同花顺代码）</span>
+        <span>Watchlist股（支持粘贴同花顺代码）</span>
         <button class="modal-close" onclick="closeWatchlistModal()">&times;</button>
       </div>
-      <label class="form-label" for="aSharesInput">A股自选（逗号/空格/换行分隔，默认含工业富联、格力、宇树、长鑫、寒武纪）</label>
+      <label class="form-label" for="aSharesInput">A股Watchlist（逗号/空格/换行分隔，默认含工业富联、格力、宇树、长鑫、寒武纪）</label>
       <textarea class="form-textarea" id="aSharesInput"></textarea>
 
       <label class="form-label" for="usTechInput">美股科技板块代码（逗号/空格/换行分隔）</label>
@@ -361,7 +361,7 @@
 
       <div class="modal-footer">
         <button class="btn" onclick="closeWatchlistModal()">取消</button>
-        <button class="btn btn-primary" onclick="saveWatchlistForm()">保存并刷新</button>
+        <button class="btn btn-primary" onclick="saveWatchlistForm()">保存并Refresh</button>
       </div>
     </div>
   </div>
@@ -407,7 +407,7 @@
     var kline2YCache = {};
     var lastKlineFetch = 0;
 
-    // 默认 A股自选：工业富联、格力电器、宇树科技、长鑫科技(sh688825)、寒武纪
+    // 默认 A股Watchlist：工业富联、格力电器、宇树科技、长鑫科技(sh688825)、寒武纪
     var DEFAULT_A_SHARES = ["sh601138", "sz000651", "sh688836", "sh688825", "sh688256"];
     var DEFAULT_US_TECH = ["NVDA", "AAPL", "MSFT", "AVGO", "TSM", "AMD", "MU", "ORCL"];
 
@@ -1257,7 +1257,7 @@
           { id: "us_tech", title: "美股科技 · TECH", weight: 26, items: usTechList },
           { id: "us_trad", title: "美股大盘与重点 · SPACEX / S&P / DJI", weight: 22, items: usTradList },
           { id: "us_comm", title: "美股通信与消费 · COMM & CONS", weight: 18, items: usCommList },
-          { id: "a_shares", title: "A股自选 · WATCHLIST", weight: 20, items: aList },
+          { id: "a_shares", title: "A股Watchlist · WATCHLIST", weight: 20, items: aList },
           { id: "a_sectors", title: "A股行业板块 · SECTORS", weight: 20, items: aSecList },
           { id: "asia", title: "亚洲股市 · ASIA", weight: 15, items: asiaList },
           { id: "commodity", title: "贵金属与国际石油 · GOLD & OIL", weight: 14, items: commList },
@@ -1312,7 +1312,7 @@
     function startAutoRefresh() {
       if (refreshTimer) clearInterval(refreshTimer);
       var sec = INTERVAL_OPTIONS[intervalIdx];
-      document.getElementById("intervalBtn").innerHTML = sec + "秒";
+      document.getElementById("intervalBtn").innerHTML = sec + "dtk";
       refreshTimer = setInterval(function () { refreshAll(false); }, sec * 1000);
     }
 
