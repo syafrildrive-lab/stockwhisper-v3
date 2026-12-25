@@ -765,7 +765,7 @@ export default function ChartTV({ ticker }) {
               style={{ flex: 1, width: "100%", boxSizing: "border-box", resize: "none", background: terang ? "#f0f3fa" : "#131722", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: 12, fontSize: 13, fontFamily: "monospace", outline: "none" }} />)}
             {pineStatus && <div style={{ fontSize: 13, padding: "8px 2px 0", color: pineStatus.startsWith("error") ? "#f23645" : "#787b86" }}>{pineStatus}</div>}
             <div style={{ display: "flex", gap: 8, paddingTop: 10 }}>
-              <button onClick={jalankanPine} style={{ flex: 1, background: "#2962ff", color: "#fff", border: 0, borderRadius: 8, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Jalankan semua</button>
+              <button onClick={() => jalankanPine()} style={{ flex: 1, background: "#2962ff", color: "#fff", border: 0, borderRadius: 8, padding: "12px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Jalankan semua</button>
               <button onClick={() => { simpanSlot(pineSlot, { kode: "", input: {} }); setPineStatus(""); }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: "1px solid #787b86", borderRadius: 8, padding: "12px 14px", fontSize: 15, cursor: "pointer" }}>Kosongkan</button>
               <button onClick={hapusPine} style={{ background: "transparent", color: "#f23645", border: "1px solid #f23645", borderRadius: 8, padding: "12px 14px", fontSize: 15, cursor: "pointer" }}>Hapus plot</button>
             </div>
