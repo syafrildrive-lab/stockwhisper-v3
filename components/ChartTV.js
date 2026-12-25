@@ -653,7 +653,8 @@ export default function ChartTV({ ticker }) {
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
-      {menuTf && (
+      {(menuTf || menuTipe) && <div onClick={() => { setMenuTf(false); setMenuTipe(false); }} style={{ position: "fixed", inset: 0, zIndex: 59 }} />}
+        {menuTf && (
         <div style={{ position: "absolute", top: 40, left: 70, zIndex: 60, width: 230, maxWidth: "82vw", borderRadius: 8, padding: "6px 0", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", boxShadow: "0 8px 28px rgba(0,0,0,.45)", border: `1px solid ${terang ? "#e0e3eb" : "#2a2e39"}` }}>
           <div style={{ fontSize: 11, letterSpacing: 1, color: "#787b86", padding: "6px 14px" }}>HARIAN</div>
           {[["D", "1 hari"], ["W", "1 minggu"], ["M", "1 bulan"], ["3M", "3 bulan"], ["6M", "6 bulan"], ["12M", "12 bulan"]].map(([t, label]) => (
