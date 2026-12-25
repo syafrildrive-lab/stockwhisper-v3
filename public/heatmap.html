@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b111a">
+  <title>StockWhisper — IHSG Heatmap</title>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">SW</span><span>STOCK<span>WHISPER</span><small>MARKET TERMINAL</small></span></div>
+      <nav>
+        <a class="nav-item" href="#market">▦ <span>Market Overview</span></a>
+        <a class="nav-item active" href="#heatmap">▥ <span>IHSG Heatmap</span></a>
+        <a class="nav-item" href="#screener">⌕ <span>Screener</span></a>
+        <a class="nav-item" href="#watchlist">☆ <span>Watchlist</span></a>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Demo data mode</div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><div class="eyebrow">INDONESIA STOCK EXCHANGE</div><h1>Market Overview</h1></div>
+        <div class="top-actions"><span class="market-status"><i></i> SIMULASI</span><button id="refreshBtn" class="ghost-btn">↻ Refresh</button></div>
+      </header>
+
+      <section class="summary-grid" id="market">
+        <article class="summary-card"><span>IHSG</span><strong id="ihsgValue">—</strong><em id="ihsgChange">—</em></article>
+        <article class="summary-card"><span>ADVANCERS</span><strong id="advancers">—</strong><em class="positive">Saham naik</em></article>
+        <article class="summary-card"><span>DECLINERS</span><strong id="decliners">—</strong><em class="negative">Saham turun</em></article>
+        <article class="summary-card"><span>MARKET VALUE</span><strong id="marketValue">—</strong><em>Nilai transaksi</em></article>
+      </section>
+
+      <section class="workspace" id="heatmap">
+        <div class="heatmap-panel panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow">MARKET RADAR</div><h2>IHSG Heatmap</h2></div>
+            <span class="count-pill" id="stockCount">0 saham</span>
+          </div>
+          <div class="toolbar">
+            <input id="searchInput" type="search" placeholder="Cari ticker / nama emiten…" autocomplete="off">
+            <select id="sectorFilter" aria-label="Filter sektor"><option value="ALL">Semua sektor</option></select>
+            <select id="sortSelect" aria-label="Urutkan"><option value="marketCap">Market Cap</option><option value="changeDesc">Kenaikan tertinggi</option><option value="changeAsc">Penurunan tertinggi</option><option value="volume">Volume</option><option value="value">Nilai transaksi</option></select>
+          </div>
+          <div class="heatmap-meta"><span>MODE WARNA: <b>PERFORMANCE</b></span><span>Hijau naik · Merah turun</span></div>
+          <div id="heatmapGrid" class="heatmap-grid" aria-live="polite"></div>
+          <div class="legend"><span><i class="legend-red"></i> Turun</span><span><i class="legend-flat"></i> Flat</span><span><i class="legend-green"></i> Naik</span><span class="legend-note">Klik kotak untuk melihat detail</span></div>
+          <div class="data-note" id="dataNote">Memuat data…</div>
+        </div>
+
+        <aside class="detail-panel panel" id="detailPanel">
+          <div class="panel-heading">
+            <div><div class="eyebrow">SELECTED STOCK</div><h2 id="detailTicker">BBCA</h2></div>
+            <button id="watchBtn" class="watch-btn" title="Tambah ke watchlist">☆</button>
+          </div>
+          <div class="company-name" id="detailName">Bank Central Asia Tbk.</div>
+          <div class="price-row"><strong id="detailPrice">—</strong><span id="detailChange">—</span></div>
+          <div class="metrics-grid">
+            <div><span>Volume</span><b id="detailVolume">—</b></div>
+            <div><span>Value</span><b id="detailValue">—</b></div>
+            <div><span>Market Cap</span><b id="detailCap">—</b></div>
+            <div><span>Sektor</span><b id="detailSector">—</b></div>
+          </div>
+          <div class="chart-heading"><div><h3>Price Chart</h3><span id="chartSubtitle">Candlestick · 1D</span></div><span class="ohlc-badge">OHLCV</span></div>
+          <div class="timeframes" id="timeframes">
+            <button class="tf active" data-range="1D">1D</button><button class="tf" data-range="1W">1W</button><button class="tf" data-range="1M">1M</button><button class="tf" data-range="3M">3M</button><button class="tf" data-range="6M">6M</button><button class="tf" data-range="1Y">1Y</button>
+          </div>
+          <div id="chart" class="chart"></div>
+          <div class="chart-legend"><span><i class="candle-up"></i> Bullish</span><span><i class="candle-down"></i> Bearish</span><span>Volume</span></div>
+          <div class="chart-footer"><span id="chartStatus">Data simulasi</span><button id="fullscreenBtn" class="text-btn">⛶ Fullscreen</button></div>
+          <div class="detail-actions"><button id="openAnalysisBtn" class="primary-btn">Buka Analisis Saham ↗</button></div>
+        </aside>
+      </section>
+      <footer>StockWhisper IHSG Heatmap · Starter deployment · Data simulasi, bukan data perdagangan aktual.</footer>
+    </main>
+  </div>
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>
