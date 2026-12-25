@@ -402,7 +402,7 @@ export default function ChartTV({ ticker }) {
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length + gambar.latar.length;
       const datar = d.bars.filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
       const datar200 = d.bars.slice(-200).filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
-      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
+      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ") KUNCI-K " + Object.keys(gambar.kotak[0] || {}).join("/") + " KUNCI-G " + Object.keys(gambar.garis[0] || {}).join("/"));
       if ((n + jmlGambar) && !datar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
