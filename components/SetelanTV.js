@@ -106,7 +106,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   const gayaLegend = (n) => {
     const baris = aktif.filter((id) => pane(id) === n).length + (n === 0 ? 1 : 0);
     const muat = posisi.tinggi[n];
-    return { position:"absolute", left:8, top:(posisi.atas[n] || 0) + (n ? 2 : 6), zIndex:30, maxWidth:"calc(100% - 56px)", color:terang ? "#131722" : "#d1d4dc", textShadow:"none", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:13, fontWeight:400, lineHeight:"18px", letterSpacing:0, pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start", ...(muat && baris * 20 + 8 > muat ? { maxHeight: muat - 8, overflowY:"auto", pointerEvents:"auto" } : {}) };
+    return { position:"absolute", left:8, top:(posisi.atas[n] || 0) + (n ? 2 : 6), zIndex:30, maxWidth:"calc(100% - 56px)", color:terang ? "#131722" : "#d1d4dc", textShadow:"none", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:14, fontWeight:400, lineHeight:"18px", letterSpacing:0, pointerEvents:"none", userSelect:"none", WebkitTapHighlightColor:"transparent", display:"flex", flexDirection:"column", alignItems:"flex-start", ...(muat && baris * 20 + 8 > muat ? { maxHeight: muat - 8, overflowY:"auto", pointerEvents:"auto" } : {}) };
   };
   return (
     <span>
@@ -117,8 +117,8 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
             const dipakai = terpilih === id;
             const tersembunyi = sembunyi.includes(id);
             return (
-              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
-                <span style={{ whiteSpace:"nowrap", fontWeight:500, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#ffffff"), textShadow:"none" }}>{namaIndikator(id)}</span>
+              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 5px", borderRadius:4, background:terang ? "rgba(255,255,255,0.75)" : "rgba(19,23,34,0.55)", border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
+                <span style={{ whiteSpace:"nowrap", fontWeight:600, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#ffffff"), textShadow:"none" }}>{namaIndikator(id)}</span>
                 <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, fontWeight:400, color:tersembunyi ? "#787b86" : (((posisi.idWarna[id] || [])[0] && ((warna[id] || {})[(posisi.idWarna[id][0]).kunci] || (posisi.idWarna[id][0]).asli)) || (terang ? "#131722" : "#d1d4dc")), textShadow:"none" }}>{ringkas(id)}</span>
                 {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
                 {dipakai && (
@@ -130,25 +130,6 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
                   </span>
                 )}
                 {menu === id && <button style={{ ...kotak, position:"absolute", top:"100%", right:0, width:"auto", zIndex:1, whiteSpace:"nowrap" }} onClick={(e) => { e.stopPropagation(); resetSemua(id); setMenu(""); }}>Reset ke default</button>}
-              </div>
-            );
-          })}
-          {!lipat && n === 0 && pineIsi.map((x) => {
-            const dipakai = pinePilih === x.no;
-            const tersembunyi = x.aktif === false;
-            const m = (x.kode || "").match(/(?:indicator|strategy)\s*\(\s*["']([^"']+)["']/);
-            const nama = m ? m[1] : "Pine " + (x.no + 1);
-            return (
-              <div key={"pine" + x.no} onClick={() => setPinePilih(dipakai ? -1 : x.no)} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:20, boxSizing:"border-box", flexShrink:0, padding:"0 4px", borderRadius:4, border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
-                <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", fontWeight:500, color:tersembunyi ? "#787b86" : (terang ? "#131722" : "#ffffff"), textShadow:"none" }}>{nama}</span>
-                {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
-                {dipakai && (
-                  <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
-                    <button aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={ikon} onClick={() => onPineMata && onPineMata(x.no)}>{tersembunyi ? <MataCoret /> : <Mata />}</button>
-                    <button aria-label="Setelan" style={ikon} onClick={() => onPineGir && onPineGir(x.no)}><Gir /></button>
-                    <button aria-label="Hapus" style={ikon} onClick={() => onPineHapus && onPineHapus(x.no)}><Sampah /></button>
-                  </span>
-                )}
               </div>
             );
           })}
