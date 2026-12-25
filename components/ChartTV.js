@@ -345,7 +345,7 @@ export default function ChartTV({ ticker }) {
       pineSeriesRef.current = [];
       const warnaCadangan = ["#2962ff", "#ff6d00", "#089981", "#f23645", "#9c27b0", "#00bcd4"];
       const gambar = { garis: [], label: [], kotak: [], latar: [], kunci: [] };
-      let n = 0; const gagal = [];
+      let n = 0; const gagal = []; const jenis = [];
       for (const slot of jalan) {
         try {
           const kodeJalan = slot.kode.replace(/input\.timeframe\(([^)]*)\)/g, (m) => m.replace(/defval\s*=\s*(["'])\1/, 'defval="D"').replace(/\(\s*(["'])\1/, '("D"'));
@@ -357,6 +357,13 @@ export default function ChartTV({ ticker }) {
           for (const [judul, plot] of Object.entries(hasil.plots || {})) {
             if (judul.startsWith("__")) continue;
             if (slot.sembunyi && slot.sembunyi[judul]) continue;
+            const gaya = String(plot.options?.style || "");
+            jenis.push(slot.no + "/" + judul + ":" + (gaya || "?") + "(" + (plot.data || []).length + ")");
+            if (gaya === "background") {
+              (plot.data || []).forEach((p, i) => { const w = p && typeof p === "object" ? (typeof p.value === "string" ? p.value : (p.color || p.options?.color)) : (typeof p === "string" ? p : null); if (w && w !== "na") gambar.latar.push({ i, warna: w, judul }); });
+              continue;
+            }
+            if (gaya === "barcolor" || gaya === "candle" || gaya === "bar") continue;
             const contohCandle = (plot.data || []).find((p) => p && typeof p.value === "object" && p.value && ("open" in p.value || "close" in p.value));
         if (contohCandle) {
           const cd = (plot.data || []).map((p, i) => {
@@ -401,7 +408,7 @@ export default function ChartTV({ ticker }) {
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length + gambar.latar.length;
       const datar = d.bars.filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
       const datar200 = d.bars.slice(-200).filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
-      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + gambar.kunci.join(" ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
+      setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ")");
       if ((n + jmlGambar) && !datar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
