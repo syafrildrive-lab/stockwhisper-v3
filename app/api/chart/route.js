@@ -1,7 +1,7 @@
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const ticker = (searchParams.get("ticker") || "BBCA").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const symbol = ticker + ".JK";
+  const symbol = (ticker==="IHSG"||ticker==="COMPOSITE"||ticker==="JKSE") ? "%5EJKSE" : ticker + ".JK";
   const period2 = Math.floor(Date.now() / 1000);
   const url = (host) =>
     `https://${host}/v8/finance/chart/${symbol}?period1=0&period2=${period2}&interval=1d&includePrePost=false`;
