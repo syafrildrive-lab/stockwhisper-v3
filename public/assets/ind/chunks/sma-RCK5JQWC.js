@@ -1,0 +1,139 @@
+import {
+  WindowSma,
+  WindowStdev,
+  WindowVwma,
+  barSource,
+  createBarRun,
+  fullResult,
+  isBarSource
+} from "./chunk-ARMM6ERM.js";
+import "./chunk-633XBUJ6.js";
+
+// src/standard/sma.ts
+import { taStep } from "oakscriptjs";
+var defaultInputs = {
+  len: 9,
+  src: "close",
+  offset: 0,
+  maType: "None",
+  maLength: 14,
+  bbMult: 2
+};
+var inputConfig = [
+  { id: "len", type: "int", title: "Length", defval: 9, min: 1 },
+  { id: "src", type: "source", title: "Source", defval: "close" },
+  { id: "offset", type: "int", title: "Offset", defval: 0, min: -500, max: 500, display: "none" },
+  { id: "maType", type: "string", title: "Type", defval: "None", options: ["None", "SMA", "SMA + Bollinger Bands", "EMA", "SMMA (RMA)", "WMA", "VWMA"], group: "Smoothing", display: "none" },
+  { id: "maLength", type: "int", title: "Length", defval: 14, group: "Smoothing", display: "none", active: { input: "maType", ne: "None" } },
+  { id: "bbMult", type: "float", title: "BB StdDev", defval: 2, min: 1e-3, max: 50, group: "Smoothing", tooltip: "Width of the bands around the SMA, in standard deviations (with 'SMA + Bollinger Bands' only).", display: "none", step: 0.5, active: { input: "maType", eq: "SMA + Bollinger Bands" } }
+];
+var plotConfig = [
+  { id: "plot0", title: "MA", color: "#2962FF", lineWidth: 1 },
+  { id: "plot1", title: "SMA-based MA", color: "#E2CC00", lineWidth: 1 },
+  { id: "plot2", title: "Upper Bollinger Band", color: "#089981", lineWidth: 1 },
+  { id: "plot3", title: "Lower Bollinger Band", color: "#089981", lineWidth: 1 }
+];
+var metadata = {
+  title: "Simple Moving Average",
+  shortTitle: "SMA",
+  overlay: true
+};
+function study(inputs) {
+  const { len, src, maType, maLength, bbMult } = { ...defaultInputs, ...inputs };
+  const value = barSource(src);
+  const enableMA = maType !== "None";
+  const isBB = maType === "SMA + Bollinger Bands";
+  const maStep = () => {
+    if (!enableMA)
+      return null;
+    switch (maType) {
+      case "EMA": {
+        const m = taStep.ema(maLength);
+        return { step: (v) => m.step(v), commit: () => m.commit() };
+      }
+      case "SMMA (RMA)": {
+        const m = taStep.rma(maLength);
+        return { step: (v) => m.step(v), commit: () => m.commit() };
+      }
+      case "WMA": {
+        const m = taStep.wma();
+        return { step: (v) => m.step(v, maLength), commit: () => m.commit() };
+      }
+      case "VWMA": {
+        const m = new WindowVwma(maLength);
+        return { step: (v, vol) => m.step(v, vol), commit: () => m.commit() };
+      }
+      default: {
+        const m = new WindowSma(maLength);
+        return { step: (v) => m.step(v), commit: () => m.commit() };
+      }
+    }
+  };
+  return {
+    fullRunReason: () => isBarSource(src) ? null : "source of another study",
+    init() {
+      const sma = new WindowSma(len);
+      const ma = maStep();
+      const dev = enableMA && isBB ? new WindowStdev(maLength) : null;
+      const s = {
+        sma,
+        ma,
+        dev,
+        plotData: [],
+        maData: [],
+        bbUpperData: [],
+        bbLowerData: [],
+        steps: [sma, ...ma ? [ma] : [], ...dev ? [dev] : []],
+        vars: {},
+        lists: [],
+        series: []
+      };
+      s.series = [s.plotData, s.maData, s.bbUpperData, s.bbLowerData];
+      return s;
+    },
+    bar(s, i, bars) {
+      const b = bars[i];
+      const time = b.time;
+      const v = s.sma.step(value(b));
+      s.plotData[i] = { time, value: v };
+      const ma = s.ma ? s.ma.step(v, b.volume ?? 0) : NaN;
+      s.maData[i] = { time, value: ma };
+      const sd = s.dev ? s.dev.step(v) : NaN;
+      s.bbUpperData[i] = { time, value: s.dev ? ma + sd * bbMult : NaN };
+      s.bbLowerData[i] = { time, value: s.dev ? ma - sd * bbMult : NaN };
+    },
+    result(s) {
+      const fills = [];
+      if (enableMA && isBB)
+        fills.push({ plot1: "plot2", plot2: "plot3", options: { color: "#089981", transp: 90, title: "BB Background" } });
+      return {
+        metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
+        plots: { "plot0": s.plotData.slice(), "plot1": s.maData.slice(), "plot2": s.bbUpperData.slice(), "plot3": s.bbLowerData.slice() },
+        fills
+      };
+    }
+  };
+}
+function createRun(inputs = {}, chart = {}) {
+  return createBarRun(study(inputs), chart);
+}
+function calculate(bars, inputs = {}) {
+  return fullResult(createRun(inputs).update(bars));
+}
+var SMA = {
+  calculate,
+  createRun,
+  metadata,
+  defaultInputs,
+  inputConfig,
+  plotConfig
+};
+export {
+  SMA,
+  calculate,
+  createRun,
+  defaultInputs,
+  inputConfig,
+  metadata,
+  plotConfig
+};
