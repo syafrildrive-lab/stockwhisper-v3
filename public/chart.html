@@ -1,0 +1,68 @@
+<!doctype html><html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chart IDX</title>
+<script type="importmap">{"imports":{"oakscriptjs":"/assets/ind/oak/index.js","lightweight-charts":"/assets/ind/lwc.mjs"}}</script>
+<script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#0b0e14;color:#e6edf3;font-family:system-ui;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#11161f;flex-wrap:wrap}
+input{background:#1a2233;color:#fff;border:1px solid #2a364d;border-radius:8px;padding:7px;width:100px;text-transform:uppercase}
+#harga{font-size:17px;font-weight:700}.up{color:#00e676}.down{color:#ff5252}
+.tf{margin-left:auto;display:flex;gap:4px}.tf button{background:#1a2233;color:#8b98ad;border:1px solid #2a364d;border-radius:7px;padding:6px 9px;font-weight:700}
+.tf button.on{background:#089981;color:#fff}
+#wrap{position:relative;flex:1;min-height:0}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#8b98ad;z-index:5;pointer-events:none}
+</style></head><body>
+<header>
+<input id="q" list="daftar" value="BBCA" maxlength="4"><datalist id="daftar"></datalist>
+<span id="harga">-</span><span id="chg"></span>
+<div class="tf" id="tf">
+<button data-r="1D">1D</button><button data-r="1W">1W</button><button data-r="1M" class="on">1M</button>
+<button data-r="3M">3M</button><button data-r="6M">6M</button><button data-r="1Y">1Y</button>
+</div></header>
+<div id="wrap"><div id="msg"></div></div>
+<script>
+var chart,candleSeries,volumeSeries;
+let ticker="BBCA",range="1M",saham={};window.currentTicker=ticker;
+chart=LightweightCharts.createChart(document.getElementById("wrap"),{autoSize:true,
+layout:{background:{color:"#0b0e14"},textColor:"#c9d4e3"},
+grid:{vertLines:{color:"#161e2c"},horzLines:{color:"#161e2c"}},
+rightPriceScale:{borderColor:"#2a364d",scaleMargins:{top:.08,bottom:.22}},
+timeScale:{borderColor:"#2a364d",timeVisible:true}});
+candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:"#089981",downColor:"#f23645",wickUpColor:"#089981",wickDownColor:"#f23645",borderVisible:false});
+volumeSeries=chart.addSeries(LightweightCharts.HistogramSeries,{priceFormat:{type:"volume"},priceScaleId:"vol"});
+chart.priceScale("vol").applyOptions({scaleMargins:{top:.82,bottom:0}});
+const fmt=n=>Math.round(n).toLocaleString("id-ID");
+async function muat(){
+window.currentTicker=ticker;
+const msg=document.getElementById("msg");msg.style.display="flex";msg.textContent="Memuat "+ticker+"...";
+try{
+const j=await(await fetch("/api/stocks/"+ticker+"/ohlcv?range="+range)).json();
+const candles=(j.candles||[]).filter(c=>c.open!=null&&c.close!=null);
+if(!candles.length){msg.textContent="Data kosong";return;}
+candleSeries.setData(candles);
+volumeSeries.setData(candles.map(c=>({time:c.time,value:c.volume||0,color:c.close>=c.open?"rgba(8,153,129,.45)":"rgba(242,54,69,.45)"})));
+chart.timeScale().fitContent();
+const last=candles[candles.length-1],info=saham[ticker];
+document.getElementById("harga").textContent=fmt(last.close);
+const chg=info&&info.changePercent!=null?info.changePercent:0,el=document.getElementById("chg");
+el.textContent=(chg>=0?"+":"")+chg.toFixed(2)+"%";el.className=chg>=0?"up":"down";
+msg.style.display="none";
+if(window.renderSMC)renderSMC(candles);
+if(window.renderInd)renderInd(candles);
+}catch(e){msg.textContent="Gagal memuat";}
+}
+document.getElementById("tf").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+document.querySelectorAll("#tf button").forEach(x=>x.classList.remove("on"));b.classList.add("on");range=b.dataset.r;muat();};
+document.getElementById("q").onchange=e=>{const v=e.target.value.trim().toUpperCase();
+if(/^[A-Z0-9]{4}$/.test(v)){ticker=v;muat();}};
+fetch("/api/market/stocks").then(r=>r.json()).then(j=>{
+const dl=document.getElementById("daftar");
+(j.stocks||[]).forEach(s=>{saham[s.ticker]=s;const o=document.createElement("option");o.value=s.ticker;o.label=s.name||"";dl.appendChild(o);});
+muat();}).catch(muat);
+</script>
+<script src="/assets/js/smc.js"></script>
+<script type="module" src="/assets/js/ind.js"></script>
+<script type="module" src="/assets/js/draw.js"></script>
+</body></html>
