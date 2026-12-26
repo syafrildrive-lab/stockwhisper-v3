@@ -305,7 +305,6 @@ function flag(id,k){snap();const d=list.find(d=>d.id===id);d[k]=!d[k];save();ui(
 const body0=body;body=()=>{
  if(kind=='tree')return'<h3>Object Tree</h3>'+list.map((d,i)=>`<div class="row"><button onclick="pickObj(${d.id})">${T[d.type][0]} ${i+1}</button><button aria-label="Hide" style="opacity:${d.hide?.3:1}" onclick="flag(${d.id},'hide')">${ic(EYE)}</button><button aria-label="Lock" class="${d.lock?'on':''}" style="opacity:${d.lock?1:.4}" onclick="flag(${d.id},'lock')">${ic(LOCK)}</button></div>`).join('');
  let h=body0();
- if(kind=='fx'&&tab=='Favorit')h+=[...indFav].map(indRow).join('');
  if(kind=='draw')h+=`<h3></h3><div class="pills">${pill('lockall','Lock All',list.length&&list.every(d=>d.lock))}<button onclick="sheet('tree')">Object Tree</button></div>`;
  return h};
 const ui0=ui;ui=()=>{ui0();const l=$('ind-list');if(l)l.innerHTML=IND.map(indRow).join('')};
@@ -801,16 +800,22 @@ const open0=M.openInd;M.openInd=id=>{editing=id;open0(id);inputs()};
 new MutationObserver(inputs).observe($('full'),{childList:true});
 
 // panel fx
-document.head.insertAdjacentHTML('beforeend','<style>#sq{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #3a4159;background:#282d41;color:#fff}#chips{display:flex;gap:6px;margin:6px 0}#chips button{border:1px solid #3a4159;border-radius:14px;padding:4px 10px}#chips .on{border-color:#4a8cff;color:#4a8cff}#vl>div{position:relative;overflow:hidden}#vl .vr{position:relative;overflow:hidden;background:#1c2030;content-visibility:auto;contain-intrinsic-size:auto 44px}#vl{height:max(200px,calc(60dvh - 190px));overflow-y:auto;overscroll-behavior:contain;position:relative}.vr{position:absolute;left:0;right:0;height:44px;display:flex;align-items:center;gap:2px;white-space:nowrap}.vr>.row{flex:1;margin:0}.vr .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.vr small{display:block;opacity:.55;font-size:10px}#back.fx #sheet .vr .row{padding-right:0}#back.fx #sheet #ind-list,#back.fx #sheet #favx{padding-right:8px}#back.fx #sheet .row{gap:0}#back.fx #sheet .row>button:first-child,#back.fx #sheet .n{flex:1 1 0;min-width:0}#back.fx #sheet .row>button[aria-label],#back.fx #sheet .vr>button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:40px;margin:0;padding:0}#back.fx #sheet button[aria-label] svg{width:17px;height:17px}#back.fx #sheet button[aria-label="gearInd"] svg{width:15px;height:15px}.n{cursor:pointer}.n .nm{display:block;white-space:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}.n .nm::-webkit-scrollbar{display:none}</style>');
-const GEAR2=M&&'M12 2l9 5v10l-9 5-9-5V7z';
-const tb=(label,a,k,html,style='')=>`<button aria-label="${label}" data-a="${a}" data-k="${k}" style="${style}">${html}</button>`;
+document.head.insertAdjacentHTML('beforeend','<style>#sq{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #3a4159;background:#282d41;color:#fff}#chips{display:flex;gap:6px;margin:6px 0}#chips button{border:1px solid #3a4159;border-radius:14px;padding:4px 10px}#chips .on{border-color:#4a8cff;color:#4a8cff}#vl>div{position:relative;overflow:hidden}#vl,#favx{background:#1c2030;-webkit-text-size-adjust:100%;text-size-adjust:100%}#sheet #vl .vr,#sheet #favx .vr{position:relative;height:auto;min-height:44px;overflow:hidden;background:#1c2030}#sheet .vr .nm{overflow:hidden}#sheet .vr .nm.geser{overflow-x:auto}.vr>.dk{flex:none;width:36px}#vl{height:max(200px,calc(60dvh - 190px));overflow-y:auto;overscroll-behavior:contain;position:relative}.vr{position:absolute;left:0;right:0;height:44px;display:flex;align-items:center;gap:2px;white-space:nowrap}.vr>.row{flex:1;margin:0}.vr .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.vr small{display:block;opacity:.55;font-size:10px}#back.fx #sheet .vr .row{padding-right:0}#back.fx #sheet #ind-list,#back.fx #sheet #favx{padding-right:8px}#back.fx #sheet .row{gap:0}#back.fx #sheet .row>button:first-child,#back.fx #sheet .n{flex:1 1 0;min-width:0}#back.fx #sheet .row>button[aria-label],#back.fx #sheet .vr>button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:40px;margin:0;padding:0}#back.fx #sheet button[aria-label] svg{width:17px;height:17px}#back.fx #sheet button[aria-label="gearInd"] svg{width:15px;height:15px}.n{cursor:pointer}.n .nm{display:block;white-space:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}.n .nm::-webkit-scrollbar{display:none}</style>');
+const tb=(label,a,k,html)=>`<button aria-label="${label}" data-a="${a}" data-k="${k}">${html}</button>`;
 const nameBox=(a,k,cls,name,sub)=>`<div class="n ${cls}" role="button" tabindex="0" data-a="${a}" data-k="${k}"><span class="nm">${esc(name)}</span><small>${sub}</small></div>`;
-const tools=(ids,eye,gear,del,k)=>tb('eyeInd',eye,k,ic(EYE),ids.every(i=>on[i].off)?'opacity:.3':'')+tb('gearInd',gear,ids.at(-1),ic(GEAR2))+tb('delInd',del,k,ic(BIN));
-const libRow=x=>{const a=Object.keys(on).filter(i=>inst[i]?.lib==x.id);return nameBox('add',x.id,a.length?'on':'',(busy.has(x.id)?'⏳ ':'')+x.name,x.cat+(a.length?` · ● ${a.length} aktif`:''))+(a.length?tools(a,'eyeAll','gearInd','delLast',x.id):'')+tb('Favorit','fav',x.id,fav.has(x.id)?'★':'☆')};
-const actRow=id=>{const x=inst[id],f=x.base?indFav.has(x.base):fav.has(x.lib);return nameBox('sel',id,'on',nameOf(id),'Aktif')+tools([id],'eyeInd','gearInd','delInd',id)+tb('Favorit',x.base?'favB':'fav',x.base||x.lib,f?'★':'☆')};
+const DASAR={ema:'EMA',sma:'SMA',vwap:'VWAP',bb:'Bollinger Bands',rsi:'RSI',macd:'MACD'},idDasar=n=>Object.keys(DASAR).find(i=>DASAR[i]==n);
+const isFav=id=>DASAR[id]?indFav.has(DASAR[id]):fav.has(id);
+function toggleFav(id){const[set,k,key]=DASAR[id]?[indFav,DASAR[id],'sw-ind-fav']:[fav,id,'sw-lib-fav'];set.has(k)?set.delete(k):set.add(k);put(key,[...set]);render()}
+const jumlah=id=>{const b=DASAR[id];return(b&&on[b]?1:0)+Object.keys(on).filter(i=>inst[i]&&(inst[i].lib==id||b&&inst[i].base==b)).length};
+const DOK='M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6';
+const bintang=id=>tb('Favorit','fav',id,isFav(id)?'★':'☆');
+const dok=id=>SW.about?.has(id)?tb('Tentang indikator ini','info',id,ic(DOK)):'<span class="dk"></span>';
+const baris=(id,a,k,cls,name,sub)=>bintang(id)+nameBox(a,k,cls,name,sub)+dok(id);
+const libRow=x=>{const n=jumlah(x.id);return baris(x.id,'add',x.id,n?'on':'',(busy.has(x.id)?'⏳ ':'')+x.name,x.cat+(n?` · ● ${n} aktif`:''))};
+const builtRow=k=>{const id=idDasar(k),r=ROWS.find(r=>r[3]==id),n=jumlah(id);return baris(id,'tap',k,n?'on':'',k,[r&&CATS2[r[1]],n&&`● ${n} aktif`].filter(Boolean).join(' · '))};
+const actRow=i=>{const x=inst[i],id=x.base?idDasar(x.base):x.lib;return baris(id,'sel',i,'on',nameOf(i),'Aktif')};
 function items(){const s=q.trim().toLowerCase(),hit=n=>n.toLowerCase().includes(s),a=[];
- IND.filter(k=>chip<2&&hit(k)).forEach(k=>{let h=indRow(k).replace(`onclick="addInd('${k}')"`,`data-a="tap" data-k="${k}"`);
-  if(on[k]){const plus=`<button aria-label="Tambah lagi" data-a="copy" data-k="${k}">＋</button>`;h=h.replace('<button aria-label="eyeInd"',plus+'<button aria-label="eyeInd"')}a.push(h)});
+ IND.filter(k=>chip<2&&hit(k)).forEach(k=>a.push(builtRow(k)));
  Object.keys(on).filter(id=>inst[id]&&hit(nameOf(id))).forEach(id=>a.push(actRow(id)));
  const m=LIB.filter(x=>(!chip||x.g==chip-1)&&!IND.some(k=>k.toLowerCase()==x.id||x.g==0&&x.id=={'Bollinger Bands':'bb'}[k])&&(!s||hit(x.name)||x.id.includes(s)));
  CATS2.forEach(c=>{const g=m.filter(x=>x.cat==c);if(g.length){a.push(`<b>${c} (${g.length})</b>`);g.forEach(x=>a.push(x))}});
@@ -818,15 +823,16 @@ function items(){const s=q.trim().toLowerCase(),hit=n=>n.toLowerCase().includes(
 let cache=[];
 // semua baris dibuat sekali dalam alur biasa; tidak ada yang dipindah atau diganti saat scroll
 function draw2(){const l=$('vl');if(!l)return;l.firstChild.innerHTML=cache.map(x=>`<div class="vr">${typeof x=='string'?x:libRow(x)}</div>`).join('');keep(l)}
-const npos={};function keep(box){box.querySelectorAll('.n[data-k]').forEach(n=>{const e=n.firstElementChild,k=n.dataset.a+n.dataset.k;if(npos[k])e.scrollLeft=npos[k];e.onscroll=()=>npos[k]=e.scrollLeft})}
-function render(){const l=$('vl');if(l){cache=items();draw2()}const f=$('favx');if(f)f.innerHTML=[...fav].filter(i=>BY[i]).map(i=>`<div class="vr" style="position:static">${libRow(BY[i])}</div>`).join('');if(f)keep(f)}
+const npos={};function keep(box){[...box.querySelectorAll('.nm')].filter(e=>e.scrollWidth>e.clientWidth).forEach(e=>{const n=e.parentElement,k=n.dataset.a+n.dataset.k;e.classList.add('geser');if(npos[k])e.scrollLeft=npos[k];e.onscroll=()=>npos[k]=e.scrollLeft})}
+function render(){const l=$('vl');if(l){cache=items();draw2()}const f=$('favx');if(f){f.innerHTML=[...indFav].filter(k=>IND.includes(k)).map(builtRow).concat([...fav].filter(i=>BY[i]).map(i=>libRow(BY[i]))).map(h=>`<div class="vr">${h}</div>`).join('');keep(f)}}
 function click(e){const b=e.target.closest('[data-a]');if(!b)return;const{a,k}=b.dataset;
- if(a=='add')return add(k);if(a=='favB')return favInd(k);if(a=='tap'){on[k]?copyBuilt(k):addInd(k);return}
- const mine=Object.keys(on).filter(i=>inst[i]?.lib==k);if(a=='eyeAll'){const off=!mine.every(i=>on[i].off);mine.forEach(i=>!!on[i].off!=off&&eyeInd(i));return ui()}if(a=='delLast'){delInd(mine.at(-1));return ui()}if(a=='copy')return copyBuilt(k);
- if(a=='fav'){fav.has(k)?fav.delete(k):fav.add(k);put('sw-lib-fav',[...fav]);return render()}
- if(a=='gearInd')return gearInd(k);
- if(a=='eyeInd'){eyeInd(k);ui()}if(a=='delInd'){delInd(k);ui()}}
+ if(a=='fav')return toggleFav(k);
+ if(a=='info')return SW.about.open(DASAR[k]||k,DASAR[k]||BY[k].name);
+ // satu indikator hanya boleh terpasang sekali; busy = sedang dimuat
+ if(a=='tap'){if(!jumlah(idDasar(k)))addInd(k);return}
+ if(a=='add'&&!busy.has(k)&&!jumlah(k)){Object.keys(pending).forEach(i=>pending[i].lib==k&&delete pending[i]);add(k)}}
 const ui1=ui;ui=()=>{if($('vl'))lsTop=$('vl').scrollTop;ui1();if(kind!='fx')return;
+ if(!SW.about?.siap())SW.about?.muat(render);
  if(tab=='Favorit'){$('sheet').insertAdjacentHTML('beforeend','<div id="favx"></div>');$('favx').onclick=click;return render()}
  const box=$('ind-list');if(!box)return;
  box.innerHTML=`<input id="sq" type="search" placeholder="Search indicators" value="${esc(q)}"><small>${LIB.length.toLocaleString('id-ID')} indicators</small><div id="chips">${GR.map((g,i)=>`<button class="${i==chip?'on':''}" data-c="${i}">${g}</button>`).join('')}</div><div id="vl"><div></div></div>`;
@@ -840,6 +846,7 @@ Object.entries({...pending}).forEach(([id,v])=>{
  if(v.base){delete pending[id];DEF[id]=copy(DEF[v.base]);cfg[id]=v.cfg;inst[id]={base:v.base,title:v.base,pane:['RSI','MACD'].includes(v.base)};if(create(id)&&v.off)eyeInd(id);indLegend()}
  else add(v.lib,{id,...v})});
 window.SW.indicators={add,count:LIB.length};
+window.SW.fav={isFav,toggleFav};
 })();
 </script>
 <style>
@@ -884,7 +891,7 @@ indLegend()})();
 const ABID={EMA:'ema',SMA:'sma',VWAP:'vwap','Bollinger Bands':'bb',RSI:'rsi',MACD:'macd'};
 const menu=document.createElement('div'),panel=document.createElement('div');
 menu.id='abm';menu.setAttribute('role','menu');panel.id='abt';menu.hidden=panel.hidden=true;
-panel.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="abh"><header class="f"><h3 id="abh"></h3><button aria-label="Tutup">${ic('M6 6l12 12M18 6L6 18')}</button></header><div class="pills"><button class="on">Deskripsi</button><button>Kode sumber</button></div><div class="tbd"></div><div class="tcd" hidden><div class="meta"><span></span><button aria-label="Salin kode">${ic('M9 9h11v11H9zM5 15H4V4h11v1')}</button></div><pre></pre></div></section>`;
+panel.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="abh"><header class="f"><h3 id="abh"></h3><button class="bt" aria-label="Favorit"></button><button aria-label="Tutup">${ic('M6 6l12 12M18 6L6 18')}</button></header><div class="pills"><button class="on">Deskripsi</button><button>Kode sumber</button></div><div class="tbd"></div><div class="tcd" hidden><div class="meta"><span></span><button aria-label="Salin kode">${ic('M9 9h11v11H9zM5 15H4V4h11v1')}</button></div><pre></pre></div></section>`;
 document.body.append(menu,panel);
 const sec=panel.firstElementChild,body=sec.querySelector('.tbd');
 let openKey=null,about=null,seq=0,y0=null;
@@ -919,6 +926,7 @@ const dua=async(label,path,st)=>await ambil(label+' jsdelivr',CDN+path,st)||awai
 async function berkas(path,st){return isi[path]||(isi[path]=await dua(path.slice(PORT.length),path.slice(4),st))}
 const FOLDER=PORT+'patterns/',API='https://api.github.com/repos/'+RAW.split('/').slice(3,5).join('/')+'/contents/'+FOLDER.slice(0,-1);
 let daftarPola=null;
+const komunitas=new Set(JSON.parse($('sw-cat').textContent)[1].filter(r=>r[2]===1).map(r=>r[3]));
 const polaSemua=new Set(JSON.parse($('sw-cat').textContent)[1].filter(r=>r[2]===2).map(r=>r[3]));
 function jarak(a,b){
  let p=Array.from({length:b.length+1},(_,i)=>i);
@@ -988,7 +996,7 @@ meta.querySelector('button').onclick=async()=>M.toast(await copyText(kode)?'Kode
 
 async function showAbout(k,title){
  const n=++seq,base=k.replace(/#\d+$/,'');curId=ABID[base]||base;setTab(false);
- sec.querySelector('h3').textContent=title;body.innerHTML='<small>Memuat...</small>';body.scrollTop=0;panel.hidden=false;
+ sec.querySelector('h3').textContent=title;tandai();body.innerHTML='<small>Memuat...</small>';body.scrollTop=0;panel.hidden=false;
  try{
   if(!about){const{aboutIndicator}=await import('lightweight-charts-indicators/about');about=aboutIndicator}
   if(n!==seq)return;
@@ -1022,7 +1030,18 @@ decorate();
 addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('#abm,.ab'))closeMenu()},true);
 addEventListener('resize',closeMenu);
 panel.onclick=e=>{if(e.target===panel)closePanel()};
-sec.querySelector('header button').onclick=closePanel;
+sec.querySelector('header [aria-label="Tutup"]').onclick=closePanel;
+const bt=sec.querySelector('.bt'),tandai=()=>bt.textContent=SW.fav?.isFav(curId)?'★':'☆';
+bt.onclick=()=>{SW.fav?.toggleFav(curId);tandai()};
+let memuat=null;
+// ikon dokumen hanya untuk indikator yang punya ringkasan dan kode (community dan pola: file di repo)
+window.SW.about={open:(k,title)=>showAbout(k,title),
+ siap:()=>!!(about&&src),
+ has:id=>!!(about&&about(id)&&(komunitas.has(id)||polaSemua.has(id)||src&&src(id))),
+ muat:selesai=>memuat||(memuat=Promise.allSettled([
+  about||import('lightweight-charts-indicators/about').then(m=>about=m.aboutIndicator),
+  src||import(srcFail?SRC_URL+'#'+srcFail:'lightweight-charts-indicators/sources').then(m=>src=m.builtinSource,e=>{srcFail++;throw e})
+ ]).then(()=>{memuat=null;if(about||src)selesai()}))};
 // geser ke bawah untuk menutup (hanya kalau isi sudah di paling atas)
 // di tab kode, geseran ke samping = scroll kode, bukan menutup panel
 const down=t=>y0!==null&&t.clientY>y0&&(code.hidden||t.clientY-y0>Math.abs(t.clientX-x0));
