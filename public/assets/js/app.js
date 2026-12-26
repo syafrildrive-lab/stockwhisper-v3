@@ -91,8 +91,8 @@ function makeChart() {
     timeScale: { borderColor: "#2a3a49", timeVisible: true, secondsVisible: false },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal }
   });
-  candleSeries = chart.addCandlestickSeries({ upColor: "#22b987", downColor: "#e35d68", borderUpColor: "#22b987", borderDownColor: "#e35d68", wickUpColor: "#22b987", wickDownColor: "#e35d68" });
-  volumeSeries = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "" });
+  candleSeries = chart.addSeries(LightweightCharts.CandlestickSeries, { upColor: "#22b987", downColor: "#e35d68", borderUpColor: "#22b987", borderDownColor: "#e35d68", wickUpColor: "#22b987", wickDownColor: "#e35d68" });
+  volumeSeries = chart.addSeries(LightweightCharts.HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "" });
   volumeSeries.priceScale().applyOptions({ scaleMargins: { top: .82, bottom: 0 } });
   new ResizeObserver(() => chart.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
 }
