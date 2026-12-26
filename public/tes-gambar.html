@@ -390,12 +390,13 @@ ui();paint(true);
 #wrap.folded .lab{left:6px}
 #chev{position:absolute;z-index:6;min-width:28px;min-height:22px;width:28px;height:22px;padding:0;border:1px solid #2f80ff99;border-radius:6px;background:#10131fb3}#chev svg{width:15px;height:15px}
 .ot{max-height:130px;overflow-y:auto}
+#wrap.lgoff #il,#wrap.lgoff .lab{visibility:hidden}
 </style>
 <script>
-let lgOpen=false;
+let lgOpen=true;
 const chev=document.createElement('button');chev.id='chev';chev.setAttribute('aria-label','Object Tree');$('wrap').append(chev);
 const chevIcon=()=>chev.innerHTML=ic(lgOpen?'M6 15l6-6 6 6':'M6 9l6 6 6-6');
-chev.onclick=()=>{lgOpen=!lgOpen;chevIcon();indLegend()};
+chev.onclick=()=>{lgOpen=!lgOpen;$('wrap').classList.toggle('lgoff',!lgOpen);chevIcon();indLegend()};
 const legend1=legend;legend=c=>{if(!c)return;legend1(c);};
 const HEX='M12 2l9 5v10l-9 5-9-5V7zM12 9a3 3 0 100 6 3 3 0 000-6z';
 const indLegend1=indLegend;indLegend=t=>{const top=il.querySelector('.ot')?.scrollTop||0;indLegend1(t);
@@ -406,7 +407,7 @@ const indLegend1=indLegend;indLegend=t=>{const top=il.querySelector('.ot')?.scro
   o.lab.replaceChildren(row)});
  if(!lgOpen)return;
  const tree=document.createElement('div');tree.className='ot';
- tree.innerHTML=list.map((d,i)=>`<div class="il ${sel===d?'sel':''}"><span onclick="pickObj(${d.id})">${T[d.type][0]} ${i+1}</span><button aria-label="Hide" style="opacity:${d.hide?.3:1}" onclick="flag(${d.id},'hide')">${ic(EYE)}</button><button aria-label="Lock" style="opacity:${d.lock?1:.4}" onclick="flag(${d.id},'lock')">${ic(LOCK)}</button></div>`).join('')||'<div class="il"><span>Object Tree kosong</span></div>';
+ tree.innerHTML=list.map((d,i)=>`<div class="il ${sel===d?'sel':''}"><span onclick="pickObj(${d.id})">${T[d.type][0]} ${i+1}</span><button aria-label="Hide" style="opacity:${d.hide?.3:1}" onclick="flag(${d.id},'hide')">${ic(EYE)}</button><button aria-label="Lock" style="opacity:${d.lock?1:.4}" onclick="flag(${d.id},'lock')">${ic(LOCK)}</button></div>`).join('');
  il.append(tree);tree.scrollTop=top};
 let sig='';const draw0=draw;draw=()=>{draw0();
  const s=list.map(d=>[d.id,d.hide,d.lock]).join(';')+'|'+sel?.id;if(s!==sig){sig=s;indLegend()}
@@ -723,7 +724,7 @@ function run(id){ // hitung + gambar satu instance
   o.g=gather(id,r);const G=o.g;
   const seen=lines.some(l=>l.some(v=>v.color!='transparent'))||mk.length||G.fill.some(f=>f.data)||['lf','line','box','label','poly','bar','bg','candle','arrow','table'].some(k=>G[k].length);
   o.parts=[...(mk.length||G.arrow.length||!x.plots.length&&x.g==2?['mark']:[]),...['hl','line','box','label','table','bar','bg','candle'].filter(k=>G[k].length),...(G.fill.length||G.lf.length?['fill']:[]),...(G.poly.length&&!G.line.length?['line']:[])];
-  if(!seen){const why='markers'in r||x.g==2?'belum ada pola/sinyal di rentang ini':r.alerts?.length&&!x.plots.length?'hanya menghasilkan alert, tidak ada gambar':'tidak ada data yang bisa digambar di rentang ini';
+  if(!seen&&!arr(r.markers).length&&!arr(r.labels).length){const why='markers'in r||x.g==2?'belum ada pola/sinyal di rentang ini':r.alerts?.length&&!x.plots.length?'hanya menghasilkan alert, tidak ada gambar':'tidak ada data yang bisa digambar di rentang ini';
    if(!o.born)throw Error(why);M.toast(`${x.title}: ${why}`)}
   if(x.capped&&!x.told){x.told=1;setTimeout(()=>M.toast(`${x.title}: hanya yang terbaru digambar (${x.capped})`))}
 }
@@ -898,30 +899,67 @@ function setTab(isCode){
 }
 const CDN='https://cdn.jsdelivr.net/gh/deepentropy/lightweight-charts-indicators@main/src/';
 const RAW='https://raw.githubusercontent.com/deepentropy/lightweight-charts-indicators/main/src/';
-const PATHS=[['community','community/'],['patterns','candlestick-port/patterns/'],['candlestick-port','candlestick-port/']].flatMap(([n,d])=>[[n+' jsdelivr',CDN+d],[n+' raw',RAW+d]]);
 const SRC_URL='https://cdn.jsdelivr.net/npm/lightweight-charts-indicators@0.30.0/sources/+esm';
 const codes={}; // hanya kode yang berhasil diambil, per id
 let srcFail=0;
-// urutan: builtinSource, lalu PATHS. Sukses = string; gagal = {pesan, info} (tidak di-cache)
+// urutan: builtinSource, community, lalu file di src/candlestick-port (daftar dari GitHub API). Sukses = string; gagal = {pesan, info}
+const API='https://api.github.com/repos/'+RAW.split('/').slice(3,5).join('/')+'/contents/';
+const asal={},isi={},daftar={};
+async function ambil(label,url,st){
+ try{
+  const r=await fetch(url);
+  if(r.ok){const t=await r.text();if(t)return t}
+  if(r.status===404)st.ada404=true;else st.gagal=true;
+  st.hasil.push(label+': '+r.status);
+ }catch(e){console.warn(e);st.gagal=true;st.hasil.push(label+': error')}
+ return'';
+}
+const dua=async(label,path,st)=>await ambil(label+' jsdelivr',CDN+path,st)||await ambil(label+' raw',RAW+path,st);
+async function isiFolder(dir,st){
+ if(!daftar[dir]){
+  const t=await ambil('github api '+dir,API+dir,st);
+  if(!t)return[];
+  try{const j=JSON.parse(t);if(!Array.isArray(j))throw Error('bukan daftar');daftar[dir]=j}catch(e){console.warn(e);st.gagal=true;return[]}
+ }
+ return daftar[dir];
+}
+async function cariPola(id,st){
+ const kata=id.split(/[^a-z0-9]+/i).filter(Boolean),q=`['"\`]${kata.join('-')}['"\`]`;
+ const pola=[RegExp('\\b(id|key)\\s*:\\s*'+q,'i'),RegExp(q,'i'),RegExp(kata.join('[\\W_]{0,3}')+'(?![a-z])','i')];
+ const antre=['src/candlestick-port'],teks=[];
+ while(antre.length){
+  const list=await isiFolder(antre.shift(),st),utama=x=>+/pattern|defs|registry/i.test(x.name);
+  antre.push(...list.filter(x=>x.type==='dir').map(x=>x.path));
+  const files=list.filter(x=>x.type==='file'&&/\.ts$/.test(x.name)&&x.name!=='all-patterns.ts').sort((a,b)=>utama(b)-utama(a));
+  if(list.length)st.hasil.push('isi folder: '+list.map(x=>x.name).join(', '));
+  for(const f of files){
+   const t=isi[f.path]||(isi[f.path]=await dua(f.name,f.path.slice(4),st));
+   if(!t)continue;
+   teks.push([f.path,t.split('\n')]);
+   // definisi persis: langsung pakai
+   const i=teks.at(-1)[1].findIndex(l=>pola[0].test(l));
+   if(i>=0)return potong(id,teks.at(-1),i);
+  }
+ }
+ for(const re of pola.slice(1))for(const f of teks){const i=f[1].findIndex(l=>re.test(l));if(i>=0)return potong(id,f,i)}
+ if(teks.length)st.hasil.push('id tidak ada di '+teks.length+' file');
+ return'';
+}
+function potong(id,[path,baris],i){asal[id]=path;return baris.slice(Math.max(0,i-60),i+61).join('\n')}
 async function getCode(id){
  if(codes[id])return codes[id];
- let text='',net=false;
+ let text='';const st={hasil:[],ada404:false,gagal:false};
  try{
   // #n: browser bisa mengingat import yang gagal, jadi percobaan ulang pakai URL baru
   if(!src){const m=await(srcFail?import(SRC_URL+'#'+srcFail):import('lightweight-charts-indicators/sources'));src=m.builtinSource}
- }catch(e){console.warn(e);srcFail++;net=true}
+ }catch(e){console.warn(e);srcFail++;st.gagal=true}
  if(src)try{text=src(id)||''}catch(e){console.warn(e)}
+ if(!text&&id==='all-patterns'){
+  const path='src/candlestick-port/all-patterns.ts';
+  if(text=await dua('all-patterns',path.slice(4),st))asal[id]=path;
+ }else if(!text)text=await dua('community','community/'+id+'.ts',st)||await cariPola(id,st);
  if(text)return codes[id]=text;
- const hasil=[];let ada404=false;
- for(const[nama,base]of PATHS){
-  try{
-   const r=await fetch(base+id+'.ts');
-   if(r.ok&&(text=await r.text()))return codes[id]=text;
-   if(r.status===404)ada404=true;
-   hasil.push(nama+': '+r.status);
-  }catch(e){console.warn(e);net=true;hasil.push(nama+': error')}
- }
- return{pesan:ada404&&!net?'Kode sumber belum tersedia untuk indikator ini.':'Gagal memuat kode sumber. Periksa koneksi lalu coba lagi.',info:[id,...hasil].join(' | ')};
+ return{pesan:st.gagal?'Gagal memuat kode sumber. Periksa koneksi lalu coba lagi.':'Kode sumber belum tersedia untuk indikator ini.',info:[id,...st.hasil].join(' | ')};
 }
 async function showCode(){
  setTab(true);
@@ -939,7 +977,7 @@ async function showCode(){
   }
   kode=hasil;
   pre.className='';pre.textContent=kode;pre.scrollTop=pre.scrollLeft=0;
-  meta.firstElementChild.textContent=kode.replace(/\n$/,'').split('\n').length+' baris';meta.hidden=false;
+  meta.firstElementChild.textContent=(asal[curId]?asal[curId]+' · ':'')+kode.replace(/\n$/,'').split('\n').length+' baris';meta.hidden=false;
  }catch(e){console.warn(e);if(n===seq){codeFor=0;msg('Gagal memuat kode sumber. Periksa koneksi lalu coba lagi.')}}
 }
 async function copyText(t){
