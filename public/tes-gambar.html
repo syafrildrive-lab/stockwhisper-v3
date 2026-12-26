@@ -898,7 +898,7 @@ function setTab(isCode){
 }
 const CDN='https://cdn.jsdelivr.net/gh/deepentropy/lightweight-charts-indicators@main/src/';
 const RAW='https://raw.githubusercontent.com/deepentropy/lightweight-charts-indicators/main/src/';
-const PATHS=['community','candlestick-port'].flatMap(d=>[[d+' jsdelivr',CDN+d+'/'],[d+' raw',RAW+d+'/']]);
+const PATHS=[['community','community/'],['patterns','candlestick-port/patterns/'],['candlestick-port','candlestick-port/']].flatMap(([n,d])=>[[n+' jsdelivr',CDN+d],[n+' raw',RAW+d]]);
 const SRC_URL='https://cdn.jsdelivr.net/npm/lightweight-charts-indicators@0.30.0/sources/+esm';
 const codes={}; // hanya kode yang berhasil diambil, per id
 let srcFail=0;
