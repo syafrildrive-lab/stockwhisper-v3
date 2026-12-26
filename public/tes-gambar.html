@@ -1,88 +1,36 @@
 <!doctype html><html lang="id"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tes Gambar Jari</title>
-<script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<title>Tes KLineChart</title>
+<script src="https://unpkg.com/klinecharts/dist/klinecharts.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0}body{background:#0b0e14;color:#e6edf3;font-family:system-ui;height:100dvh;display:flex;flex-direction:column}
 header{display:flex;gap:6px;padding:8px;background:#11161f;flex-wrap:wrap;align-items:center}
 button{background:#1a2233;color:#e6edf3;border:1px solid #2a364d;border-radius:8px;padding:10px 13px;font-weight:700}
 button.on{background:#089981;color:#fff}
-#wrap{position:relative;flex:1;min-height:0}
-#ov{position:absolute;inset:0;width:100%;height:100%;z-index:10;touch-action:none;pointer-events:none}
-#info{font-size:12px;color:#8b98ad}
+#chart{flex:1;min-height:0}#info{font-size:12px;color:#8b98ad}
 </style></head><body>
 <header><b>BBCA</b>
-<button data-t="fib">Fib</button><button data-t="trend">Trendline</button>
-<button data-t="garis">Garis</button><button data-t="kotak">Kotak</button>
-<button data-t="geser">Geser</button><button id="hapus">Hapus</button>
+<button data-t="fibonacciLine">Fib</button>
+<button data-t="segment">Trendline</button>
+<button data-t="horizontalStraightLine">Garis</button>
+<button data-t="priceChannelLine">Channel</button>
+<button id="hapus">Hapus semua</button>
 <span id="info">memuat...</span></header>
-<div id="wrap"><canvas id="ov"></canvas></div>
+<div id="chart"></div>
 <script>
-const wrap=document.getElementById("wrap"),ov=document.getElementById("ov"),ctx=ov.getContext("2d"),info=document.getElementById("info");
-const chart=LightweightCharts.createChart(wrap,{autoSize:true,layout:{background:{color:"#0b0e14"},textColor:"#c9d4e3"},
-grid:{vertLines:{color:"#161e2c"},horzLines:{color:"#161e2c"}},
-crosshair:{vertLine:{visible:false},horzLine:{visible:false}},
-rightPriceScale:{borderColor:"#2a364d"},timeScale:{borderColor:"#2a364d"}});
-const seri=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:"#089981",downColor:"#f23645",wickUpColor:"#089981",wickDownColor:"#f23645",borderVisible:false});
-let alat=null,awal=null,sentuh=null,seret=null;
-let gambar=JSON.parse(localStorage.getItem("tesjari:BBCA")||"[]");
-const simpan=()=>localStorage.setItem("tesjari:BBCA",JSON.stringify(gambar));
-const X=t=>chart.timeScale().timeToCoordinate(t), Y=p=>seri.priceToCoordinate(p);
-function titik(e){const r=wrap.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top-(e.pointerType==="touch"?45:0);
-const t=chart.timeScale().coordinateToTime(x),p=seri.coordinateToPrice(y);
-return (t==null||p==null)?null:{t,p,x,y};}
-function garis(a,b,c,dash){ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash(dash||[]);
-ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);}
-function pegangan(p){ctx.fillStyle="#fff";ctx.strokeStyle="#2962ff";ctx.lineWidth=2;
-ctx.beginPath();ctx.arc(p.x,p.y,9,0,7);ctx.fill();ctx.stroke();}
-function lukisSatu(g,preview){
-const a={x:X(g.a.t),y:Y(g.a.p)},b=g.b?{x:X(g.b.t),y:Y(g.b.p)}:null;
-if(a.x==null||a.y==null||(b&&(b.x==null||b.y==null)))return;
-const w=wrap.clientWidth;
-if(g.jenis==="garis"){garis({x:0,y:a.y},{x:w,y:a.y},"#f7c948");pegangan(a);return;}
-if(!b)return;
-if(g.jenis==="trend")garis(a,b,"#2962ff");
-if(g.jenis==="kotak"){ctx.strokeStyle="#2962ff";ctx.lineWidth=2;
-ctx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));}
-if(g.jenis==="fib"){const lv=[0,.236,.382,.5,.618,.786,1];
-lv.forEach((L,i)=>{const y=a.y+(b.y-a.y)*L,c=["#f23645","#ff9800","#f7c948","#089981","#2962ff","#9c27b0","#f23645"][i];
-garis({x:Math.min(a.x,b.x),y},{x:w,y},c);
-ctx.fillStyle=c;ctx.font="11px system-ui";
-ctx.fillText(L+" "+Math.round(g.a.p+(g.b.p-g.a.p)*L).toLocaleString("id-ID"),Math.min(a.x,b.x)+4,y-3);});
-garis(a,b,"rgba(255,255,255,.35)",[4,4]);}
-pegangan(a);pegangan(b);}
-function gambarUlang(){
-const d=devicePixelRatio||1,w=wrap.clientWidth,h=wrap.clientHeight;
-if(ov.width!==w*d){ov.width=w*d;ov.height=h*d;}
-ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
-gambar.forEach(g=>lukisSatu(g));
-if(awal&&sentuh)lukisSatu({jenis:alat,a:awal,b:sentuh},true);
-else if(sentuh&&alat)pegangan(sentuh);
-requestAnimationFrame(gambarUlang);}
-requestAnimationFrame(gambarUlang);
-function setAlat(a){alat=a;awal=null;sentuh=null;
-ov.style.pointerEvents=a?"auto":"none";
-chart.applyOptions({handleScroll:!a,handleScale:!a});
-document.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x.dataset.t===a));
-info.textContent=a==="geser"?"seret ujung garisnya":a?"tap titik pertama":"mode zoom/geser chart";}
-document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>setAlat(alat===b.dataset.t?null:b.dataset.t));
-document.getElementById("hapus").onclick=()=>{gambar.pop();simpan();info.textContent="terakhir dihapus";};
-ov.addEventListener("pointerdown",e=>{ov.setPointerCapture(e.pointerId);
-const p=titik(e);if(!p)return;sentuh=p;
-if(alat==="geser"){seret=null;
-for(const g of gambar)for(const k of["a","b"])if(g[k]){
-const dx=X(g[k].t)-p.x,dy=Y(g[k].p)-p.y;
-if(dx*dx+dy*dy<32*32)seret={g,k};}}});
-ov.addEventListener("pointermove",e=>{const p=titik(e);if(!p)return;sentuh=p;
-if(seret){seret.g[seret.k]={t:p.t,p:p.p};}});
-ov.addEventListener("pointerup",e=>{const p=titik(e);sentuh=null;
-if(seret){seret=null;simpan();return;}
-if(!p||!alat||alat==="geser")return;
-if(alat==="garis"){gambar.push({jenis:"garis",a:{t:p.t,p:p.p}});simpan();setAlat(null);return;}
-if(!awal){awal={t:p.t,p:p.p};info.textContent="tap titik kedua";return;}
-gambar.push({jenis:alat,a:awal,b:{t:p.t,p:p.p}});simpan();setAlat(null);});
+const info=document.getElementById("info");
+const chart=klinecharts.init("chart",{styles:{grid:{horizontal:{color:"#161e2c"},vertical:{color:"#161e2c"}},
+candle:{bar:{upColor:"#089981",downColor:"#f23645",upBorderColor:"#089981",downBorderColor:"#f23645",upWickColor:"#089981",downWickColor:"#f23645"}},
+xAxis:{axisLine:{color:"#2a364d"},tickText:{color:"#8b98ad"}},
+yAxis:{axisLine:{color:"#2a364d"},tickText:{color:"#8b98ad"}}}});
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
+document.querySelectorAll("[data-t]").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+chart.createOverlay({name:b.dataset.t,onDrawEnd:()=>{b.classList.remove("on");info.textContent="jadi, tap garisnya buat geser";}});
+info.textContent="tap titik pertama";});
+document.getElementById("hapus").onclick=()=>{chart.removeOverlay();info.textContent="bersih";};
 fetch("/api/stocks/BBCA/ohlcv?range=3M").then(r=>r.json()).then(j=>{
-seri.setData((j.candles||[]).filter(c=>c.open!=null));
-chart.timeScale().fitContent();info.textContent="siap, pilih alat";});
+chart.applyNewData((j.candles||[]).filter(c=>c.open!=null).map(c=>({
+timestamp:c.time*1000,open:c.open,high:c.high,low:c.low,close:c.close,volume:c.volume||0})));
+info.textContent="siap, pilih alat";}).catch(()=>info.textContent="data gagal");
 </script></body></html>
