@@ -724,8 +724,9 @@ function run(id){ // hitung + gambar satu instance
   o.g=gather(id,r);const G=o.g;
   const seen=lines.some(l=>l.some(v=>v.color!='transparent'))||mk.length||G.fill.some(f=>f.data)||['lf','line','box','label','poly','bar','bg','candle','arrow','table'].some(k=>G[k].length);
   o.parts=[...(mk.length||G.arrow.length||!x.plots.length&&x.g==2?['mark']:[]),...['hl','line','box','label','table','bar','bg','candle'].filter(k=>G[k].length),...(G.fill.length||G.lf.length?['fill']:[]),...(G.poly.length&&!G.line.length?['line']:[])];
-  if(!seen&&!arr(r.markers).length&&!arr(r.labels).length){const why='markers'in r||x.g==2?'belum ada pola/sinyal di rentang ini':r.alerts?.length&&!x.plots.length?'hanya menghasilkan alert, tidak ada gambar':'tidak ada data yang bisa digambar di rentang ini';
-   if(!o.born)throw Error(why);M.toast(`${x.title}: ${why}`)}
+  if(seen||arr(r.markers).length||arr(r.labels).length)x.kosong=0;
+  else{const why='markers'in r||x.g==2?'belum ada pola/sinyal di rentang ini':r.alerts?.length&&!x.plots.length?'hanya menghasilkan alert, tidak ada gambar':'tidak ada data yang bisa digambar di rentang ini';
+   if(!o.born)throw Error(why);if(!x.kosong){x.kosong=1;M.toast(`${x.title}: ${why} (dicek ${bars().length} candle)`)}}
   if(x.capped&&!x.told){x.told=1;setTimeout(()=>M.toast(`${x.title}: hanya yang terbaru digambar (${x.capped})`))}
 }
  o.data=lines;o.mk=mk;
@@ -800,7 +801,7 @@ const open0=M.openInd;M.openInd=id=>{editing=id;open0(id);inputs()};
 new MutationObserver(inputs).observe($('full'),{childList:true});
 
 // panel fx
-document.head.insertAdjacentHTML('beforeend','<style>#sq{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #3a4159;background:#282d41;color:#fff}#chips{display:flex;gap:6px;margin:6px 0}#chips button{border:1px solid #3a4159;border-radius:14px;padding:4px 10px}#chips .on{border-color:#4a8cff;color:#4a8cff}#vl{height:max(200px,calc(60dvh - 190px));overflow-y:auto;overscroll-behavior:contain;position:relative}.vr{position:absolute;left:0;right:0;height:44px;display:flex;align-items:center;gap:2px;white-space:nowrap}.vr>.row{flex:1;margin:0}.vr .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.vr small{display:block;opacity:.55;font-size:10px}#back.fx #sheet .vr .row{padding-right:0}#back.fx #sheet #ind-list,#back.fx #sheet #favx{padding-right:8px}#back.fx #sheet .row{gap:0}#back.fx #sheet .row>button:first-child,#back.fx #sheet .n{flex:1 1 0;min-width:0}#back.fx #sheet .row>button[aria-label],#back.fx #sheet .vr>button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:40px;margin:0;padding:0}#back.fx #sheet button[aria-label] svg{width:17px;height:17px}#back.fx #sheet button[aria-label="gearInd"] svg{width:15px;height:15px}.n{cursor:pointer}.n .nm{display:block;white-space:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}.n .nm::-webkit-scrollbar{display:none}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#sq{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #3a4159;background:#282d41;color:#fff}#chips{display:flex;gap:6px;margin:6px 0}#chips button{border:1px solid #3a4159;border-radius:14px;padding:4px 10px}#chips .on{border-color:#4a8cff;color:#4a8cff}#vl>div{position:relative;overflow:hidden}#vl .vr{overflow:hidden;background:#1c2030;contain:strict}#vl{height:max(200px,calc(60dvh - 190px));overflow-y:auto;overscroll-behavior:contain;position:relative}.vr{position:absolute;left:0;right:0;height:44px;display:flex;align-items:center;gap:2px;white-space:nowrap}.vr>.row{flex:1;margin:0}.vr .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.vr small{display:block;opacity:.55;font-size:10px}#back.fx #sheet .vr .row{padding-right:0}#back.fx #sheet #ind-list,#back.fx #sheet #favx{padding-right:8px}#back.fx #sheet .row{gap:0}#back.fx #sheet .row>button:first-child,#back.fx #sheet .n{flex:1 1 0;min-width:0}#back.fx #sheet .row>button[aria-label],#back.fx #sheet .vr>button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:40px;margin:0;padding:0}#back.fx #sheet button[aria-label] svg{width:17px;height:17px}#back.fx #sheet button[aria-label="gearInd"] svg{width:15px;height:15px}.n{cursor:pointer}.n .nm{display:block;white-space:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}.n .nm::-webkit-scrollbar{display:none}</style>');
 const GEAR2=M&&'M12 2l9 5v10l-9 5-9-5V7z';
 const tb=(label,a,k,html,style='')=>`<button aria-label="${label}" data-a="${a}" data-k="${k}" style="${style}">${html}</button>`;
 const nameBox=(a,k,cls,name,sub)=>`<div class="n ${cls}" role="button" tabindex="0" data-a="${a}" data-k="${k}"><span class="nm">${esc(name)}</span><small>${sub}</small></div>`;
@@ -816,9 +817,9 @@ function items(){const s=q.trim().toLowerCase(),hit=n=>n.toLowerCase().includes(
  return a}
 let cache=[];
 function draw2(){const l=$('vl');if(!l)return;const i=Math.max(0,Math.floor(l.scrollTop/44)-3),end=i+Math.ceil(l.clientHeight/44)+7;
- l.firstChild.innerHTML=cache.slice(i,end).map((x,j)=>`<div class="vr" style="top:${(i+j)*44}px">${typeof x=='string'?x:libRow(x)}</div>`).join('');keep(l)}
+ const r=i+':'+end;if(l.dataset.r===r)return;l.dataset.r=r;l.firstChild.innerHTML=cache.slice(i,end).map((x,j)=>`<div class="vr" style="top:${(i+j)*44}px">${typeof x=='string'?x:libRow(x)}</div>`).join('');keep(l)}
 const npos={};function keep(box){box.querySelectorAll('.n[data-k]').forEach(n=>{const e=n.firstElementChild,k=n.dataset.a+n.dataset.k;e.scrollLeft=npos[k]||0;e.onscroll=()=>npos[k]=e.scrollLeft})}
-function render(){const l=$('vl');if(l){cache=items();l.firstChild.style.height=cache.length*44+'px';draw2()}const f=$('favx');if(f)f.innerHTML=[...fav].filter(i=>BY[i]).map(i=>`<div class="vr" style="position:static">${libRow(BY[i])}</div>`).join('');if(f)keep(f)}
+function render(){const l=$('vl');if(l){cache=items();delete l.dataset.r;l.firstChild.style.height=cache.length*44+'px';draw2()}const f=$('favx');if(f)f.innerHTML=[...fav].filter(i=>BY[i]).map(i=>`<div class="vr" style="position:static">${libRow(BY[i])}</div>`).join('');if(f)keep(f)}
 function click(e){const b=e.target.closest('[data-a]');if(!b)return;const{a,k}=b.dataset;
  if(a=='add')return add(k);if(a=='favB')return favInd(k);if(a=='tap'){on[k]?copyBuilt(k):addInd(k);return}
  const mine=Object.keys(on).filter(i=>inst[i]?.lib==k);if(a=='eyeAll'){const off=!mine.every(i=>on[i].off);mine.forEach(i=>!!on[i].off!=off&&eyeInd(i));return ui()}if(a=='delLast'){delInd(mine.at(-1));return ui()}if(a=='copy')return copyBuilt(k);
@@ -902,50 +903,73 @@ const RAW='https://raw.githubusercontent.com/deepentropy/lightweight-charts-indi
 const SRC_URL='https://cdn.jsdelivr.net/npm/lightweight-charts-indicators@0.30.0/sources/+esm';
 const codes={}; // hanya kode yang berhasil diambil, per id
 let srcFail=0;
-// urutan: builtinSource, community, lalu file di src/candlestick-port (daftar dari GitHub API). Sukses = string; gagal = {pesan, info}
-const API='https://api.github.com/repos/'+RAW.split('/').slice(3,5).join('/')+'/contents/';
-const asal={},isi={},daftar={};
+// urutan: builtinSource, community, lalu ikuti rantai import candlestick-port. Sukses = string; gagal = {pesan, info}
+const asal={},isi={},PORT='src/candlestick-port/';
 async function ambil(label,url,st){
  try{
   const r=await fetch(url);
   if(r.ok){const t=await r.text();if(t)return t}
   if(r.status===404)st.ada404=true;else st.gagal=true;
-  st.hasil.push(label+': '+r.status);
- }catch(e){console.warn(e);st.gagal=true;st.hasil.push(label+': error')}
+  st.hasil.push(label+': '+r.status+' '+url);
+ }catch(e){console.warn(e);st.gagal=true;st.hasil.push(label+': error '+url)}
  return'';
 }
 const dua=async(label,path,st)=>await ambil(label+' jsdelivr',CDN+path,st)||await ambil(label+' raw',RAW+path,st);
-async function isiFolder(dir,st){
- if(!daftar[dir]){
-  const t=await ambil('github api '+dir,API+dir,st);
-  if(!t)return[];
-  try{const j=JSON.parse(t);if(!Array.isArray(j))throw Error('bukan daftar');daftar[dir]=j}catch(e){console.warn(e);st.gagal=true;return[]}
+async function berkas(path,st){return isi[path]||(isi[path]=await dua(path.slice(PORT.length),path.slice(4),st))}
+// import / export-from relatif di satu file
+function impor(path,teks){
+ return[...teks.matchAll(/^[ \t]*(?:import|export)\b([^'";]*?)['"](\.{1,2}\/[^'"]+)['"]/gm)].map(m=>{
+  const u=new URL(m[2].replace(/\.js$/,''),'https://x/'+path).pathname.slice(1);
+  return{nama:m[1],path:u.endsWith('.ts')?u:u+'.ts',tipe:/^\s*type\b/.test(m[1])}});
+}
+// dari awal definisi sampai kurung tutupnya (string dan komentar dilewati)
+function blok(teks,dari){
+ const re=/\/\/.*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`|[()[\]{};]/g;
+ re.lastIndex=dari;let d=0,m;
+ while(m=re.exec(teks)){const c=m[0];
+  if('([{'.includes(c))d++;
+  else if(')]}'.includes(c)){
+   if(--d<0)return teks.slice(dari,m.index);
+   if(!d&&c==='}'&&!/^\s*[.)=:|&[{\]]/.test(teks.slice(re.lastIndex))){const n=teks[re.lastIndex];return teks.slice(dari,re.lastIndex+(n===';'||n===','?1:0))}
+  }else if(c===';'&&!d)return teks.slice(dari,re.lastIndex);
  }
- return daftar[dir];
+ return teks.slice(dari);
+}
+// nama export: dari PATTERN_META di adapter.ts, cadangan PascalCase dari id
+function namaPola(id,adapter){
+ for(const[o]of adapter.matchAll(/\{[^{}]*\}/g)){
+  if(!o.includes(`'${id}'`)&&!o.includes(`"${id}"`))continue;
+  const m=o.match(/exportName\s*:\s*['"`](\w+)/);if(m)return m[1];
+ }
+ return id.split(/[^a-z0-9]+/i).map(k=>k.charAt(0).toUpperCase()+k.slice(1)).join('');
 }
 async function cariPola(id,st){
- const kata=id.split(/[^a-z0-9]+/i).filter(Boolean),q=`['"\`]${kata.join('-')}['"\`]`;
- const pola=[RegExp('\\b(id|key)\\s*:\\s*'+q,'i'),RegExp(q,'i'),RegExp(kata.join('[\\W_]{0,3}')+'(?![a-z])','i')];
- const antre=['src/candlestick-port'],teks=[];
- while(antre.length){
-  const list=await isiFolder(antre.shift(),st),utama=x=>+/pattern|defs|registry/i.test(x.name);
-  antre.push(...list.filter(x=>x.type==='dir').map(x=>x.path));
-  const files=list.filter(x=>x.type==='file'&&/\.ts$/.test(x.name)&&x.name!=='all-patterns.ts').sort((a,b)=>utama(b)-utama(a));
-  if(list.length)st.hasil.push('isi folder: '+list.map(x=>x.name).join(', '));
-  for(const f of files){
-   const t=isi[f.path]||(isi[f.path]=await dua(f.name,f.path.slice(4),st));
-   if(!t)continue;
-   teks.push([f.path,t.split('\n')]);
-   // definisi persis: langsung pakai
-   const i=teks.at(-1)[1].findIndex(l=>pola[0].test(l));
-   if(i>=0)return potong(id,teks.at(-1),i);
+ const reg=PORT+'registry.ts',ada=PORT+'adapter.ts';
+ const teksReg=await berkas(reg,st);
+ if(!teksReg)st.hasil.push('GAGAL langkah 1: ambil registry.ts');
+ const teksAda=await berkas(ada,st),nama=namaPola(id,teksAda);
+ const def=RegExp('^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:(?:const|let|var|function|class)\\s+'+nama+'\\b|'+nama+'\\s*:\\s*\\{)','m');
+ // adapter.ts hanya diikuti import-nya, tidak pernah jadi hasil
+ const antre=[reg,ada],lihat=new Set([...antre,PORT+'all-patterns.ts']);
+ let dibaca=0;
+ while(antre.length&&dibaca<80){
+  const path=antre.shift(),teks=await berkas(path,st);
+  if(!teks)continue;
+  dibaca++;
+  if(path!==ada){
+   const m=def.exec(teks);
+   if(m){asal[id]=path;return path===reg?blok(teks,m.index):teks}
+  }
+  for(const i of impor(path,teks)){
+   if(i.tipe||lihat.has(i.path))continue;
+   lihat.add(i.path);
+   // file yang meng-import nama ini didahulukan
+   RegExp('\\b'+nama+'\\b').test(i.nama)?antre.unshift(i.path):antre.push(i.path);
   }
  }
- for(const re of pola.slice(1))for(const f of teks){const i=f[1].findIndex(l=>re.test(l));if(i>=0)return potong(id,f,i)}
- if(teks.length)st.hasil.push('id tidak ada di '+teks.length+' file');
+ st.hasil.push('GAGAL langkah 2: definisi '+nama+' tidak ditemukan; file diperiksa: '+([...lihat].filter(f=>isi[f]).map(f=>f.slice(PORT.length)).join(', ')||'tidak ada'));
  return'';
 }
-function potong(id,[path,baris],i){asal[id]=path;return baris.slice(Math.max(0,i-60),i+61).join('\n')}
 async function getCode(id){
  if(codes[id])return codes[id];
  let text='';const st={hasil:[],ada404:false,gagal:false};
