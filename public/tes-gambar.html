@@ -1,115 +1,70 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>StockWhisper · Precision Drawing Demo</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>StockWhisper · Tap Crosshair Drawing</title>
 <style>
-:root{--bg:#0b1118;--panel:#111b26;--panel2:#172432;--line:#263746;--muted:#8da2b5;--text:#e8f0f6;--green:#16b98b;--red:#e45b68;--gold:#f5c451;--blue:#55a9ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.app{max-width:100vw;margin:auto;padding:8px;overflow-x:hidden}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.brand{font-weight:800;letter-spacing:.3px}.brand span{color:var(--gold)}.sub{color:var(--muted);font-size:12px;margin-top:3px}
-.pill{border:1px solid #315344;background:#10291f;color:#80e3bd;padding:6px 10px;border-radius:999px;font-size:11px}
-.layout{display:grid;grid-template-columns:58px 1fr;gap:10px}.toolbar{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:7px;display:flex;flex-direction:column;gap:6px;align-items:center}
-.tool{width:42px;height:42px;border:1px solid transparent;background:transparent;color:#b9c8d5;border-radius:9px;font-size:19px;cursor:pointer;display:grid;place-items:center}.tool:hover{background:var(--panel2)}.tool.active{background:#493b18;border-color:#9b792b;color:var(--gold)}.sep{height:1px;width:80%;background:var(--line);margin:3px}
-.chartcard{min-width:0;background:#0e1721;border:1px solid var(--line);border-radius:13px;overflow:hidden}.charthead{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:1px solid var(--line);gap:8px}.ticker{font-weight:750}.price{color:var(--green);font-weight:700}.chartwrap{height:min(64vh,560px);min-height:330px;position:relative;touch-action:none;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
-.hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#101a25}.status{color:#d7e2ec;flex:1;min-width:0;font-size:12px}.coord{font:11px ui-monospace,monospace;color:var(--gold);white-space:nowrap}
-.btn{border:1px solid #344858;background:#192735;color:var(--text);border-radius:8px;padding:8px 11px;font-weight:650;cursor:pointer}.btn:active{transform:scale(.98)}.btn.primary{background:#5a4516;border-color:#a17a25;color:#ffe19a}.btn:disabled{opacity:.35;cursor:not-allowed}
-.help{display:none;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:#b6c5d1;font-size:12px;line-height:1.55}.help b{color:#f1f5f8}.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.step{padding:6px 9px;border-radius:7px;background:#192735;color:#b8c8d5}.step.on{background:#493b18;color:#ffe19a}
-.mobilehint{display:none;color:var(--muted);font-size:11px;margin-top:8px}
-@media(max-width:650px){.app{padding:8px}.layout{grid-template-columns:1fr;gap:7px}.toolbar{order:2;flex-direction:row;justify-content:space-around;position:sticky;bottom:5px;z-index:4;box-shadow:0 5px 25px #0008}.tool{width:40px;height:40px}.sep{width:1px;height:25px;margin:0 2px}.chartwrap{height:56vh;min-height:300px}.top{margin-bottom:8px}.mobilehint{display:block}.help{font-size:11px}}
-</style>
-</head>
-<body>
-<div class="app">
-  <header class="top"><div><div class="brand">STOCK<span>WHISPER</span> <span style="color:#8295a7;font-weight:500">/ Precision Drawing</span></div><div class="sub">Interactive prototype · touch + mouse · standalone HTML</div></div><div class="pill">TES GAMBAR</div></header>
-  <main class="layout">
-    <nav class="toolbar" aria-label="Drawing toolbar">
-      <button class="tool active" data-tool="cursor" title="Cursor / navigasi">↖</button>
-      <div class="sep"></div>
-      <button class="tool" data-tool="trend" title="Trendline">╱</button>
-      <button class="tool" data-tool="hline" title="Horizontal line">—</button>
-      <button class="tool" data-tool="vline" title="Vertical line">│</button>
-      <button class="tool" data-tool="ray" title="Ray">➤</button>
-      <button class="tool" data-tool="rect" title="Rectangle">▱</button>
-      <button class="tool" data-tool="fib" title="Fibonacci retracement">F</button>
-      <div class="sep"></div>
-      <button class="tool" id="undo" title="Undo">↶</button>
-      <button class="tool" id="clear" title="Hapus semua">⌫</button>
-    </nav>
-    <section class="chartcard">
-      <div class="charthead"><div><span class="ticker">BBCA</span> <span style="color:#8799a9;font-size:12px">· 1D · data asli</span></div><div class="price">9.125 <span style="font-size:11px">+1,12%</span></div></div>
-      <div class="chartwrap" id="chartwrap"><canvas id="chart"></canvas></div>
-      <div class="hud"><div class="status" id="status">Pilih alat gambar, lalu sentuh chart untuk mulai.</div><div class="coord" id="coord">Harga — · Waktu —</div><button class="btn" id="cancel">Batal</button><button class="btn primary" id="finish" disabled>Selesaikan</button></div>
-    </section>
-  </main>
-  <div class="mobilehint">HP: pilih alat → tekan dan tahan untuk mengarahkan crosshair → lepaskan untuk mengunci titik. Ulangi untuk titik berikutnya.</div>
-  <section class="help"><b>Cara kerja Precision Crosshair</b><div class="steps"><span class="step on" id="s1">1 · Arahkan titik 1</span><span class="step" id="s2">2 · Kunci titik 1</span><span class="step" id="s3">3 · Arahkan titik 2</span><span class="step" id="s4">4 · Selesai</span></div><p style="margin:9px 0 0">Pada HP, tahan dan geser jari untuk mengatur posisi crosshair; lepaskan untuk mengunci anchor. Pada desktop, klik-tahan dan geser lalu lepaskan. Garis preview mengikuti crosshair. Ini prototype interaksi dengan candle simulasi, bukan data pasar live.</p></section>
+:root{color-scheme:dark;--bg:#0a1119;--panel:#111d29;--edge:#293b4b;--muted:#91a5b7;--gold:#f5c451;--green:#19b98b;--red:#e45d69}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e8f0f6;font:14px system-ui,-apple-system,Segoe UI,sans-serif}.app{max-width:100vw;margin:auto;padding:7px;overflow-x:hidden}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}.logo{font-weight:850;letter-spacing:.4px}.logo em{font-style:normal;color:var(--gold)}.muted{color:var(--muted);font-size:11px}.tag{border:1px solid #37634f;color:#8ce3bd;background:#10271e;padding:5px 9px;border-radius:30px;font-size:10px}
+.main{display:grid;grid-template-columns:54px 1fr;gap:9px}.tools{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:5px}.tool{width:40px;height:40px;border:1px solid transparent;border-radius:9px;background:transparent;color:#c2d0dc;font-size:19px}.tool.active{background:#4b3b16;border-color:#a27b27;color:var(--gold)}.divider{height:1px;background:var(--edge);width:80%;margin:3px}
+.card{min-width:0;background:#0e1822;border:1px solid var(--edge);border-radius:12px;overflow:hidden}.bar{height:44px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge)}.symbol{font-weight:800}.last{color:var(--green);font-weight:750}.stage{height:min(62vh,550px);min-height:310px;position:relative;touch-action:none}canvas{width:100%;height:100%;display:block;touch-action:none}
+.info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;border-top:1px solid var(--edge);background:#111d29}.msg{flex:1;min-width:0;font-size:12px}.readout{font:11px ui-monospace,monospace;color:var(--gold)}button.action{border:1px solid #3b5061;border-radius:8px;padding:8px 11px;background:#1a2a38;color:#e8f0f6;font-weight:650}.action.primary{background:#514016;border-color:#9b792a;color:#ffe4a4}
+.guide{display:none;margin-top:10px;border:1px solid var(--edge);border-radius:11px;background:var(--panel);padding:11px 13px}.guide strong{color:#fff}.flow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.flow span{background:#1b2a38;color:#aebfcd;border-radius:7px;padding:6px 8px;font-size:11px}.flow .active{background:#4b3b16;color:#ffe09a}
+@media(max-width:620px){.app{padding:7px}.main{grid-template-columns:1fr}.tools{order:2;position:sticky;bottom:4px;z-index:5;flex-direction:row;justify-content:space-around;box-shadow:0 5px 22px #0009}.divider{width:1px;height:24px}.stage{height:56vh;min-height:300px}.head{margin-bottom:7px}}
+</style></head>
+<body><div class="app">
+<header class="head"><div><div class="logo">STOCK<em>WHISPER</em> <span class="muted">/ Tap Crosshair</span></div><div class="muted">Kursor mengikuti jari · tap untuk mengunci titik</div></div><span class="tag">TES GAMBAR</span></header>
+<div class="main">
+<nav class="tools">
+<button class="tool active" data-tool="cursor" title="Cursor">↖</button><i class="divider"></i>
+<button class="tool" data-tool="trend" title="Trendline">╱</button><button class="tool" data-tool="hline" title="Horizontal">━</button><button class="tool" data-tool="vline" title="Vertical">┃</button><button class="tool" data-tool="ray" title="Ray">➤</button><button class="tool" data-tool="rect" title="Rectangle">▱</button><button class="tool" data-tool="fib" title="Fibonacci">F</button><i class="divider"></i>
+<button class="tool" id="undo" title="Undo">↶</button><button class="tool" id="clear" title="Clear">⌫</button>
+</nav>
+<section class="card"><div class="bar"><div><span class="symbol">BBCA</span> <span class="muted">· 1D · data asli</span></div><span class="last">9.125 +1,12%</span></div>
+<div class="stage" id="stage"><canvas id="chart"></canvas></div>
+<div class="info"><div class="msg" id="msg">Pilih Trendline. Geser jari untuk mengarahkan crosshair, tap untuk titik pertama.</div><div class="readout" id="readout">Harga — · Candle —</div><button class="action" id="cancel">Batal</button><button class="action primary" id="reset">Reset titik</button></div></section>
+</div>
+<section class="guide"><strong>Alur yang lu minta</strong><div class="flow"><span class="active" id="f1">1 · Geser kursor</span><span id="f2">2 · Tap titik awal</span><span id="f3">3 · Geser crosshair</span><span id="f4">4 · Tap titik akhir</span></div><p class="muted" style="line-height:1.5;margin:8px 0 0">Kursor selalu mengikuti posisi jari. Tap pertama mengunci titik awal. Setelah itu crosshair tetap mengikuti gerakan jari untuk preview garis. Tap kedua mengunci titik akhir. Di desktop, perilakunya sama menggunakan gerakan mouse dan klik.</p></section>
 </div>
 <script>
 (()=>{
-const canvas=document.getElementById('chart'),wrap=document.getElementById('chartwrap'),ctx=canvas.getContext('2d');
-const statusEl=document.getElementById('status'),coordEl=document.getElementById('coord'),finishBtn=document.getElementById('finish');
-const steps=[1,2,3,4].map(n=>document.getElementById('s'+n));
-let W=0,H=0,dpr=1,tool='cursor',candles=[],drawings=[],anchors=[],aim=null,dragging=false,pointerId=null,hover=null,panX=0,zoom=1;
-let minP=0,maxP=1;
-async function seed(){try{let j=await(await fetch('/api/stocks/BBCA/ohlcv?range=3M')).json();
+const cv=document.getElementById('chart'),stage=document.getElementById('stage'),ctx=cv.getContext('2d'),msg=document.getElementById('msg'),readout=document.getElementById('readout');
+let W=0,H=0,dpr=1,tool='cursor',candles=[],cursor=null,start=null,items=[],pointerDown=false;
+let lo=0,hi=1;
+async function init(){try{let j=await(await fetch('/api/stocks/BBCA/ohlcv?range=3M')).json();
 candles=(j.candles||[]).filter(c=>c.open!=null).map(c=>({t:c.time,o:c.open,h:c.high,l:c.low,c:c.close}));
 if(!candles.length)throw 0;
-let lo=Math.min(...candles.map(c=>c.l)),hi=Math.max(...candles.map(c=>c.h)),pad=(hi-lo)*.08||10;
-minP=lo-pad;maxP=hi+pad;
+let a=Math.min(...candles.map(c=>c.l)),b=Math.max(...candles.map(c=>c.h)),pad=(b-a)*.08||10;
+lo=a-pad;hi=b+pad;
 let last=candles[candles.length-1],prev=candles[candles.length-2]||last,pct=(last.c/prev.c-1)*100;
-document.querySelector('.price').innerHTML=fmt(last.c)+' <span style="font-size:11px">'+(pct>=0?'+':'')+pct.toFixed(2).replace('.',',')+'%</span>';
-statusEl.textContent='BBCA asli masuk '+candles.length+' candle. Pilih alat gambar.';
-}catch(e){statusEl.textContent='Data BBCA gagal dimuat.';}
-render();}
-function resize(){const r=wrap.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);render();}
-function plot(){return {left:12,right:W-58,top:14,bottom:H-25};}
-function xFor(i){let p=plot(),step=(p.right-p.left)/Math.max(30,candles.length-1);return p.left+(i*step)+panX;}
-function yFor(price){let p=plot();return p.bottom-(price-minP)/(maxP-minP)*(p.bottom-p.top);}
-function priceFor(y){let p=plot();return maxP-(y-p.top)/(p.bottom-p.top)*(maxP-minP);}
-function timeFor(x){let idx=Math.max(0,Math.min(candles.length-1,Math.round((x-plot().left-panX)/((plot().right-plot().left)/Math.max(30,candles.length-1)))));let d=new Date((candles[idx]?.t||0)*1000);return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'});}
-function pointFrom(e){let r=canvas.getBoundingClientRect();let y=e.clientY-r.top;if(e.pointerType==='touch')y-=80;return {x:e.clientX-r.left,y};}
-function snapPoint(pt){let p=plot(),step=(p.right-p.left)/Math.max(30,candles.length-1),idx=Math.max(0,Math.min(candles.length-1,Math.round((pt.x-p.left-panX)/step))),x=xFor(idx),c=candles[idx];let choices=[{v:c.h,n:'H'},{v:c.l,n:'L'},{v:c.o,n:'O'},{v:c.c,n:'C'}];let best=choices.reduce((a,b)=>Math.abs(yFor(a.v)-pt.y)<Math.abs(yFor(b.v)-pt.y)?a:b);if(Math.abs(yFor(best.v)-pt.y)<13)return {x,y:yFor(best.v),price:best.v,snap:best.n,index:idx};return {x:pt.x,y:pt.y,price:priceFor(pt.y),snap:'',index:idx};}
+document.querySelector('.last').textContent=fmt(last.c)+' '+(pct>=0?'+':'')+pct.toFixed(2).replace('.',',')+'%';
+msg.textContent='BBCA asli masuk '+candles.length+' candle. Pilih alat, geser jari, lepas buat kunci titik.';
+}catch(e){msg.textContent='Data BBCA gagal dimuat.';}
+draw();}
+function plot(){return {l:12,r:W-58,t:14,b:H-25};}
+function resize(){let r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+function X(i){let p=plot();return p.l+i*(p.r-p.l)/(candles.length-1);}
+function Y(v){let p=plot();return p.b-(v-lo)/(hi-lo)*(p.b-p.t);}
+function price(y){let p=plot();return hi-(y-p.t)/(p.b-p.t)*(hi-lo);}
+function snap(pt){let p=plot(),idx=Math.max(0,Math.min(candles.length-1,Math.round((pt.x-p.l)/(p.r-p.l)*(candles.length-1)))),c=candles[idx],opts=[c.h,c.l,c.o,c.c],best=opts.reduce((a,b)=>Math.abs(Y(a)-pt.y)<Math.abs(Y(b)-pt.y)?a:b);let use=Math.abs(Y(best)-pt.y)<10;return {x:X(idx),y:use?Y(best):pt.y,price:use?best:price(pt.y),idx,snap:use?'OHLC':''};}
+function pos(e){let r=cv.getBoundingClientRect();return snap({x:e.clientX-r.left,y:e.clientY-r.top});}
 function fmt(v){return Math.round(v).toLocaleString('id-ID');}
-function render(){
- if(!W||!H)return;ctx.clearRect(0,0,W,H);let p=plot();
- // grid and price scale
- ctx.font='10px system-ui';ctx.textBaseline='middle';
- for(let i=0;i<=6;i++){let y=p.top+(p.bottom-p.top)*i/6;ctx.strokeStyle='#22313e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.left,y);ctx.lineTo(W-48,y);ctx.stroke();ctx.fillStyle='#8296a8';ctx.fillText(fmt(maxP-(maxP-minP)*i/6),W-44,y);}
- for(let i=0;i<7;i++){let x=p.left+(p.right-p.left)*i/6;ctx.strokeStyle='#1b2a36';ctx.beginPath();ctx.moveTo(x,p.top);ctx.lineTo(x,p.bottom);ctx.stroke();}
- // candles
- let step=(p.right-p.left)/Math.max(30,candles.length-1),bw=Math.max(4,Math.min(10,step*.58));
- candles.forEach((c,i)=>{let x=xFor(i);if(x<p.left-20||x>p.right+20)return;let up=c.c>=c.o;ctx.strokeStyle=up?'#18b98a':'#e35d68';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,yFor(c.h));ctx.lineTo(x,yFor(c.l));ctx.stroke();let y=Math.min(yFor(c.o),yFor(c.c)),h=Math.max(2,Math.abs(yFor(c.o)-yFor(c.c)));ctx.fillRect(x-bw/2,y,bw,h);});
- // drawings
- drawings.forEach(d=>drawShape(d,'#f5c451',2));
- if(anchors.length&&aim){let preview={type:tool,a:anchors[0],b:aim};drawShape(preview,'#f5c451',2,true);}
- // crosshair
- if(aim){ctx.save();ctx.strokeStyle='#d6e1e9';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(aim.x,p.top);ctx.lineTo(aim.x,p.bottom);ctx.moveTo(p.left,aim.y);ctx.lineTo(W-48,aim.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f5c451';ctx.beginPath();ctx.arc(aim.x,aim.y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#302711';ctx.fillRect(W-53,aim.y-9,51,18);ctx.fillStyle='#ffe09a';ctx.fillText(fmt(aim.price),W-49,aim.y);ctx.fillStyle='#172635';ctx.fillRect(Math.max(p.left,Math.min(W-75,aim.x-28)),H-22,56,18);ctx.fillStyle='#dce8f0';ctx.fillText(timeFor(aim.x),Math.max(p.left,Math.min(W-75,aim.x-24)),H-13);ctx.restore();}
+function line(d,color='#f5c451',dash=false){if(!d.a)return;let b=d.b||d.a;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(dash?[5,4]:[]);if(d.type==='hline'){ctx.beginPath();ctx.moveTo(plot().l,d.a.y);ctx.lineTo(plot().r,d.a.y);ctx.stroke();}else if(d.type==='vline'){ctx.beginPath();ctx.moveTo(d.a.x,plot().t);ctx.lineTo(d.a.x,plot().b);ctx.stroke();}else if(d.type==='rect'){ctx.strokeRect(d.a.x,d.a.y,b.x-d.a.x,b.y-d.a.y);}else if(d.type==='fib'){ctx.beginPath();ctx.moveTo(d.a.x,d.a.y);ctx.lineTo(b.x,b.y);ctx.stroke();[0,.236,.382,.5,.618,.786,1].forEach(k=>{let y=d.a.y+(b.y-d.a.y)*k;ctx.beginPath();ctx.moveTo(Math.min(d.a.x,b.x),y);ctx.lineTo(Math.max(d.a.x,b.x)+75,y);ctx.stroke();ctx.fillStyle=color;ctx.font='10px system-ui';ctx.fillText((k*100).toFixed(1)+'%',Math.max(d.a.x,b.x)+4,y-4);});}else{ctx.beginPath();ctx.moveTo(d.a.x,d.a.y);if(d.type==='ray'){let dx=b.x-d.a.x,dy=b.y-d.a.y,k=(W-d.a.x)/(dx||1);ctx.lineTo(d.a.x+dx*k,d.a.y+dy*k);}else ctx.lineTo(b.x,b.y);ctx.stroke();}ctx.restore();}
+function draw(){if(!W||!candles.length)return;ctx.clearRect(0,0,W,H);let p=plot();ctx.font='10px system-ui';for(let i=0;i<=6;i++){let y=p.t+(p.b-p.t)*i/6;ctx.strokeStyle='#223340';ctx.beginPath();ctx.moveTo(p.l,y);ctx.lineTo(p.r,y);ctx.stroke();ctx.fillStyle='#8499aa';ctx.fillText(fmt(hi-(hi-lo)*i/6),W-52,y+3);}for(let i=0;i<7;i++){let x=p.l+(p.r-p.l)*i/6;ctx.strokeStyle='#1b2a36';ctx.beginPath();ctx.moveTo(x,p.t);ctx.lineTo(x,p.b);ctx.stroke();}
+let step=(p.r-p.l)/(candles.length-1),bw=Math.max(4,Math.min(9,step*.58));candles.forEach((c,i)=>{let x=X(i),up=c.c>=c.o;ctx.strokeStyle=up?'#19b98b':'#e45d69';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,Y(c.h));ctx.lineTo(x,Y(c.l));ctx.stroke();let y=Math.min(Y(c.o),Y(c.c));ctx.fillRect(x-bw/2,y,bw,Math.max(2,Math.abs(Y(c.o)-Y(c.c))));});
+items.forEach(d=>line(d));if(start&&cursor)line({type:tool,a:start,b:cursor},'#f5c451',true);
+if(cursor){ctx.save();ctx.strokeStyle='#e8f0f6';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cursor.x,p.t);ctx.lineTo(cursor.x,p.b);ctx.moveTo(p.l,cursor.y);ctx.lineTo(p.r,cursor.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#f5c451';ctx.beginPath();ctx.arc(cursor.x,cursor.y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#463611';ctx.fillRect(W-56,cursor.y-9,54,18);ctx.fillStyle='#ffe5a4';ctx.fillText(fmt(cursor.price),W-52,cursor.y+3);ctx.fillStyle='#1a2b39';ctx.fillRect(Math.max(p.l,Math.min(p.r-48,cursor.x-24)),H-22,48,17);ctx.fillStyle='#e7eff5';ctx.fillText('C'+(cursor.idx+1),Math.max(p.l,Math.min(p.r-48,cursor.x-20)),H-10);ctx.restore();readout.textContent=`Harga ${fmt(cursor.price)} ${cursor.snap} · ${new Date(candles[cursor.idx].t*1000).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}`;}
 }
-function drawShape(d,color,width,dashed=false){if(!d.a)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dashed?[5,4]:[]);let a=d.a,b=d.b||d.a;
- if(d.type==='hline'){ctx.beginPath();ctx.moveTo(plot().left,a.y);ctx.lineTo(W-48,a.y);ctx.stroke();}
- else if(d.type==='vline'){ctx.beginPath();ctx.moveTo(a.x,plot().top);ctx.lineTo(a.x,plot().bottom);ctx.stroke();}
- else if(d.type==='rect'){ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);}
- else if(d.type==='fib'){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();[0,.236,.382,.5,.618,.786,1].forEach(k=>{let y=a.y+(b.y-a.y)*k;ctx.beginPath();ctx.moveTo(Math.min(a.x,b.x),y);ctx.lineTo(Math.max(a.x,b.x)+85,y);ctx.stroke();ctx.fillStyle='#f5c451';ctx.font='10px system-ui';ctx.fillText((k*100).toFixed(1)+'%',Math.max(a.x,b.x)+5,y-5);});}
- else {ctx.beginPath();ctx.moveTo(a.x,a.y);if(d.type==='ray'){let dx=b.x-a.x,dy=b.y-a.y,k=(W-a.x)/(dx||1);ctx.lineTo(a.x+dx*k,a.y+dy*k);}else ctx.lineTo(b.x,b.y);ctx.stroke();}
- [a,b].forEach((q,i)=>{if(i===1||d.b){ctx.fillStyle='#0e1721';ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y,4,0,Math.PI*2);ctx.fill();ctx.stroke();}});ctx.restore();}
-function updateStatus(){let n=anchors.length;if(tool==='cursor'){statusEl.textContent='Navigasi chart aktif. Pilih alat gambar untuk mulai.';finishBtn.disabled=true;steps.forEach((s,i)=>s.classList.toggle('on',i===0));return;}
- if(n===0){statusEl.textContent='Titik 1: tekan dan tahan, geser untuk mengarahkan crosshair, lalu lepaskan untuk mengunci.';finishBtn.disabled=true;}
- else {statusEl.textContent='Titik 1 terkunci. Arahkan titik 2 dengan tekan-tahan dan lepaskan untuk menyelesaikan.';finishBtn.disabled=false;}
- steps.forEach((s,i)=>s.classList.toggle('on',i===(n===0?0:n===1?2:3)));
-}
-function setTool(t){tool=t;anchors=[];aim=null;document.querySelectorAll('.tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));updateStatus();render();}
-document.querySelectorAll('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
-function begin(e){if(tool==='cursor'){dragging=true;pointerId=e.pointerId;hover=pointFrom(e);return;}e.preventDefault();canvas.setPointerCapture(e.pointerId);pointerId=e.pointerId;dragging=true;aim=snapPoint(pointFrom(e));coordEl.textContent=`Harga ${fmt(aim.price)}${aim.snap?' · '+aim.snap:''} · ${timeFor(aim.x)}`;render();}
-function move(e){let pt=pointFrom(e);if(tool==='cursor'){if(dragging){panX+=pt.x-hover.x;hover=pt;render();}return;}if(dragging){e.preventDefault();aim=snapPoint(pt);coordEl.textContent=`Harga ${fmt(aim.price)}${aim.snap?' · '+aim.snap:''} · ${timeFor(aim.x)}`;render();}else if(e.pointerType==='mouse'){aim=snapPoint(pt);render();}}
-function end(e){if(tool==='cursor'){dragging=false;return;}if(!dragging)return;dragging=false;if(!aim)return;if(anchors.length===0){anchors=[{...aim}];statusEl.textContent='Titik 1 terkunci. Sekarang arahkan titik 2, lalu lepaskan.';steps.forEach((s,i)=>s.classList.toggle('on',i===2));finishBtn.disabled=false;}else{let b={...aim};drawings.push({type:tool,a:anchors[0],b});anchors=[];statusEl.textContent='Drawing selesai. Pilih alat lagi untuk menggambar objek berikutnya.';steps.forEach((s,i)=>s.classList.toggle('on',i===3));finishBtn.disabled=true;}aim=null;render();updateStatus();}
-canvas.addEventListener('pointerdown',begin);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',()=>{dragging=false;aim=null;render();});
-document.getElementById('cancel').onclick=()=>{anchors=[];aim=null;dragging=false;updateStatus();render();};
-finishBtn.onclick=()=>{if(anchors.length){drawings.push({type:tool,a:anchors[0],b:anchors[0]});anchors=[];updateStatus();render();}};
-document.getElementById('undo').onclick=()=>{if(anchors.length)anchors=[];else drawings.pop();updateStatus();render();};
-document.getElementById('clear').onclick=()=>{drawings=[];anchors=[];aim=null;updateStatus();render();};
-seed();resize();window.addEventListener('resize',resize);updateStatus();
+function setTool(t){tool=t;start=null;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));msg.textContent=t==='cursor'?'Mode navigasi. Pilih alat drawing untuk menggambar.':'Geser jari atau mouse untuk mengatur crosshair. Tap sekali untuk titik awal.';flow(0);draw();}
+function flow(n){[1,2,3,4].forEach((k)=>document.getElementById('f'+k).classList.toggle('active',k===n));}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+cv.addEventListener('pointerdown',e=>{if(tool==='cursor')return;e.preventDefault();pointerDown=true;cv.setPointerCapture(e.pointerId);cursor=pos(e);draw();});
+cv.addEventListener('pointermove',e=>{if(tool==='cursor')return;if(e.pointerType==='mouse'||pointerDown){cursor=pos(e);draw();}});
+cv.addEventListener('pointerup',e=>{if(tool==='cursor')return;pointerDown=false;cursor=pos(e);if(!start){start={...cursor};msg.textContent='Titik awal terkunci. Geser jari untuk mengarahkan crosshair ke titik akhir, lalu tap sekali lagi.';flow(3);}else{items.push({type:tool,a:start,b:{...cursor}});start=null;msg.textContent='Drawing selesai. Pilih alat lagi atau lanjut gambar.';flow(4);}draw();});
+cv.addEventListener('pointercancel',()=>{pointerDown=false;});
+document.getElementById('cancel').onclick=()=>{start=null;cursor=null;msg.textContent='Penempatan dibatalkan. Geser crosshair lalu tap untuk mulai lagi.';flow(1);draw();};
+document.getElementById('reset').onclick=()=>{start=null;msg.textContent='Titik direset. Geser kursor lalu tap titik awal.';flow(1);draw();};
+document.getElementById('undo').onclick=()=>{items.pop();draw();};document.getElementById('clear').onclick=()=>{items=[];start=null;draw();};
+init();resize();window.addEventListener('resize',resize);
 })();
-</script>
-</body>
-</html>
+</script></body></html>
