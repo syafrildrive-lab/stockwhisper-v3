@@ -21,6 +21,7 @@ function smcSetup() {
   };
   parent.appendChild(btn);
   chart.timeScale().subscribeVisibleLogicalRangeChange(smcDraw);
+  (function loop(){ smcDraw(); requestAnimationFrame(loop); })();
   new ResizeObserver(smcDraw).observe(parent);
   smcReady = true;
 }
@@ -77,7 +78,7 @@ function smcCompute(c) {
     for (let i = f.from + 2; i < n; i++)
       if (f.dir === 1 ? c[i].close < f.bottom : c[i].close > f.top) return false;
     return true;
-  }).slice(-8);
+  }).slice(-4);
   // EQH / EQL
   const eq = [];
   for (let i = 1; i < pivH.length; i++)
@@ -88,7 +89,7 @@ function smcCompute(c) {
       eq.push({ label: "EQL", from: pivL[i-1].i, to: pivL[i].i, price: Math.min(pivL[i].price, pivL[i-1].price) });
   // Premium / Discount dari swing terakhir
   const lastH = pivH[pivH.length - 1], lastL = pivL[pivL.length - 1];
-  return { events: events.slice(-14), obs: obs.slice(-6), fvgs: liveFvg,
+  return { events: events.slice(-14), obs: obs.slice(-3), fvgs: liveFvg,
            eq: eq.slice(-6), lastH, lastL };
 }
 
