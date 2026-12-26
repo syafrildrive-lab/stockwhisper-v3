@@ -106,6 +106,7 @@ async function loadCandles(ticker, range) {
     const candles = data.candles || [];
     currentCandles = candles;
     if (window.renderSMC) renderSMC(candles);
+    if (window.renderInd) renderInd(candles);
     candleSeries.setData(candles.map(c => ({ time:c.time, open:c.open, high:c.high, low:c.low, close:c.close })));
     volumeSeries.setData(candles.map(c => ({ time:c.time, value:c.volume, color:c.close >= c.open ? "#22b98766" : "#e35d6866" })));
     chart.timeScale().fitContent();
