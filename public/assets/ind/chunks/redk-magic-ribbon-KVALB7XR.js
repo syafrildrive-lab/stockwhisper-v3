@@ -1,0 +1,284 @@
+import {
+  WindowSma,
+  barSource,
+  createBarRun,
+  fullResult,
+  isBarSource,
+  liveAlertStates
+} from "./chunk-ARMM6ERM.js";
+import "./chunk-633XBUJ6.js";
+
+// src/community/redk-magic-ribbon.ts
+import { taStep, color } from "oakscriptjs";
+var MA_TYPES = ["RSS_WMA", "WMA", "EMA", "SMA", "HMA"];
+var defaultInputs = {
+  source1: "close",
+  length1: 10,
+  smooth: 3,
+  source2: "close",
+  source2Type: "RSS_WMA",
+  length2: 9,
+  showFill: true,
+  showMoodMA: false,
+  moodMAType: "SMA",
+  moodMASource: "close",
+  moodMALength: 20,
+  showBiasMA: false,
+  biasMAType: "SMA",
+  biasMASource: "close",
+  biasMALength: 50,
+  showTriFlag: true,
+  showMA1: false,
+  ma1Type: "SMA",
+  ma1Source: "close",
+  ma1Length: 100,
+  showMA2: false,
+  ma2Type: "SMA",
+  ma2Source: "close",
+  ma2Length: 200
+};
+var inputConfig = [
+  { id: "source1", type: "source", title: "Source", defval: "close" },
+  { id: "length1", type: "int", title: "Length", defval: 10, min: 1 },
+  { id: "smooth", type: "int", title: "Smooth", defval: 3, min: 1 },
+  { id: "source2", type: "source", title: "Source", defval: "close" },
+  { id: "source2Type", type: "string", title: "Type", defval: "RSS_WMA", options: MA_TYPES },
+  { id: "length2", type: "int", title: "Length", defval: 9, min: 1 },
+  { id: "showFill", type: "bool", title: "Ribbon Fill?", defval: true },
+  { id: "showMoodMA", type: "bool", title: "Mood MA", defval: false },
+  { id: "moodMAType", type: "string", title: "Mood MA Type", defval: "SMA", options: MA_TYPES },
+  { id: "moodMASource", type: "source", title: "Mood MA Source", defval: "close" },
+  { id: "moodMALength", type: "int", title: "Mood MA Length", defval: 20, min: 1 },
+  { id: "showBiasMA", type: "bool", title: "Bias MA", defval: false },
+  { id: "biasMAType", type: "string", title: "Bias MA Type", defval: "SMA", options: MA_TYPES },
+  { id: "biasMASource", type: "source", title: "Bias MA Source", defval: "close" },
+  { id: "biasMALength", type: "int", title: "Bias MA Length", defval: 50, min: 1 },
+  { id: "showTriFlag", type: "bool", title: "MA Alignment Markers", defval: true },
+  { id: "showMA1", type: "bool", title: "MA #1", defval: false },
+  { id: "ma1Type", type: "string", title: "MA #1 Type", defval: "SMA", options: MA_TYPES },
+  { id: "ma1Source", type: "source", title: "MA #1 Source", defval: "close" },
+  { id: "ma1Length", type: "int", title: "MA #1 Length", defval: 100, min: 1 },
+  { id: "showMA2", type: "bool", title: "MA #2", defval: false },
+  { id: "ma2Type", type: "string", title: "MA #2 Type", defval: "SMA", options: MA_TYPES },
+  { id: "ma2Source", type: "source", title: "MA #2 Source", defval: "close" },
+  { id: "ma2Length", type: "int", title: "MA #2 Length", defval: 200, min: 1 }
+];
+var plotConfig = [
+  { id: "plot0", title: "Fast Line", color: String(color.new(color.aqua, 30)), lineWidth: 2 },
+  { id: "plot1", title: "Slow Line", color: "#33ff00", lineWidth: 2 },
+  { id: "plot2", title: "Mood MA", color: String(color.new("#ba68c8", 20)), lineWidth: 2 },
+  { id: "plot3", title: "Bias MA", color: String(color.new("#2470f0", 20)), lineWidth: 2 },
+  { id: "plot4", title: "MA Alignment Markers", color: "#33ff00", lineWidth: 3, style: "circles", display: "pane" },
+  { id: "plot5", title: "MA #1", color: "#ffeb3b", lineWidth: 1 },
+  { id: "plot6", title: "MA #2", color: String(color.new("#b2b5be", 35)), lineWidth: 2 }
+];
+var metadata = {
+  title: "RedK Magic Ribbon v6.0",
+  shortTitle: "MagicRibbon v6.0",
+  overlay: true
+};
+var EPS = 1e-10;
+var gt = (a, b) => a - b > EPS;
+var lt = (a, b) => b - a > EPS;
+var ge = (a, b) => !isNaN(a) && !isNaN(b) && !(b - a > EPS);
+var le = (a, b) => !isNaN(a) && !isNaN(b) && !(a - b > EPS);
+function wmaStep(length) {
+  const m = taStep.wma();
+  return { step: (v) => m.step(v, length), commit: () => m.commit() };
+}
+function chained(parts, step) {
+  return { step, commit: () => {
+    for (const p of parts)
+      p.commit();
+  } };
+}
+function maStep(length, mtype) {
+  if (mtype === "SMA")
+    return new WindowSma(length);
+  if (mtype === "EMA")
+    return taStep.ema(length);
+  if (mtype === "WMA")
+    return wmaStep(length);
+  if (mtype === "HMA")
+    return taStep.hma(length);
+  if (length > 4) {
+    const w = length / 3;
+    const w2 = Math.round(w);
+    const w1 = Math.round((length - w2) / 2);
+    const w3 = Math.trunc((length - w2) / 2);
+    const l1 = wmaStep(w1);
+    const l2 = wmaStep(w2);
+    const l3 = wmaStep(w3);
+    return chained([l1, l2, l3], (v) => l3.step(l2.step(l1.step(v))));
+  }
+  return wmaStep(length);
+}
+function study(inputs) {
+  const cfg = { ...defaultInputs, ...inputs };
+  const sources = [cfg.source1, cfg.source2, cfg.moodMASource, cfg.biasMASource, cfg.ma1Source, cfg.ma2Source];
+  const [v1, v2, vMood, vBias, vMa1, vMa2] = sources.map((s) => barSource(s));
+  const length = cfg.length1;
+  const startWt = 0.01;
+  const endWt = length;
+  const rMulti = 2;
+  const r = Math.pow(endWt / startWt, 1 / (length - 1)) - 1;
+  const base = 1 + r * rMulti;
+  const weights = [];
+  for (let k = 0; k <= length - 1; k++)
+    weights.push(startWt * Math.pow(base, length - k));
+  const cFup = String(color.new(color.aqua, 30));
+  const cFdn = String(color.new(color.orange, 30));
+  const cSup = String(color.new("#33ff00", 0));
+  const cSdn = String(color.new("#ff1111", 0));
+  const cRup = String(color.new("#33ff00", 70));
+  const cRdn = String(color.new("#ff1111", 70));
+  const cRsw = String(color.new(color.gray, 70));
+  const moodColor = String(color.new("#ba68c8", 20));
+  const biasColor = String(color.new("#2470f0", 20));
+  const ma1Color = String(color.new("#ffeb3b", 0));
+  const ma2Color = String(color.new("#b2b5be", 35));
+  return {
+    fullRunReason: () => sources.every(isBarSource) ? null : "source of another study",
+    init() {
+      const coraWma = wmaStep(cfg.smooth);
+      const mas = [
+        maStep(cfg.length2, cfg.source2Type),
+        maStep(cfg.moodMALength, cfg.moodMAType),
+        maStep(cfg.biasMALength, cfg.biasMAType),
+        maStep(cfg.ma1Length, cfg.ma1Type),
+        maStep(cfg.ma2Length, cfg.ma2Type)
+      ];
+      const s = {
+        coraWma,
+        mas,
+        source1: [],
+        fastLine: [],
+        slowLine: [],
+        fastUpF: [],
+        fastDnF: [],
+        slowUpF: [],
+        slowDnF: [],
+        plots: [[], [], [], [], [], [], []],
+        ribbon: [],
+        flags: [[], [], [], []],
+        times: [[], [], [], []],
+        steps: [coraWma, ...mas],
+        vars: {},
+        lists: [],
+        series: []
+      };
+      s.lists = s.times;
+      s.series = [
+        s.source1,
+        s.fastLine,
+        s.slowLine,
+        s.fastUpF,
+        s.fastDnF,
+        s.slowUpF,
+        s.slowDnF,
+        ...s.plots,
+        s.ribbon,
+        ...s.flags
+      ];
+      return s;
+    },
+    bar(s, i, bars) {
+      const b = bars[i];
+      const t = b.time;
+      const source = s.source1;
+      source[i] = v1(b);
+      let numerator = 0;
+      let denom = 0;
+      for (let k = 0; k <= length - 1; k++) {
+        const cWeight = weights[k];
+        numerator += (i - k >= 0 ? source[i - k] : NaN) * cWeight;
+        denom += cWeight;
+      }
+      const fast = s.coraWma.step(numerator / denom);
+      const slow = s.mas[0].step(v2(b));
+      const moodMA = s.mas[1].step(vMood(b));
+      const biasMA = s.mas[2].step(vBias(b));
+      const ma1 = s.mas[3].step(vMa1(b));
+      const ma2 = s.mas[4].step(vMa2(b));
+      s.fastLine[i] = fast;
+      s.slowLine[i] = slow;
+      const fastUp = i > 0 && gt(fast, s.fastLine[i - 1]);
+      const slowUp = i > 0 && gt(slow, s.slowLine[i - 1]);
+      const slowDn = i > 0 && lt(slow, s.slowLine[i - 1]);
+      const fastDn = i > 0 && lt(fast, s.fastLine[i - 1]);
+      const flags = [
+        fastUp && !(i > 0 && s.fastUpF[i - 1]),
+        fastDn && !(i > 0 && s.fastDnF[i - 1]),
+        slowUp && !(i > 0 && s.slowUpF[i - 1]),
+        slowDn && !(i > 0 && s.slowDnF[i - 1])
+      ];
+      for (let k = 0; k < 4; k++) {
+        s.flags[k][i] = flags[k];
+        if (flags[k])
+          s.times[k].push(t);
+      }
+      s.fastUpF[i] = fastUp;
+      s.fastDnF[i] = fastDn;
+      s.slowUpF[i] = slowUp;
+      s.slowDnF[i] = slowDn;
+      s.plots[0][i] = { time: t, value: fast, color: fastUp ? cFup : cFdn };
+      s.plots[1][i] = { time: t, value: slow, color: slowUp ? cSup : cSdn };
+      s.ribbon[i] = !cfg.showFill ? "transparent" : fastUp && slowUp ? cRup : !fastUp && !slowUp ? cRdn : cRsw;
+      s.plots[2][i] = { time: t, value: cfg.showMoodMA ? moodMA : NaN, color: moodColor };
+      s.plots[3][i] = { time: t, value: cfg.showBiasMA ? biasMA : NaN, color: biasColor };
+      const triFlag = slowUp && ge(slow, moodMA) && ge(moodMA, biasMA) ? 1 : slowDn && le(slow, moodMA) && le(moodMA, biasMA) ? -1 : 0;
+      s.plots[4][i] = { time: t, value: triFlag === 0 || !cfg.showTriFlag ? NaN : slow, color: slowUp ? cSup : cSdn };
+      s.plots[5][i] = { time: t, value: cfg.showMA1 ? ma1 : NaN, color: ma1Color };
+      s.plots[6][i] = { time: t, value: cfg.showMA2 ? ma2 : NaN, color: ma2Color };
+    },
+    result(s, bars) {
+      const n = bars.length;
+      return {
+        metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
+        plots: {
+          plot0: s.plots[0].slice(),
+          plot1: s.plots[1].slice(),
+          plot2: s.plots[2].slice(),
+          plot3: s.plots[3].slice(),
+          plot4: s.plots[4].slice(),
+          plot5: s.plots[5].slice(),
+          plot6: s.plots[6].slice()
+        },
+        fills: [{ plot1: "plot0", plot2: "plot1", options: { title: "Ribbon Fill" }, colors: s.ribbon.slice() }],
+        markers: [],
+        alerts: liveAlertStates(alertConditions, s.times, s.flags.map((f) => n > 0 && f[n - 1]))
+      };
+    }
+  };
+}
+function createRun(inputs = {}, chart = {}) {
+  return createBarRun(study(inputs), chart);
+}
+function calculate(bars, inputs = {}) {
+  return fullResult(createRun(inputs).update(bars));
+}
+var alertConditions = [
+  { id: "alert0", title: "Fast Line Swings Up", message: "MagicRibbon - Fast Line Swing Up Detected!" },
+  { id: "alert1", title: "Fast Line Swings Down", message: "MagicRibbon - Fast Line Swing Down Detected!" },
+  { id: "alert2", title: "Slow Line Swings Up", message: "MagicRibbon - Slow Line Swing Up Detected!" },
+  { id: "alert3", title: "Slow Line Swings Down", message: "MagicRibbon - Slow Line Swing Down Detected!" }
+];
+var RedKMagicRibbon = {
+  calculate,
+  createRun,
+  metadata,
+  defaultInputs,
+  inputConfig,
+  plotConfig,
+  alertConditions
+};
+export {
+  RedKMagicRibbon,
+  alertConditions,
+  calculate,
+  createRun,
+  defaultInputs,
+  inputConfig,
+  metadata,
+  plotConfig
+};
