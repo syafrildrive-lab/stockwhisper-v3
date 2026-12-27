@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import DrawingTV, { pasangGambar } from "./DrawingTV";
 import SetelanTV, { namaIndikator } from "./SetelanTV";
+// Bar Replay: diadaptasi dari Tradingwise (MIT), lihat ReplayTV.js
+import { useReplay, ReplayLapisan, managerReplay, potong, IKON } from "./ReplayTV";
 import { useChartSettings, useApplyChartSettings, ChartOverlay, ChartSettingsButton, ChartSettingsModal } from "./ChartSettings";
 
 const DAFTAR = [
@@ -368,9 +370,32 @@ export default function ChartTV({ ticker, onTicker }) {
     requestAnimationFrame(gambarUlang);
     return () => { hidup = false; };
   }, []);
-  async function jalankanPine(slotsBaru) {
+  // replay: hasil yang dihitung dengan data lebih panjang dari cursor harus dibuang
+  const pineBasiRef = useRef(0);
+  const pineSibukRef = useRef(false);
+  const pineAntreRef = useRef(false);
+  const pineUlangRef = useRef(null);
+  function bersihkanPine() {
     const d = dataRef.current;
-    if (!d) { setPineStatus("chart belum siap"); return; }
+    if (d) pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} });
+    pineSeriesRef.current = [];
+    pineGambarRef.current = null;
+  }
+  async function jalankanPine(slotsBaru, diam) {
+    if (pineSibukRef.current) { pineAntreRef.current = true; return; }
+    pineSibukRef.current = true;
+    try { await hitungPine(slotsBaru, diam); }
+    finally {
+      pineSibukRef.current = false;
+      if (pineAntreRef.current) { pineAntreRef.current = false; setTimeout(() => pineUlangRef.current?.(), 0); }
+    }
+  }
+  pineUlangRef.current = () => jalankanPine(undefined, true);
+  async function hitungPine(slotsBaru, diam) {
+    const asli = dataRef.current;
+    if (!asli) { setPineStatus("chart belum siap"); return; }
+    const d = { ...asli, bars: asli.bars.slice() }; // salinan: bars asli bisa berubah saat replay jalan
+    const basi = pineBasiRef.current;
     const jalan = (slotsBaru || pineSlots).map((x, i) => ({ ...x, no: i + 1 })).filter(x => x.aktif !== false && x.kode.trim() && (!x.vis || x.vis[grupTF(tf)] !== false));
     if (!jalan.length) { try { pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} }); pineSeriesRef.current = []; pineGambarRef.current = null; } catch (e) {} setPineStatus("semua slot kosong / nonaktif"); return; }
     setPineStatus("menjalankan " + jalan.length + " slot...");
@@ -437,12 +462,13 @@ export default function ChartTV({ ticker, onTicker }) {
           }
         } catch (e) { gagal.push("slot " + slot.no + ": " + e.message); }
       }
+      if (basi !== pineBasiRef.current) { bersihkanPine(); pineAntreRef.current = true; return; }
       pineGambarRef.current = (gambar.garis.length || gambar.label.length || gambar.kotak.length || gambar.latar.length) ? gambar : null;
       const jmlGambar = gambar.garis.length + gambar.label.length + gambar.kotak.length + gambar.latar.length;
       const datar = d.bars.filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
       const datar200 = d.bars.slice(-200).filter(b => !b.volume || (b.high === b.low && b.open === b.close)).length;
       setPineStatus((gagal.length ? "error " + gagal.join(" | ") + " — " : "") + jalan.length + " slot, " + n + " plot, " + gambar.garis.length + " garis, " + gambar.label.length + " label, " + gambar.kotak.length + " kotak, " + gambar.latar.length + " latar [" + jenis.join(", ") + "], bar " + d.bars.length + " datar " + datar + " (200 terakhir " + datar200 + ") DEL-K " + gambar.kotak.filter(o=>o._deleted).length + "/" + gambar.kotak.length + " DEL-G " + gambar.garis.filter(o=>o._deleted).length + "/" + gambar.garis.length + " DEL-L " + gambar.label.filter(o=>o._deleted).length + "/" + gambar.label.length + " UNIK-K " + new Set(gambar.kotak.map(o=>o.id)).size + "/" + gambar.kotak.length + " UNIK-G " + new Set(gambar.garis.map(o=>o.id)).size + "/" + gambar.garis.length + " UNIK-L " + new Set(gambar.label.map(o=>o.id)).size + "/" + gambar.label.length + " MENTAH " + gambar.kunci.join(",") + " WARNA-K " + [...new Set(gambar.kotak.map(o => o.bgcolor || o.bgColor || o.backgroundColor || o.color))].join(",") + " EXT-K " + [...new Set(gambar.kotak.map(o => String(o.extend)))].join(",") + " KUNCI-K " + Object.keys(gambar.kotak[0] || {}).join("/"));
-      if ((n + jmlGambar) && !datar) setPineBuka(false);
+      if (!diam && (n + jmlGambar) && !datar) setPineBuka(false);
     } catch (e) { setPineStatus("error: " + e.message); }
   }
   function hapusPine() {
@@ -483,11 +509,14 @@ export default function ChartTV({ ticker, onTicker }) {
   const [posisi, setPosisi] = useState({ atas: [], tinggi: [], idPane: {}, idWarna: {} });
   const dataRef = useRef(null);
   const pasangRef = useRef({});
+  const muatRef = useRef(null);
   const [siapData, setSiapData] = useState(0);
   const atur = useChartSettings();
   const candleRef = useRef(null);
   const [nama, setNama] = useState("");
-  useApplyChartSettings({ chartRef, candleRef, candles: dataRef.current?.bars, s: atur.s, terang, hollow: tipe === "hollow" });
+  const apiReplay = useRef(null);
+  const replay = useReplay({ api: apiReplay, kode, tf });
+  useApplyChartSettings({ chartRef, candleRef, candles: dataRef.current?.salinan, s: atur.s, terang, hollow: tipe === "hollow" });
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
@@ -515,6 +544,8 @@ export default function ChartTV({ ticker, onTicker }) {
     const el = kotak.current;
     const tinggi = () => window.innerWidth > window.innerHeight ? Math.max(280, window.innerHeight - 130) : Math.max(440, window.innerHeight - 230);
     el.style.height = tinggi() + "px";
+    // ganti ticker: keluar replay dulu. Ganti interval/tipe: cursor dipertahankan.
+    if (replay.posisiRef.current && replay.posisiRef.current.kode !== kode) { replay.lepas(); pineBasiRef.current++; pineGambarRef.current = null; }
     (async () => {
       try {
         const r = await fetch("/api/chart?ticker=" + kode);
@@ -531,7 +562,9 @@ export default function ChartTV({ ticker, onTicker }) {
           .sort((a, b) => a.time - b.time)
           .filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
         if (!barsMentah.length) throw new Error("candle kosong");
-        const bars = tipe === "heikin" ? heikin(gabung(barsMentah, tf)) : gabung(barsMentah, tf);
+        const bentuk = harian => tipe === "heikin" ? heikin(gabung(harian, tf)) : gabung(harian, tf).map(b => ({ ...b }));
+        const cursorAwal = replay.posisiRef.current?.kode === kode ? replay.posisiRef.current.cursor : null;
+        const bars = bentuk(potong(barsMentah, cursorAwal)); // array ini diubah isinya saat replay
         const LW = await import("lightweight-charts");
         const { loadIndicator } = await import("lightweight-charts-indicators/loader");
         const { IndicatorRenderer } = await import("lightweight-charts-indicators/render");
@@ -575,14 +608,34 @@ export default function ChartTV({ ticker, onTicker }) {
 
         chart.timeScale().applyOptions({ rightOffset: 3 });
         if (bars.length < 60) chart.timeScale().fitContent(); else chart.timeScale().setVisibleLogicalRange({ from: bars.length - 120, to: bars.length + 5 });
-        dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer, LW };
+        dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer, LW, harian: barsMentah, salinan: bars.slice() };
         candleRef.current = candle;
-        gambar = pasangGambar(DrawingManager, chart, candle, bars, kode, tf);
+        const ManagerGambar = managerReplay(DrawingManager, () => replay.posisiRef.current?.kode === kode && !dataRef.current?.penuh ? replay.posisiRef.current.cursor : null);
+        gambar = pasangGambar(ManagerGambar, chart, candle, bars, kode, tf);
         setGambarG(gambar);
         const idxWaktu = new Map(bars.map((b, i) => [b.time, i]));
         let iLegend = bars.length - 1;
         const tampilOhlc = (i) => { const b = bars[i]; if (!b) return; iLegend = i; const prev = bars[i - 1]; setOhlc({ ...b, persen: prev ? (b.close / prev.close - 1) * 100 : 0 }); };
         tampilOhlc(bars.length - 1);
+        // potong / kembalikan data di series yang sama (null = data penuh)
+        dataRef.current.terapkan = (cursor) => {
+          const baru = bentuk(potong(barsMentah, cursor));
+          bars.length = 0;
+          for (const b of baru) bars.push(b);
+          const garis = tipe === "line" || tipe === "markers" || tipe === "step" || tipe === "area" || tipe === "baseline";
+          if (tipe === "baseline") candle.applyOptions({ baseValue: { type: "price", price: bars[0] ? bars[0].close : 0 } });
+          if (garis) candle.setData(bars.map(b => ({ time: b.time, value: b.close })));
+          else if (tipe === "columns") candle.setData(bars.map(b => ({ time: b.time, value: b.close, color: b.close >= b.open ? "#26a69a" : "#ef5350" })));
+          else candle.setData(bars);
+          vol.setData(bars.map(b => ({ time: b.time, value: b.volume, color: b.close >= b.open ? "rgba(38,166,154,.5)" : "rgba(239,83,80,.5)" })));
+          idxWaktu.clear();
+          bars.forEach((b, i) => idxWaktu.set(b.time, i));
+          dataRef.current.salinan = bars.slice();
+          dataRef.current.penuh = cursor == null;
+          tampilOhlc(bars.length - 1);
+        };
+        dataRef.current.penuh = cursorAwal == null;
+        if (cursorAwal != null && (pineSeriesRef.current.length || pineGambarRef.current)) { pineBasiRef.current++; pineSeriesRef.current = []; pineGambarRef.current = null; setTimeout(() => pineUlangRef.current?.(), 0); }
         chart.subscribeCrosshairMove((p) => { if (p && p.time != null && idxWaktu.has(p.time)) tampilOhlc(idxWaktu.get(p.time)); else tampilOhlc(bars.length - 1); });
         setSiapData(n => n + 1);
         jam = setInterval(() => {
@@ -619,6 +672,16 @@ export default function ChartTV({ ticker, onTicker }) {
     (async () => {
       const muat = await Promise.all(aktif.map(id => d.loadIndicator(id).catch(() => null)));
       if (usang || dataRef.current !== d) return;
+      muatRef.current = { d, ids: aktif, muat };
+      pasangIndikator();
+    })();
+    return () => { usang = true; };
+  }, [siapData, aktif.join(","), versi, atur.s.indValues]);
+
+  function pasangIndikator() {
+      const d = dataRef.current;
+      if (!d || muatRef.current?.d !== d) return;
+      const { ids, muat } = muatRef.current;
       const { chart, bars, IndicatorRenderer } = d;
       const baca = (k, kosong) => { try { return JSON.parse(localStorage.getItem(k)) || kosong; } catch (e) { return kosong; } };
       const rentang = chart.timeScale().getVisibleLogicalRange();
@@ -630,7 +693,7 @@ export default function ChartTV({ ticker, onTicker }) {
       const tersembunyi = baca("swSembunyiTV", []), setelan = baca("swSetelanTV", {}), pilihan = baca("swWarnaTV", {});
       const masalah = [];
       let pane = 1;
-      aktif.forEach((id, n) => {
+      ids.forEach((id, n) => {
         const entry = muat[n];
         if (!entry) { masalah.push(id + " kosong"); return; }
         const sebelum = new Set(chart.panes().flatMap(p => p.getSeries()));
@@ -659,9 +722,42 @@ export default function ChartTV({ ticker, onTicker }) {
       if (utama.setStretchFactor) utama.setStretchFactor(3);
       if (rentang) chart.timeScale().setVisibleLogicalRange(rentang);
       setStatus(masalah.join(", "));
-    })();
-    return () => { usang = true; };
-  }, [siapData, aktif.join(","), versi, atur.s.indValues]);
+  }
+
+  // dipakai ReplayTV: potong data, hitung ulang semua indikator, atur posisi layar
+  apiReplay.current = {
+    data: () => dataRef.current,
+    kotak: () => kotak.current?.getBoundingClientRect(),
+    tampilkan: (cursor, { fokus, rentang, tetap } = {}) => {
+      const d = dataRef.current;
+      if (!d?.terapkan) return;
+      const ts = d.chart.timeScale();
+      const lama = ts.getVisibleLogicalRange();
+      const nLama = d.bars.length, akhirLama = d.bars[nLama - 1]?.time;
+      const tinggiLama = {};
+      Object.entries(pasangRef.current).forEach(([id, p]) => { const pane = d.chart.panes()[p.pane]; if (p.pane && pane) tinggiLama[id] = pane.getHeight(); });
+      const adaPine = pineSeriesRef.current.length || pineGambarRef.current || pineSibukRef.current;
+      d.terapkan(cursor);
+      const mundur = cursor == null || fokus || d.bars[d.bars.length - 1]?.time < akhirLama;
+      if (adaPine) {
+        const punyaPane = pineSeriesRef.current.some(x => { try { return x.getPane().paneIndex() > 0; } catch (e) { return false; } });
+        if (mundur) pineBasiRef.current++;
+        if (mundur || punyaPane) bersihkanPine();
+      }
+      pasangIndikator();
+      Object.entries(tinggiLama).forEach(([id, h]) => { const p = pasangRef.current[id]; const pane = p && d.chart.panes()[p.pane]; if (pane?.setHeight) pane.setHeight(h); });
+      const n = d.bars.length;
+      if (rentang) ts.setVisibleLogicalRange(rentang);
+      else if (tetap && lama) ts.setVisibleLogicalRange(lama);
+      else if (lama) {
+        const lebar = lama.to - lama.from;
+        if (fokus || cursor == null) ts.setVisibleLogicalRange({ from: n + 4 - lebar, to: n + 4 });
+        else if (lama.to >= nLama - 1.5) ts.setVisibleLogicalRange({ from: lama.from + n - nLama, to: lama.to + n - nLama });
+        else ts.setVisibleLogicalRange(lama);
+      }
+      if (adaPine) pineUlangRef.current();
+    },
+  };
 
   function sembunyikan(id, ya) {
     const t = pasangRef.current[id];
@@ -712,6 +808,7 @@ export default function ChartTV({ ticker, onTicker }) {
           <span style={{ fontSize: 16, fontWeight: 700, backgroundImage: "linear-gradient(90deg,#a855f7,#2962ff)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{"\u0192\u2093"}</span> <span style={{ backgroundImage: "linear-gradient(90deg,#7b61ff,#2962ff)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{aktif.length}</span>
         </button>
         <button aria-label="Gambar" onClick={() => setSheetGambar(true)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", flexShrink: 0 }}><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" style={{ display: "block" }}><path d="M3 17l1-4L14 3l3 3L7 16zM12 5l3 3" /></svg></button>
+        <button aria-label="Bar Replay" title="Bar Replay" onClick={() => replay.setMenu(true)} style={{ background: "transparent", color: replay.aktif ? "#5b8cff" : terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", flexShrink: 0, display: "flex", alignItems: "center" }}><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" style={{ display: "block" }}><path d={IKON.replay} /></svg></button>
         <button onClick={() => setPineBuka(true)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}><svg width="22" height="22" viewBox="0 0 26 26" fill="none" style={{ display: "block" }}><defs><linearGradient id="pineGrad" x1="0" y1="0" x2="26" y2="26"><stop offset="0" stopColor="#a855f7" /><stop offset="1" stopColor="#2962ff" /></linearGradient></defs><path d="M13 3.5 L17.5 9 H15 L18.5 13.5 H16 L19.5 18 H14.5 V21.5 H11.5 V18 H6.5 L10 13.5 H7.5 L11 9 H8.5 Z" stroke="url(#pineGrad)" strokeWidth="1.7" strokeLinejoin="round" /><path d="M4.5 20 L10.5 14 L13.5 16.5 L20.5 9.5 M17 9.5 H20.5 V13" stroke="#4f6df5" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 4 V7 M2.5 5.5 H5.5" stroke="#2f80ed" strokeWidth="1.8" strokeLinecap="round" /><path d="M22 2.5 V5.5 M20.5 4 H23.5" stroke="#a855f7" strokeWidth="1.8" strokeLinecap="round" /><path d="M22 20.5 V23.5 M20.5 22 H23.5" stroke="#f23645" strokeWidth="1.8" strokeLinecap="round" /></svg></button>
         <ChartSettingsButton onClick={atur.open} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }} />
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
@@ -853,8 +950,9 @@ export default function ChartTV({ ticker, onTicker }) {
         <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
         <div ref={kotak} style={{ width: "100%" }} />
         <DrawingTV g={gambarG} terang={terang} kode={kode} buka={sheetGambar} tutup={() => setSheetGambar(false)} />
-        <ChartOverlay chartRef={chartRef} candles={dataRef.current?.bars} s={atur.s} terang={terang} symbol={kode} />
+        <ChartOverlay chartRef={chartRef} candles={dataRef.current?.salinan} s={atur.s} terang={terang} symbol={kode} />
         <canvas ref={kanvasPineRef} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
+        <ReplayLapisan r={replay} api={apiReplay} kode={kode} terang={terang} siapData={siapData} />
 
 
         <SetelanTV inputs={atur.s.inputs} values={atur.s.values} aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} terang={terang} pine={pineSlots} onPineMata={(i) => { const baru = pineSlots.map((x, j) => j === i ? { ...x, aktif: x.aktif === false } : x); simpanSlot(i, { aktif: baru[i].aktif }); jalankanPine(baru); }} onPineGir={(i) => { try { setPineSlot(i); } catch (e) {} setPineTab("input"); setPineBuka(true); }} onPineHapus={(i) => { if (confirm("Kosongkan slot Pine " + (i + 1) + "?")) { const baru = pineSlots.map((x, j) => j === i ? { ...x, kode: "", aktif: false } : x); simpanSlot(i, { kode: "", aktif: false }); jalankanPine(baru); } }} />
