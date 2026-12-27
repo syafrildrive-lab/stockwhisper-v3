@@ -193,7 +193,7 @@ function grupTF(tf) {
   return "Hari";
 }
 
-export default function ChartTV({ ticker }) {
+export default function ChartTV({ ticker, onTicker }) {
   const kotak = useRef(null);
   const [status, setStatus] = useState("");
   const [ohlc, setOhlc] = useState(null);
@@ -438,6 +438,7 @@ export default function ChartTV({ ticker }) {
   const [kode, setKode] = useState(ticker);
   const [ketik, setKetik] = useState(ticker);
   useEffect(() => { setKode(ticker); setKetik(ticker); }, [ticker]);
+  useEffect(() => { if (onTicker && kode) onTicker(kode); }, [kode]);
   const [terang, setTerang] = useState(false);
   const terangRef = useRef(false);
   const chartRef = useRef(null);
