@@ -210,7 +210,7 @@ export default function Radar(){
           {sel.pumpSkor>=25&&<p className="aturan">⚠ Risiko pump {sel.pumpSkor>=50?"tinggi":"sedang"}, jangan kejar harga.</p>}
         </>}
         <div className="drawerbtn">
-          <button className="btnutama" onClick={()=>{localStorage.setItem("sw-ticker",sel.ticker);localStorage.setItem("ticker",sel.ticker);location.href="/chart?ticker="+sel.ticker;}}>Lihat Chart</button>
+          <button className="btnutama" onClick={()=>{localStorage.setItem("sw-ticker",sel.ticker);localStorage.setItem("ticker",sel.ticker);location.href="/charttv?ticker="+sel.ticker;}}>Lihat Chart</button>
           <button onClick={()=>{const w=JSON.parse(localStorage.getItem("sw-watch")||'["BBCA","ANTM","BRMS"]');if(!w.includes(sel.ticker))w.push(sel.ticker);localStorage.setItem("sw-watch",JSON.stringify(w));alert(sel.ticker+" masuk Watchlist");}}>+ Watchlist</button>
         </div>
       </div></div>}

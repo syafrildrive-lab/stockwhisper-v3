@@ -3,14 +3,14 @@ import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useState} from "react";
 import {STOCKS} from "@/lib/data";
-const MENU=[["/","Dashboard","▦"],["/radar","Radar","◎"],["/chart","Chart","⌁"],["/watchlist","Watchlist","★"]];
+const MENU=[["/","Dashboard","▦"],["/radar","Radar","◎"],["/charttv","Chart","⌁"],["/watchlist","Watchlist","★"]];
 export function Topbar(){
  const path=usePathname(),router=useRouter();
  const [light,setLight]=useState(false),[q,setQ]=useState("");
  useEffect(()=>{const t=localStorage.getItem("sw-theme")==="light";setLight(t);document.documentElement.dataset.theme=t?"light":"dark";},[]);
  const toggle=()=>{const t=!light;setLight(t);document.documentElement.dataset.theme=t?"light":"dark";localStorage.setItem("sw-theme",t?"light":"dark");};
  const hasil=q?STOCKS.filter(s=>s.ticker.includes(q)||s.nama.toUpperCase().includes(q)).slice(0,6):[];
- const buka=t=>{localStorage.setItem("sw-ticker",t);setQ("");router.push("/chart");};
+ const buka=t=>{localStorage.setItem("sw-ticker",t);setQ("");router.push("/charttv");};
  return <>
   <div className="topbar">
     <button className="burger" aria-label="Buka menu" onClick={()=>window.dispatchEvent(new Event("sw-menu"))}>
