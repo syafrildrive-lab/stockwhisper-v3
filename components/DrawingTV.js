@@ -7,10 +7,47 @@ import { buildNewDrawing, defaultStyleFor, OVERLAY_SPECS } from "lightweight-cha
 const baca = (k, kosong) => { try { return JSON.parse(localStorage.getItem(k)) ?? kosong; } catch (e) { return kosong; } };
 const tulis = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
+const STATISTIK = ["price-range", "bars-range", "time-span", "distance", "angle", "volume"];
+// field statistik (nama ala TradingView); hanya dipakai kalau ada di gaya bawaan tool
+const RINGKAS = { alwaysShowStats: false, showDistance: false, showPipsPriceRange: false, showDateRange: false, showDateTimeRange: false };
+const ringkas = kind => { const d = defaultStyleFor(kind) || {}; return Object.fromEntries(Object.entries(RINGKAS).filter(([k]) => k in d)); };
+
+// Terapkan setelan toolbar ke SEMUA bagian gaya: level (fib/gann), garis tren, dst.
+function gayaPenuh(kind, gaya, patch) {
+  const isiNilai = (lama, baru) => typeof lama === "number" ? { solid: 0, dotted: 1, dashed: 2 }[baru] ?? baru : baru;
+  const jalan = (o, level) => {
+    const h = { ...o };
+    for (const [k, v] of Object.entries(o)) {
+      if (Array.isArray(v)) h[k] = v.map(x => x && typeof x === "object" ? jalan(x, true) : x);
+      else if (v && typeof v === "object") h[k] = jalan(v, false);
+      else if ("width" in patch && typeof v === "number" && /width$/i.test(k) && !/^(box|min|max)/i.test(k)) h[k] = patch.width;
+      else if ("lineStyle" in patch && /linestyle$/i.test(k)) h[k] = isiNilai(v, patch.lineStyle);
+      else if ("color" in patch && /color$/i.test(k) && !/background|fill|label|stats/i.test(k)) h[k] = patch.color;
+      else if ("backgroundColor" in patch && /(background|fill)color$/i.test(k) && !/label|stats|text/i.test(k)) h[k] = patch.backgroundColor;
+    }
+    // level sering tidak membawa field sendiri di gaya bawaan, jadi ditambahkan
+    if (level) for (const k of ["width", "lineStyle", "color"]) if (k in patch && !(k in h)) h[k] = patch[k];
+    return h;
+  };
+  return { ...jalan({ ...defaultStyleFor(kind), ...gaya }, false), ...patch };
+}
+
 export function pasangGambar(DrawingManager, chart, series, bars, kode, tf) {
   const kunci = "sw-draw-" + kode, draf = { on: false, id: null };
-  const m = new DrawingManager(chart, series, { bars: () => bars, clampToPane: true, secondFingerPinch: true, touchHitTolerance: 22 });
+  // (1) gambar tidak boleh ikut menentukan skala harga: matikan autoscaleInfo milik primitive library
+  const pasangAsli = series.attachPrimitive;
+  series.attachPrimitive = prim => { prim.autoscaleInfo = () => null; return pasangAsli.call(series, prim); };
+  let m;
+  try {
+    m = new DrawingManager(chart, series, {
+      bars: () => bars, clampToPane: true, secondFingerPinch: true, touchHitTolerance: 22,
+      // teks "distance" terpotong dibuang; statistik hanya saat menggambar / ada yang dipilih
+      formatLabel: l => l.id === "distance" || (STATISTIK.includes(l.id) && !draf.on && !m?.selection?.().length) ? "" : undefined,
+    });
+  } finally { series.attachPrimitive = pasangAsli; }
   try { const s = localStorage.getItem(kunci); if (s) m.importJSON(s); } catch (e) {}
+  // gambar lama: kotak info tidak lagi selalu tampil
+  m.drawings?.().forEach(x => { const r = ringkas(x.kind); if (Object.keys(r).some(k => x.style?.[k] !== r[k])) m.update({ ...x, style: { ...x.style, ...r } }); });
   m.setInterval(/^\d/.test(tf) ? tf : "1" + tf);
   // selama pratinjau (draf) belum jadi, jangan disimpan
   const simpan = () => { if (!draf.on) try { localStorage.setItem(kunci, m.exportJSON()); } catch (e) {} };
@@ -34,6 +71,9 @@ const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "O
 const GAYA_GARIS = [["solid", "Penuh", "none"], ["dashed", "Putus", "6 4"], ["dotted", "Titik", "1.5 3.5"]];
 const PANJANG = [["Kanan", false, true], ["Kiri", true, false], ["Keduanya", true, true], ["Tidak", false, false]];
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
+const HURUF = "-apple-system,Roboto,Arial,sans-serif";
+let ukur;
+const lebarTeks = t => { ukur ||= document.createElement("canvas").getContext("2d"); ukur.font = "11px " + HURUF; return ukur.measureText(t).width; };
 // ikon toolbar (24x24); ukuran ikut tw-mobile-draw.css
 const IB = ({ d, isi, dash, besar = 20 }) => <svg viewBox="0 0 24 24" fill={isi ? "currentColor" : "none"} stroke={isi ? "none" : "currentColor"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ width: besar, height: besar }}><path d={d} strokeDasharray={dash} /></svg>;
 const IKON = {
@@ -76,7 +116,7 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
     if (!g) return;
     const ulang = () => segarkan(n => n + 1);
     g.m.setDrawingsVisible(tampil.current);
-    const lepas = [g.m.on("selection", ids => setSel(ids[0] || null)), g.m.on("change", ulang), g.m.on("gestureEnd", ulang), g.m.on("textEdit", d => setTeks({ id: d.id, teks: d.text || "" }))];
+    const lepas = [g.m.on("selection", ids => { setSel(ids[0] || null); g.m.redraw?.(); }), g.m.on("change", ulang), g.m.on("gestureEnd", ulang), g.m.on("textEdit", d => setTeks({ id: d.id, teks: d.text || "" }))];
     g.chart.timeScale().subscribeVisibleLogicalRangeChange(ulang);
     return () => { lepas.forEach(f => f()); try { g.chart.timeScale().unsubscribeVisibleLogicalRangeChange(ulang); } catch (e) {} };
   }, [g]);
@@ -107,7 +147,7 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
   const jumlah = k => OVERLAY_SPECS[k].pointCount;
   function baru(k, pts) {
     const nd = buildNewDrawing(k, pts);
-    return nd && { ...nd, style: { ...defaultStyleFor(k), ...nd.style, ...baca("sw-draw-default", {})[k] } };
+    return nd && { ...nd, style: { ...defaultStyleFor(k), ...nd.style, ...baca("sw-draw-default", {})[k], ...ringkas(k) } };
   }
   function buangDraf() {
     if (!g) return;
@@ -130,7 +170,10 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
     const semua = [...pts]; while (semua.length < jumlah(alat)) semua.push(kini);
     const nd = baru(alat, semua); if (!nd) return;
     if (g.draf.id) g.m.update({ ...g.m.get(g.draf.id), points: nd.points });
-    else { g.draf.on = true; g.draf.id = g.m.add(nd); }
+    else {
+      g.draf.on = true; // selama menggambar, statistik ditampilkan
+      g.draf.id = g.m.add({ ...nd, style: { ...nd.style, ...("alwaysShowStats" in ringkas(alat) ? { alwaysShowStats: true } : {}) } });
+    }
   }
   function kunciTitik() {
     const kini = titikDi(pos).pt, pts = [...titik, kini];
@@ -168,10 +211,11 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
   const total = alat ? jumlah(alat) * 2 : 0;
   const panduan = !geser ? "Geser untuk memindahkan kursor" : titik.length >= total / 2 - 1 ? "Ketuk untuk menyelesaikan" : titik.length === 0 ? "Ketuk untuk mengatur titik permulaan" : "Ketuk untuk mengatur titik ke-" + (titik.length + 1);
 
+  const langkah = alat ? `${Math.min(total, titik.length * 2 + (geser ? 2 : 1))} dari ${total} · ${panduan}` : "";
   const d = sel && !alat && m.drawingsVisible() ? m.get(sel) : null;
   const s = d?.style || {};
-  const ubah = patch => m.update({ ...d, style: { ...s, ...patch } });
-  const warnai = w => ubah({ color: w, textColor: w, ...(s.levels ? { levels: s.levels.map(l => ({ ...l, color: w })) } : {}) });
+  const ubah = patch => m.update({ ...d, style: gayaPenuh(d.kind, s, patch) });
+  const warnai = w => ubah({ color: w, textColor: w });
   const kanan = s.extendRight ?? ["ray", "extended-line"].includes(d?.kind), kiri = s.extendLeft ?? d?.kind === "extended-line";
 
   let silang = null;
@@ -179,11 +223,6 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
     const { chart, series, bars } = g, ts = chart.timeScale(), H = chart.panes()[0].getHeight(), W = ts.width();
     const kiriW = chart.priceScale("left").width(), kananW = chart.priceScale("right").width();
     const bawah = chart.chartElement().clientHeight - ts.height(); // sumbu waktu ada di bawah semua panel
-    // label harga: kalau menimpa label harga terakhir, naik ke atasnya (turun kalau mentok atap)
-    let ly = kursor.y;
-    const r = ts.getVisibleLogicalRange(), akhir = r && series.options().lastValueVisible !== false && series.dataByIndex(Math.round(r.to), -1);
-    const ya = akhir ? series.priceToCoordinate(akhir.close ?? akhir.value) : null;
-    if (ya != null && Math.abs(ly - ya) < 20) ly = ya >= 30 ? ya - 20 : ya + 20;
     // tanggal hanya untuk posisi yang ada candle-nya
     let tanggal = "";
     const bar = bars[kursor.i];
@@ -192,16 +231,22 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
       tanggal = `${dua(t.getUTCDate())} ${BULAN[t.getUTCMonth()]} '${String(t.getUTCFullYear()).slice(-2)}`;
       if (g.intraday) tanggal += ` ${dua(t.getUTCHours())}:${dua(t.getUTCMinutes())}`;
     }
-    const tw = tanggal.length * 6.1 + 12;
-    silang = { H, W, kiriW, bawah, ly, tanggal, tw, tx: jepit(kiriW + kursor.x - tw / 2, kiriW, kiriW + W - tw), th: ts.height() - 2,
-      hx: kananW ? kiriW + W : 0, hw: kananW || kiriW, harga: Math.round(kursor.pt.price).toLocaleString("id-ID") };
+    // batas yang benar-benar terlihat di layar (chart dibuat sedikit lebih lebar dari halaman)
+    const kotak = chart.chartElement().getBoundingClientRect(), lebarChart = chart.chartElement().clientWidth;
+    const kiriV = Math.max(0, -kotak.left), kananV = Math.min(lebarChart, document.documentElement.clientWidth - kotak.left);
+    const tw = Math.ceil(lebarTeks(tanggal)) + 12;
+    const sumbu = kananW || kiriW, hw = Math.min(sumbu, kananV - kiriV);
+    const harga = Math.round(kursor.pt.price).toLocaleString("id-ID");
+    silang = { H, W, kiriW, bawah, tanggal, tw, th: ts.height(), lebarChart, harga, hw,
+      hx: kananW ? Math.min(kiriW + W, kananV - hw) : kiriV, padat: lebarTeks(harga) > hw - 4,
+      ly: jepit(kursor.y, 10, H - 10), tx: jepit(kiriW + kursor.x - tw / 2, kiriV + 2, kananV - tw - 2) };
   }
 
   // ---- toolbar melayang gambar terpilih ----
   let bar = null;
   if (d) {
     const { chart, series } = g, H = chart.panes()[0].getHeight(), W = chart.timeScale().width(), el = chart.chartElement(), kiriW = chart.priceScale("left").width();
-    const berIsi = BENTUK.includes(d.kind), berGaris = d.kind !== "text";
+    const berIsi = BENTUK.includes(d.kind) || "backgroundColor" in (defaultStyleFor(d.kind) || {}), berGaris = d.kind !== "text";
     const item = [
       { k: "grip", label: "Geser toolbar", w: 24 },
       { k: "template", label: "Template gaya" },
@@ -230,7 +275,7 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
     bar = { item, x, y, lebar, stageW, stageH: el.clientHeight };
   }
   const garisTema = terang ? "#e0e3eb" : "#363a45";
-  const kartu = { position: "absolute", zIndex: 37, background: latar, color: huruf, border: `1px solid ${garisTema}`, borderRadius: 9 };
+  const kartu = { position: "absolute", zIndex: 57, opacity: 1, background: latar, color: huruf, border: `1px solid ${garisTema}`, borderRadius: 9 };
   const baris = (label, klik, nyala, contoh, mati) => <button key={label} disabled={mati} onClick={klik} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 40, padding: "0 10px", border: 0, borderRadius: 6, fontSize: 13, textAlign: "left", background: nyala ? (terang ? "#f0f3fa" : "#363a45") : "transparent", color: nyala ? "#2962ff" : "inherit", opacity: mati ? .4 : 1 }}>{contoh}<span style={{ whiteSpace: "nowrap" }}>{label}</span></button>;
   const contohGaris = (tebal, dash) => <svg viewBox="0 0 60 12" style={{ width: 60, height: 12, flex: "0 0 60px" }}><path d="M2 6h56" stroke="currentColor" strokeWidth={tebal} strokeDasharray={dash} /></svg>;
   const pilihTutup = patch => { ubah(patch); setMenu(null); };
@@ -273,8 +318,9 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
   }
 
   return (<>
+    <style>{".sw-solid,.sw-solid *{transition:none!important;animation:none!important}"}</style>
     {kursor && (<>
-      <div onPointerDown={mulaiJari} onPointerMove={gerakJari} onPointerUp={lepasJari} onPointerCancel={() => { jari.current = null; }} style={{ position: "absolute", inset: 0, zIndex: 35, touchAction: "none", overflow: "hidden" }}>
+      <div onPointerDown={mulaiJari} onPointerMove={gerakJari} onPointerUp={lepasJari} onPointerCancel={() => { jari.current = null; }} style={{ position: "absolute", inset: 0, zIndex: 55, touchAction: "none", overflow: "hidden" }}>
         {/* garis dan titik memakai koordinat yang sama dalam satu SVG, jadi pusatnya pasti berimpit */}
         <svg style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%" }}>
           <g transform={`translate(${silang.kiriW},0)`}>
@@ -282,25 +328,27 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
             {titik.map((p, n) => <circle key={n} cx={xDari(p.time)} cy={g.series.priceToCoordinate(p.price)} r="4" fill="#2962ff" />)}
             <circle cx={kursor.x} cy={kursor.y} r="5" fill="#2962ff" stroke="#fff" strokeWidth="1.5" />
           </g>
-          <g fontSize="11" fontFamily="-apple-system,Roboto,Arial,sans-serif" fill="#fff">
-            <rect x={silang.hx} y={silang.ly - 10} width={silang.hw} height="20" rx="2" fill="#363a45" />
-            <text x={silang.hx + 5} y={silang.ly + 4}>{silang.harga}</text>
+          <g fontSize="11" fontFamily={HURUF} fill="#fff">
+            <rect x={silang.hx} y={silang.ly - 10} width={silang.hw} height="20" fill="#363a45" />
+            <text x={silang.hx + silang.hw / 2} y={silang.ly + 4} textAnchor="middle" {...(silang.padat ? { textLength: silang.hw - 4, lengthAdjust: "spacingAndGlyphs" } : {})}>{silang.harga}</text>
             {silang.tanggal && <>
-              <rect x={silang.tx} y={silang.bawah + 1} width={silang.tw} height={silang.th} rx="2" fill="#363a45" />
-              <text x={silang.tx + silang.tw / 2} textAnchor="middle" y={silang.bawah + 1 + silang.th / 2 + 4}>{silang.tanggal}</text>
+              {/* tutup dulu label waktu bawaan supaya tidak bertumpuk */}
+              <rect x="0" y={silang.bawah + 1} width={silang.lebarChart} height={silang.th - 1} fill={terang ? "#ffffff" : "#131722"} />
+              <rect x={silang.tx} y={silang.bawah + 2} width={silang.tw} height={silang.th - 4} rx="2" fill="#363a45" />
+              <text x={silang.tx + silang.tw / 2} textAnchor="middle" y={silang.bawah + silang.th / 2 + 4}>{silang.tanggal}</text>
             </>}
           </g>
         </svg>
       </div>
-      <div style={{ position: "absolute", top: 4, left: 4, right: 4, zIndex: 36, display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", borderRadius: 8, background: latar, color: huruf, border: "1px solid #2962ff", fontSize: 12 }}>
-        <b style={{ whiteSpace: "nowrap" }}>{Math.min(total, titik.length * 2 + (geser ? 2 : 1))} dari {total}</b>
-        <span style={{ flex: 1 }}>{panduan}</span>
-        <button aria-label="Batal" onClick={batal} style={tombol()}>✕</button>
+      {/* di dasar panel harga (legend ada di atas); naik kalau kursor mendekat. Hanya tombol X yang menangkap sentuhan */}
+      <div className="sw-solid" translate="no" style={{ position: "absolute", top: kursor.y > silang.H - 64 ? Math.max(4, Math.min(silang.H - 52, kursor.y - 64)) : silang.H - 52, left: silang.kiriW + 4, width: silang.W - 8, boxSizing: "border-box", zIndex: 56, display: "flex", alignItems: "center", gap: 8, height: 48, padding: "0 4px 0 10px", borderRadius: 10, background: latar, color: huruf, border: "1px solid #2962ff", fontSize: 12, lineHeight: 1.25, pointerEvents: "none" }}>
+        <span key={langkah} style={{ flex: 1, minWidth: 0 }}>{langkah}</span>
+        <button aria-label="Batal" onClick={batal} style={{ ...tombol(), width: 40, height: 40, flex: "0 0 40px", fontSize: 18, pointerEvents: "auto" }}>✕</button>
       </div>
     </>)}
 
     {bar && (
-      <div ref={bungkus} onClickCapture={e => { if (Date.now() - muncul.current < 350) e.stopPropagation(); /* klik bawaan dari tap terakhir menggambar */ }}>
+      <div ref={bungkus} className="sw-solid" onClickCapture={e => { if (Date.now() - muncul.current < 350) e.stopPropagation(); /* klik bawaan dari tap terakhir menggambar */ }}>
         <div style={{ ...kartu, left: bar.x, top: bar.y, display: "flex", alignItems: "center", gap: 1, padding: 3, maxWidth: "calc(100% - 8px)", boxShadow: "0 6px 18px #0009", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
           {bar.item.map(x => (
             <button key={x.k} title={x.label} aria-label={x.label} {...(x.k === "grip" ? geserBar : { onClick: () => ketuk(x.k) })} style={{ position: "relative", width: x.w, height: 40, flex: `0 1 ${x.w}px`, minWidth: 0, display: "grid", placeItems: "center", padding: 0, border: 0, borderRadius: 6, touchAction: "none", background: menu === x.k || x.nyala ? (terang ? "#f0f3fa" : "#363a45") : "transparent", color: menu === x.k || x.nyala ? "#2962ff" : x.k === "grip" ? "#787b86" : "inherit" }}>
@@ -314,12 +362,12 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
             </button>
           ))}
         </div>
-        {turunan && <div style={{ ...kartu, ...turunan, zIndex: 38, padding: 6, boxSizing: "border-box", boxShadow: "0 8px 22px #000a" }}>{isiMenu()}</div>}
+        {turunan && <div style={{ ...kartu, ...turunan, zIndex: 58, padding: 6, boxSizing: "border-box", boxShadow: "0 8px 22px #000a" }}>{isiMenu()}</div>}
       </div>
     )}
 
     {teks && (
-      <form onSubmit={e => { e.preventDefault(); const x = m.get(teks.id); if (x) { if (teks.teks.trim()) m.update({ ...x, text: teks.teks }); else m.remove(x.id); } setTeks(null); }} style={{ position: "absolute", zIndex: 40, top: 40, left: 8, right: 8, display: "flex", gap: 4, padding: 4, borderRadius: 8, background: latar, border: "1px solid #2962ff" }}>
+      <form onSubmit={e => { e.preventDefault(); const x = m.get(teks.id); if (x) { if (teks.teks.trim()) m.update({ ...x, text: teks.teks }); else m.remove(x.id); } setTeks(null); }} style={{ position: "absolute", zIndex: 58, top: 40, left: 8, right: 8, display: "flex", gap: 4, padding: 4, borderRadius: 8, background: latar, border: "1px solid #2962ff" }}>
         <input autoFocus value={teks.teks} onChange={e => setTeks({ ...teks, teks: e.target.value })} placeholder="Isi teks" style={{ flex: 1, minWidth: 0, fontSize: 16, border: 0, outline: "none", background: "transparent", color: huruf }} />
         <button type="submit" style={tombol(true)}>OK</button>
       </form>
@@ -327,7 +375,7 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
 
     {buka && (
       <div onClick={tutup} style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.5)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-        <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, maxHeight: "75dvh", display: "flex", flexDirection: "column", background: latar, color: huruf, borderRadius: "14px 14px 0 0", padding: "0 12px 16px" }}>
+        <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, height: "min(560px, 80dvh)", display: "flex", flexDirection: "column", background: latar, color: huruf, borderRadius: "14px 14px 0 0", padding: "0 12px 16px" }}>
           <div onTouchStart={e => { turun.current = e.touches[0].clientY; }} onTouchEnd={e => { if (e.changedTouches[0].clientY - turun.current > 60) tutup(); }} style={{ touchAction: "none", padding: "8px 0 10px" }}>
             <div style={{ width: 40, height: 4, borderRadius: 4, background: "#787b86", margin: "0 auto 8px" }} />
             <b style={{ fontSize: 20 }}>Gambar</b>
@@ -342,7 +390,7 @@ export default function DrawingTV({ g, terang, kode, buka, tutup }) {
           <div style={{ display: "flex", gap: 6, overflowX: "auto", whiteSpace: "nowrap", padding: "10px 0", flexShrink: 0 }}>
             {TAB.map(t => <button key={t} onClick={() => setTab(t)} style={{ ...tombol(tab === t), flexShrink: 0 }}>{t}</button>)}
           </div>
-          <div style={{ overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+          <div key={tab} style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gridAutoRows: 76, alignContent: "start", gap: 8 }}>
             {ALAT.filter(a => tab === "Favorit" ? fav.includes(a[0]) : a[3] === TAB.indexOf(tab)).map(([k, nama, ikon]) => (
               <div key={k} style={{ position: "relative" }}>
                 <button onClick={() => pilih(k)} style={{ width: "100%", height: 76, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 10, border: `1px solid ${alat === k ? "#2962ff" : tepi}`, background: "transparent", color: huruf, fontSize: 11 }}><Ikon d={ikon} />{nama}</button>
