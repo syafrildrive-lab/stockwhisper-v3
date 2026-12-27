@@ -105,6 +105,31 @@ function tampilkanObjek(o, tampil) {
   o.series.forEach(x => { try { x.s.applyOptions({ visible: tampil && x.visible }); } catch (e) {} });
 }
 
+// --- drawing (lightweight-charts-drawing): satu manager per instance chart, disimpan per ticker ---
+function pasangGambar(DrawingManager, chart, series, bars, kode, tf, awal, on) {
+  const kunci = "sw-draw-" + kode;
+  const m = new DrawingManager(chart, series, { bars: () => bars, clampToPane: true, secondFingerPinch: true, touchHitTolerance: 22 });
+  try { const s = localStorage.getItem(kunci); if (s) m.importJSON(s); } catch (e) {}
+  m.setInterval(/^\d/.test(tf) ? tf : "1" + tf); // "D" -> "1D": dipakai untuk visibilitas gambar per interval
+  m.setMagnet(awal.magnet ? "weak" : "off");
+  m.setDrawingsVisible(awal.tampil);
+  const simpan = () => { try { localStorage.setItem(kunci, m.exportJSON()); } catch (e) {} };
+  // listener dipasang SETELAH muat, supaya data lama tidak tertimpa saat chart dibuat
+  const lepas = [m.on("change", simpan), m.on("gestureEnd", simpan), m.on("tool", on.alat), m.on("visibility", on.tampil), m.on("selection", on.pilih), m.on("textEdit", on.teks)];
+  return { m, hapus: () => { lepas.forEach(f => f()); m.destroy(); } };
+}
+
+// [DrawingKind, nama tombol, path ikon]
+const ALAT_GAMBAR = [
+  [null, "Cursor", "M5 3l11 8-5 1 3 6-2.5 1-3-6-3.500 3.500z"],
+  ["trend-line", "Trend Line", "M4 16L16 4M3 17h2M15 3h2"],
+  ["horizontal-line", "Horizontal Line", "M2 10h16M9 10h2"],
+  ["vertical-line", "Vertical Line", "M10 2v16M10 9v2"],
+  ["rectangle", "Rectangle", "M3 5h14v10H3z"],
+  ["fib-retracement", "Fibonacci Retracement", "M2 4h16M2 8h16M2 12h16M2 16h16"],
+  ["text", "Text", "M4 5V4h12v1M10 4v12M8 16h4"],
+];
+
 function gabung(bars, tf) {
   if (tf === "D") return bars;
   const bulan = { W: 0, M: 1, "3M": 3, "6M": 6, "12M": 12 }[tf];
@@ -469,6 +494,24 @@ export default function ChartTV({ ticker, onTicker }) {
   const [terang, setTerang] = useState(false);
   const terangRef = useRef(false);
   const chartRef = useRef(null);
+  const gambarRef = useRef(null);
+  const opsiGambar = useRef({ magnet: false, tampil: true });
+  const [alat, setAlat] = useState(null);
+  const [magnet, setMagnet] = useState(false);
+  const [gambarTampil, setGambarTampil] = useState(true);
+  const [adaPilihan, setAdaPilihan] = useState(false);
+  const [editTeks, setEditTeks] = useState(null);
+  function pilihAlat(k) {
+    const m = gambarRef.current; if (!m) return;
+    const sama = m.tool() === k;
+    m.cancelPending(); m.setTool(sama ? null : k); setAlat(m.tool()); setEditTeks(null);
+  }
+  function ubahMagnet() { const ya = !magnet; setMagnet(ya); opsiGambar.current.magnet = ya; gambarRef.current?.setMagnet(ya ? "weak" : "off"); }
+  function simpanTeks() {
+    const m = gambarRef.current, d = m && editTeks && m.get(editTeks.id);
+    if (d) { if (editTeks.teks.trim()) m.update({ ...d, text: editTeks.teks }); else m.remove(d.id); }
+    setEditTeks(null);
+  }
   useEffect(() => { const t = localStorage.getItem("swTemaTV") === "terang"; terangRef.current = t; setTerang(t); }, []);
   useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
   const [cari, setCari] = useState("");
@@ -508,7 +551,7 @@ export default function ChartTV({ ticker, onTicker }) {
   }
 
   useEffect(() => {
-    let chart = null, mati = false, jam = null, lepasResize = null;
+    let chart = null, mati = false, jam = null, lepasResize = null, gambar = null;
     const el = kotak.current;
     const tinggi = () => window.innerWidth > window.innerHeight ? Math.max(280, window.innerHeight - 130) : Math.max(440, window.innerHeight - 230);
     el.style.height = tinggi() + "px";
@@ -532,6 +575,7 @@ export default function ChartTV({ ticker, onTicker }) {
         const LW = await import("lightweight-charts");
         const { loadIndicator } = await import("lightweight-charts-indicators/loader");
         const { IndicatorRenderer } = await import("lightweight-charts-indicators/render");
+        const { DrawingManager } = await import("lightweight-charts-drawing");
         if (mati) return;
         chart = LW.createChart(el, {
           width: el.clientWidth, height: tinggi(), rightPriceScale: { minimumWidth: 44 },
@@ -573,6 +617,13 @@ export default function ChartTV({ ticker, onTicker }) {
         if (bars.length < 60) chart.timeScale().fitContent(); else chart.timeScale().setVisibleLogicalRange({ from: bars.length - 120, to: bars.length + 5 });
         dataRef.current = { chart, bars, candle, loadIndicator, IndicatorRenderer, LW };
         candleRef.current = candle;
+        gambar = pasangGambar(DrawingManager, chart, candle, bars, kode, tf, opsiGambar.current, {
+          alat: k => setAlat(k),
+          tampil: v => { opsiGambar.current.tampil = v; setGambarTampil(v); },
+          pilih: ids => setAdaPilihan(ids.length > 0),
+          teks: (d, p) => setEditTeks({ id: d.id, teks: d.text || "", x: p.x, y: p.y }),
+        });
+        gambarRef.current = gambar.m;
         const idxWaktu = new Map(bars.map((b, i) => [b.time, i]));
         let iLegend = bars.length - 1;
         const tampilOhlc = (i) => { const b = bars[i]; if (!b) return; iLegend = i; const prev = bars[i - 1]; setOhlc({ ...b, persen: prev ? (b.close / prev.close - 1) * 100 : 0 }); };
@@ -602,7 +653,7 @@ export default function ChartTV({ ticker, onTicker }) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
-    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
+    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); if (gambar) gambar.hapus(); gambarRef.current = null; setAlat(null); setAdaPilihan(false); setEditTeks(null); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
   }, [kode, tf, tipe]);
 
   // pasang indikator di chart yang sama: tanpa ambil data lagi dan tanpa buat ulang chart
@@ -842,13 +893,36 @@ export default function ChartTV({ ticker, onTicker }) {
           {atur.s.ret && <>{ohlc.persen >= 0 ? "+" : ""}{ohlc.persen.toFixed(2).replace(".", ",")}%</>}
         </div>
       </div>}
-      <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px" }} >
+      <div style={{ position: "relative", background: terang ? "#ffffff" : "#131722", borderRadius: 8, overflow: "hidden", margin: "0 -10px", display: "flex" }} >
+        <div style={{ position: "relative", width: 32, flexShrink: 0, borderRight: `1px solid ${terang ? "#e0e3eb" : "#2a2e39"}` }}>
+          <div style={{ position: "absolute", inset: 0, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", gap: 1, paddingTop: 4 }}>
+            {[
+              ...ALAT_GAMBAR.map(([k, label, d]) => ({ label, d, nyala: alat === k, klik: () => pilihAlat(k) })),
+              { label: "Magnet", d: "M5 3v7a5 5 0 0 0 10 0V3h-3v7a2 2 0 0 1-4 0V3zM5 6h3M12 6h3", nyala: magnet, klik: ubahMagnet },
+              { label: "Sembunyikan semua gambar", d: "M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM10 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" + (gambarTampil ? "" : "M3 3l14 14"), nyala: !gambarTampil, klik: () => gambarRef.current?.setDrawingsVisible(!gambarTampil) },
+              { label: "Hapus gambar terpilih", d: "M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11", mati: !adaPilihan, klik: () => { const m = gambarRef.current; if (m) [...m.selection()].forEach(id => m.remove(id)); setEditTeks(null); } },
+              { label: "Hapus semua gambar", d: "M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11M8 9l4 5M12 9l-4 5", klik: () => { const m = gambarRef.current; if (m && m.drawings().length && confirm("Hapus semua gambar " + kode + "?")) { m.clear(); setEditTeks(null); } } },
+            ].map(t => (
+              <button key={t.label} title={t.label} aria-label={t.label} aria-pressed={!!t.nyala} onClick={t.klik} style={{ width: 28, height: 28, minHeight: 28, flexShrink: 0, padding: 0, border: 0, borderRadius: 6, cursor: "pointer", display: "grid", placeItems: "center", background: t.nyala ? "#2962ff" : "transparent", color: t.nyala ? "#fff" : (terang ? "#131722" : "#d1d4dc"), opacity: t.mati ? 0.35 : 1 }}>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d={t.d} /></svg>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
+        {editTeks && (
+          <form onSubmit={e => { e.preventDefault(); simpanTeks(); }} style={{ position: "absolute", zIndex: 40, left: `clamp(4px, ${Math.round(editTeks.x)}px, calc(100% - 214px))`, top: Math.max(4, editTeks.y - 44), display: "flex", gap: 4, padding: 4, borderRadius: 8, background: terang ? "#ffffff" : "#1e222d", border: "1px solid #2962ff" }}>
+            <input autoFocus value={editTeks.teks} onChange={e => setEditTeks({ ...editTeks, teks: e.target.value })} placeholder="Isi teks" style={{ width: 150, fontSize: 16, padding: "4px 6px", border: 0, outline: "none", background: "transparent", color: terang ? "#131722" : "#d1d4dc" }} />
+            <button type="submit" style={{ border: 0, borderRadius: 6, padding: "4px 10px", background: "#2962ff", color: "#fff", fontWeight: 700 }}>OK</button>
+          </form>
+        )}
         <div ref={kotak} style={{ width: "100%" }} />
         <ChartOverlay chartRef={chartRef} candles={dataRef.current?.bars} s={atur.s} terang={terang} symbol={kode} />
         <canvas ref={kanvasPineRef} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
 
 
         <SetelanTV inputs={atur.s.inputs} values={atur.s.values} aktif={aktif} posisi={posisi} terang={terang} onSembunyi={sembunyikan} onUbah={() => setVersi(v => v + 1)} onHapus={toggle} terang={terang} pine={pineSlots} onPineMata={(i) => { const baru = pineSlots.map((x, j) => j === i ? { ...x, aktif: x.aktif === false } : x); simpanSlot(i, { aktif: baru[i].aktif }); jalankanPine(baru); }} onPineGir={(i) => { try { setPineSlot(i); } catch (e) {} setPineTab("input"); setPineBuka(true); }} onPineHapus={(i) => { if (confirm("Kosongkan slot Pine " + (i + 1) + "?")) { const baru = pineSlots.map((x, j) => j === i ? { ...x, kode: "", aktif: false } : x); simpanSlot(i, { kode: "", aktif: false }); jalankanPine(baru); } }} />
+        </div>
       </div>
     </div>
   );
