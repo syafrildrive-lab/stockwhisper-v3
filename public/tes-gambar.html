@@ -800,7 +800,7 @@ const open0=M.openInd;M.openInd=id=>{editing=id;open0(id);inputs()};
 new MutationObserver(inputs).observe($('full'),{childList:true});
 
 // panel fx
-document.head.insertAdjacentHTML('beforeend','<style>#sq{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #3a4159;background:#282d41;color:#fff}#chips{display:flex;gap:6px;margin:6px 0}#chips button{border:1px solid #3a4159;border-radius:14px;padding:4px 10px}#chips .on{border-color:#4a8cff;color:#4a8cff}#vl>div{position:relative;overflow:hidden}#vl,#favx{background:#1c2030;-webkit-text-size-adjust:100%;text-size-adjust:100%}#sheet #vl .vr,#sheet #favx .vr{position:relative;height:auto;min-height:44px;overflow:hidden;background:#1c2030}#sheet .vr .nm{overflow:hidden}#sheet .vr .nm.geser{overflow-x:auto}.vr>.dk{flex:none;width:36px}#vl{height:max(200px,calc(60dvh - 190px));overflow-y:auto;overscroll-behavior:contain;position:relative}.vr{position:absolute;left:0;right:0;height:44px;display:flex;align-items:center;gap:2px;white-space:nowrap}.vr>.row{flex:1;margin:0}.vr .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.vr small{display:block;opacity:.55;font-size:10px}#back.fx #sheet .vr .row{padding-right:0}#back.fx #sheet #ind-list,#back.fx #sheet #favx{padding-right:8px}#back.fx #sheet .row{gap:0}#back.fx #sheet .row>button:first-child,#back.fx #sheet .n{flex:1 1 0;min-width:0}#back.fx #sheet .row>button[aria-label],#back.fx #sheet .vr>button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:40px;margin:0;padding:0}#back.fx #sheet button[aria-label] svg{width:17px;height:17px}#back.fx #sheet button[aria-label="gearInd"] svg{width:15px;height:15px}.n{cursor:pointer}.n .nm{display:block;white-space:nowrap;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}.n .nm::-webkit-scrollbar{display:none}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#sq{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #3a4159;background:#282d41;color:#fff}#chips{display:flex;gap:6px;margin:6px 0}#chips button{border:1px solid #3a4159;border-radius:14px;padding:4px 10px}#chips .on{border-color:#4a8cff;color:#4a8cff}#vl>div{position:relative;overflow:hidden}#vl,#favx{background:#1c2030;-webkit-text-size-adjust:100%;text-size-adjust:100%}#sheet #vl .vr,#sheet #favx .vr{position:relative;height:44px;min-height:44px;overflow:hidden;background:#1c2030}#sheet .vr .nm{overflow:hidden}#sheet .vr small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vr>.dk{flex:none;width:36px}#vl{height:max(200px,calc(60dvh - 190px));overflow-y:auto;overscroll-behavior:contain;position:relative}.vr{position:absolute;left:0;right:0;height:44px;display:flex;align-items:center;gap:2px;white-space:nowrap}.vr>.row{flex:1;margin:0}.vr .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.vr small{display:block;opacity:.55;font-size:10px}#back.fx #sheet .vr .row{padding-right:0}#back.fx #sheet #ind-list,#back.fx #sheet #favx{padding-right:8px}#back.fx #sheet .row{gap:0}#back.fx #sheet .row>button:first-child,#back.fx #sheet .n{flex:1 1 0;min-width:0}#back.fx #sheet .row>button[aria-label],#back.fx #sheet .vr>button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:40px;margin:0;padding:0}#back.fx #sheet button[aria-label] svg{width:17px;height:17px}#back.fx #sheet button[aria-label="gearInd"] svg{width:15px;height:15px}.n{cursor:pointer}.n .nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n .nm::-webkit-scrollbar{display:none}</style>');
 const tb=(label,a,k,html)=>`<button aria-label="${label}" data-a="${a}" data-k="${k}">${html}</button>`;
 const nameBox=(a,k,cls,name,sub)=>`<div class="n ${cls}" role="button" tabindex="0" data-a="${a}" data-k="${k}"><span class="nm">${esc(name)}</span><small>${sub}</small></div>`;
 const DASAR={ema:'EMA',sma:'SMA',vwap:'VWAP',bb:'Bollinger Bands',rsi:'RSI',macd:'MACD'},idDasar=n=>Object.keys(DASAR).find(i=>DASAR[i]==n);
@@ -823,7 +823,7 @@ function items(){const s=q.trim().toLowerCase(),hit=n=>n.toLowerCase().includes(
 let cache=[];
 // semua baris dibuat sekali dalam alur biasa; tidak ada yang dipindah atau diganti saat scroll
 function draw2(){const l=$('vl');if(!l)return;l.firstChild.innerHTML=cache.map(x=>`<div class="vr">${typeof x=='string'?x:libRow(x)}</div>`).join('');keep(l)}
-const npos={};function keep(box){[...box.querySelectorAll('.nm')].filter(e=>e.scrollWidth>e.clientWidth).forEach(e=>{const n=e.parentElement,k=n.dataset.a+n.dataset.k;e.classList.add('geser');if(npos[k])e.scrollLeft=npos[k];e.onscroll=()=>npos[k]=e.scrollLeft})}
+function keep(){} // nama dipotong ellipsis, tanpa area geser per baris
 function render(){const l=$('vl');if(l){cache=items();draw2()}const f=$('favx');if(f){f.innerHTML=[...indFav].filter(k=>IND.includes(k)).map(builtRow).concat([...fav].filter(i=>BY[i]).map(i=>libRow(BY[i]))).map(h=>`<div class="vr">${h}</div>`).join('');keep(f)}}
 function click(e){const b=e.target.closest('[data-a]');if(!b)return;const{a,k}=b.dataset;
  if(a=='fav')return toggleFav(k);
@@ -847,6 +847,7 @@ Object.entries({...pending}).forEach(([id,v])=>{
  else add(v.lib,{id,...v})});
 window.SW.indicators={add,count:LIB.length};
 window.SW.fav={isFav,toggleFav};
+window.LIBX={inst,pending,busy,add,create}; // dipakai riwayat undo/redo
 })();
 </script>
 <style>
@@ -1179,6 +1180,55 @@ async function snapshot(){if(busy)return;busy=true;const rail=$('rail').hidden,k
 const bt={};[['ty','Tipe chart',menu],['th','Mode gelap/terang',()=>{light=!light;put('sw-light',light);theme()}],['cam','Screenshot',snapshot]].forEach(([k,t,f])=>{const b=bt[k]=document.createElement('button');b.id='b'+k;b.setAttribute('aria-label',t);b.onclick=f;$('find').before(b)});
 bt.cam.innerHTML=ic('M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z');
 theme();setType(type);
+})();
+</script>
+<style>
+header{gap:0}header button{width:36px;min-width:36px;height:36px;padding:0}
+header button:disabled{opacity:.3;pointer-events:none}
+</style>
+<script>
+(()=>{
+// satu riwayat undo/redo untuk drawing + indikator
+const{inst,pending,busy,add,create}=LIBX;
+let U=[],R=[],own=ticker,working=false,timer;
+const state=()=>JSON.stringify({d:list.map(({seg,...d})=>d),i:[
+  ...Object.keys(on).map(id=>{const x=inst[id];return{id,off:!!on[id].off,cfg:cfg[id],lib:x?.lib,seq:x?.seq,base:x?.base}}),
+  ...Object.entries(pending).filter(([id])=>!on[id]).map(([id,p])=>({...p,id,off:!!p.off,cfg:p.cfg||{}}))
+ ].sort((a,b)=>a.id<b.id?-1:1)});
+const sig=s=>{const o=JSON.parse(s);return JSON.stringify([o.d,o.i.map(({id,off,cfg:c})=>[id,off,c.in,c.st,!!c.lock,c.vis,c.hide,c.col])])};
+let now=state();
+const btns=[['Undo','M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',-1],['Redo','M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3',1]].map(([name,path,dir])=>{const b=document.createElement('button');b.id='h'+name;b.setAttribute('aria-label',name);b.innerHTML=ic(path);b.disabled=true;b.onclick=()=>go(dir);$('bty').before(b);return b});
+const show=()=>{btns[0].disabled=!U.length;btns[1].disabled=!R.length};
+function rec(){
+ if(working)return;
+ if(ticker!==own){own=ticker;U=[];R=[];now=state();return show()}
+ // tunggu geseran, dialog setelan, dan pemuatan indikator selesai
+ if(drag||gd||$('full')?.offsetHeight||busy.size)return later();
+ const s=state();if(sig(s)!==sig(now)){U.push(now);if(U.length>50)U.shift();R=[]}
+ now=s;show()}
+const later=()=>{clearTimeout(timer);timer=setTimeout(rec,120)};
+['pointerup','pointercancel','click','change'].forEach(n=>addEventListener(n,()=>setTimeout(rec),true));
+async function restore(s){
+ const t=JSON.parse(s),want=new Set(t.i.map(x=>x.id));
+ list=t.d;sel=null;multi=[];save();
+ Object.keys(pending).forEach(id=>{if(!want.has(id))delete pending[id]});
+ Object.keys(on).forEach(id=>{if(!want.has(id)){cfg[id].lock=false;delInd(id)}});
+ for(const w of t.i){const id=w.id;
+  if(!on[id]){
+   if(w.lib)await add(w.lib,{id,seq:w.seq,cfg:copy(w.cfg),off:w.off});
+   else if(w.base){DEF[id]=copy(DEF[w.base]);cfg[id]=copy(w.cfg);inst[id]={seq:w.seq,base:w.base,title:w.base,pane:OSC.includes(w.base)};create(id)}
+   else{cfg[id]=copy(w.cfg);addInd(id)}}
+  if(on[id]){cfg[id]=copy(w.cfg);if(!!on[id].off!==w.off)eyeInd(id);else apply(id)}}
+ persist();indLegend();ui()}
+async function go(dir){
+ if(working)return;rec();
+ const from=dir<0?U:R,to=dir<0?R:U;if(!from.length)return;
+ working=true;
+ try{to.push(now);await restore(from.pop())}finally{now=state();working=false;show()}
+ $('toast').hidden=true}
+// semua tombol Undo/Redo lama (toolbar, Object Tree, toast) memakai riwayat yang sama
+step=from=>go(from===redo?1:-1);
+DM.undo=()=>go(-1);
 })();
 </script>
 </body></html>
