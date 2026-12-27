@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import DrawingTV, { pasangGambar } from "./DrawingTV";
 import SetelanTV, { namaIndikator } from "./SetelanTV";
 // Bar Replay: diadaptasi dari Tradingwise (MIT), lihat ReplayTV.js
@@ -82,7 +82,7 @@ function warnai(series, pilihan, id) {
 
 
 // daftar SEMUA objek milik satu instance indikator: series, primitive (fill/awan/box/label/tanda X), marker, tabel, price line
-function daftarObjek(renderer, series) {
+function daftarObjek(renderer, series, tanpaSkala) {
   const milik = [...new Set([...series, ...(renderer?.series?.() || [])])];
   const o = {
     sembunyi: false,
@@ -95,7 +95,7 @@ function daftarObjek(renderer, series) {
   // tiap primitive diberi flag: saat disembunyikan tidak menggambar apa pun dan tidak ikut autoscale
   o.primitive.forEach(p => ["paneViews", "priceAxisViews", "timeAxisViews", "priceAxisPaneViews", "timeAxisPaneViews", "autoscaleInfo", "hitTest"].forEach(k => {
     const asli = p[k];
-    if (asli) p[k] = (...a) => o.sembunyi ? (k === "autoscaleInfo" || k === "hitTest" ? null : []) : asli.apply(p, a);
+    if (asli) p[k] = (...a) => o.sembunyi || (tanpaSkala && k === "autoscaleInfo") ? (k === "autoscaleInfo" || k === "hitTest" ? null : []) : asli.apply(p, a);
   }));
   return o;
 }
@@ -221,6 +221,24 @@ function grupTF(tf) {
   const n = parseInt(t);
   if (!isNaN(n)) return n >= 60 ? "Jam" : "Menit";
   return "Hari";
+}
+
+// Hook setelan ada di komponen sendiri supaya bisa dipasang ulang tiap data berubah (lewat key),
+// jadi High/Low/Last dihitung dari bar cursor. Price line buatannya ikut dicabut saat dilepas.
+function PasangSetelan(props) {
+  const garis = useRef([]);
+  const pulih = useRef(null);
+  useEffect(() => {
+    const s = props.candleRef.current;
+    if (!s) return;
+    const buat = s.createPriceLine;
+    s.createPriceLine = o => { const g = buat.call(s, o); garis.current.push([s, g]); return g; };
+    pulih.current = () => { s.createPriceLine = buat; };
+  });
+  useApplyChartSettings(props);
+  useEffect(() => { pulih.current?.(); pulih.current = null; });
+  useEffect(() => () => { garis.current.forEach(([s, g]) => { try { s.removePriceLine(g); } catch (e) {} }); }, []);
+  return null;
 }
 
 export default function ChartTV({ ticker, onTicker }) {
@@ -388,6 +406,7 @@ export default function ChartTV({ ticker, onTicker }) {
     finally {
       pineSibukRef.current = false;
       if (pineAntreRef.current) { pineAntreRef.current = false; setTimeout(() => pineUlangRef.current?.(), 0); }
+      else if (dataRef.current) { pineKosongRef.current = []; buangPaneKosong(dataRef.current.chart); aturPorsi(dataRef.current.chart); }
     }
   }
   pineUlangRef.current = () => jalankanPine(undefined, true);
@@ -448,7 +467,9 @@ export default function ChartTV({ ticker, onTicker }) {
             if (!data.length) continue;
             const opsi = plot.options || {};
             const overlay = opsi.overlay ?? hasil.indicator?.overlay ?? true;
-            const paneIndex = overlay ? 0 : d.chart.panes().length;
+            if (!overlay) simpanPorsi(d.chart);
+            const kosong = overlay ? null : pineKosongRef.current.shift();
+            const paneIndex = overlay ? 0 : kosong ? kosong.paneIndex() : d.chart.panes().length;
             const histo = String(opsi.style || "").includes("histogram");
             const seri = d.chart.addSeries(histo ? d.LW.HistogramSeries : d.LW.LineSeries, {
               color: opsi.color || warnaCadangan[n % warnaCadangan.length],
@@ -458,6 +479,7 @@ export default function ChartTV({ ticker, onTicker }) {
             }, paneIndex);
             seri.setData(data);
             pineSeriesRef.current.push(seri);
+            if (!overlay) aturPorsi(d.chart);
             n++;
           }
         } catch (e) { gagal.push("slot " + slot.no + ": " + e.message); }
@@ -499,7 +521,8 @@ export default function ChartTV({ ticker, onTicker }) {
   const [gambarG, setGambarG] = useState(null);
   const [sheetGambar, setSheetGambar] = useState(false);
   useEffect(() => { const t = localStorage.getItem("swTemaTV") === "terang"; terangRef.current = t; setTerang(t); }, []);
-  useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
+  useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} }, [terang]);
+  useLayoutEffect(() => { const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
   const [cari, setCari] = useState("");
   const [grupInd, setGrupInd] = useState("Favorit");
   const [indFav, setIndFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swIndikatorFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return []; });
@@ -509,6 +532,8 @@ export default function ChartTV({ ticker, onTicker }) {
   const [posisi, setPosisi] = useState({ atas: [], tinggi: [], idPane: {}, idWarna: {} });
   const dataRef = useRef(null);
   const pasangRef = useRef({});
+  const porsiRef = useRef({});     // porsi tinggi tiap pane bawah, kunci = id indikator / pineN
+  const pineKosongRef = useRef([]); // tempat pane Pine selagi dihitung ulang
   const muatRef = useRef(null);
   const [siapData, setSiapData] = useState(0);
   const atur = useChartSettings();
@@ -516,7 +541,6 @@ export default function ChartTV({ ticker, onTicker }) {
   const [nama, setNama] = useState("");
   const apiReplay = useRef(null);
   const replay = useReplay({ api: apiReplay, kode, tf });
-  useApplyChartSettings({ chartRef, candleRef, candles: dataRef.current?.salinan, s: atur.s, terang, hollow: tipe === "hollow" });
   const [aktif, setAktif] = useState(() => {
     try {
       const s = localStorage.getItem("swIndikatorTV");
@@ -639,6 +663,7 @@ export default function ChartTV({ ticker, onTicker }) {
         chart.subscribeCrosshairMove((p) => { if (p && p.time != null && idxWaktu.has(p.time)) tampilOhlc(idxWaktu.get(p.time)); else tampilOhlc(bars.length - 1); });
         setSiapData(n => n + 1);
         jam = setInterval(() => {
+          if (chart.panes().some(p => !p.getHeight())) return; // pane baru belum di-layout
           let y = 0;
           const atas = [], tinggiPane = [], idPane = {}, idWarna = {};
           const idNilai = {};
@@ -661,7 +686,7 @@ export default function ChartTV({ ticker, onTicker }) {
         if (!mati) setStatus("gagal: " + e.message);
       }
     })();
-    return () => { mati = true; clearInterval(jam); if (lepasResize) lepasResize(); if (gambar) gambar.hapus(); setGambarG(null); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
+    return () => { mati = true; clearInterval(jam); if (chart) { try { simpanPorsi(chart); } catch (e) {} } pineKosongRef.current = []; if (lepasResize) lepasResize(); if (gambar) gambar.hapus(); setGambarG(null); dataRef.current = null; pasangRef.current = {}; if (chart) chart.remove(); chartRef.current = null; };
   }, [kode, tf, tipe]);
 
   // pasang indikator di chart yang sama: tanpa ambil data lagi dan tanpa buat ulang chart
@@ -678,6 +703,37 @@ export default function ChartTV({ ticker, onTicker }) {
     return () => { usang = true; };
   }, [siapData, aktif.join(","), versi, atur.s.indValues]);
 
+  // Tinggi pane dikunci lewat stretch factor. setHeight() tidak dipakai karena ia menghitung dari
+  // tinggi yang sudah di-layout, sedangkan pane yang baru dibuat masih 0 px.
+  function kunciPane(chart) {
+    const milik = {};
+    Object.entries(pasangRef.current).forEach(([id, p]) => { if (p.pane) milik[p.pane] = id; });
+    let n = 0;
+    return chart.panes().map((p, i) => i ? milik[i] || "pine" + n++ : "harga");
+  }
+  function simpanPorsi(chart) {
+    const panes = chart.panes();
+    if (panes.length < 2 || !panes[0].getStretchFactor) return;
+    const total = panes.reduce((a, p) => a + p.getStretchFactor(), 0);
+    kunciPane(chart).forEach((k, i) => { if (i) porsiRef.current[k] = panes[i].getStretchFactor() / total; });
+  }
+  function aturPorsi(chart) {
+    const panes = chart.panes();
+    if (!panes[0]?.setStretchFactor) return;
+    const tinggi = Math.max(200, (kotak.current?.clientHeight || 440) - 28);
+    const kunci = kunciPane(chart).slice(1);
+    const bawaan = Math.min(90 / tinggi, 0.6 / Math.max(1, kunci.length));
+    let porsi = kunci.map(k => porsiRef.current[k] || bawaan);
+    const jumlah = porsi.reduce((a, b) => a + b, 0);
+    if (jumlah > 0.7) porsi = porsi.map(x => x * 0.7 / jumlah); // pane harga minimal 30%
+    porsi.forEach((x, i) => panes[i + 1].setStretchFactor(x * tinggi));
+    panes[0].setStretchFactor((1 - Math.min(jumlah, 0.7)) * tinggi);
+  }
+  function buangPaneKosong(chart) {
+    const dipakai = new Set(Object.values(pasangRef.current).map(p => p.pane));
+    for (let i = chart.panes().length - 1; i > 0; i--) if (!dipakai.has(i) && !chart.panes()[i].getSeries().length) { try { chart.removePane(i); } catch (e) {} }
+  }
+
   function pasangIndikator() {
       const d = dataRef.current;
       if (!d || muatRef.current?.d !== d) return;
@@ -685,11 +741,15 @@ export default function ChartTV({ ticker, onTicker }) {
       const { chart, bars, IndicatorRenderer } = d;
       const baca = (k, kosong) => { try { return JSON.parse(localStorage.getItem(k)) || kosong; } catch (e) { return kosong; } };
       const rentang = chart.timeScale().getVisibleLogicalRange();
-      Object.values(pasangRef.current).forEach(({ renderer, series }) => {
+      simpanPorsi(chart);
+      Object.values(pasangRef.current).forEach(({ renderer, series, objek }) => {
+        if (objek) objek.sembunyi = true; // primitive lama yang tertinggal jadi mati
         try { renderer?.clear?.(); } catch (e) {}
         series.forEach(s => { try { chart.removeSeries(s); } catch (e) {} });
       });
       pasangRef.current = {};
+      buangPaneKosong(chart);
+      const data = bars.map(b => ({ ...b })); // salinan baru: jangan sampai library memakai cache array lama
       const tersembunyi = baca("swSembunyiTV", []), setelan = baca("swSetelanTV", {}), pilihan = baca("swWarnaTV", {});
       const masalah = [];
       let pane = 1;
@@ -699,27 +759,28 @@ export default function ChartTV({ ticker, onTicker }) {
         const sebelum = new Set(chart.panes().flatMap(p => p.getSeries()));
         let renderer = null, di = 0, warna = [], overlay = false;
         try {
-          const result = entry.calculate(bars, (setelan[id] || {}));
+          const result = entry.calculate(data, (setelan[id] || {}));
           overlay = !!(result && result.metadata && result.metadata.overlay);
           renderer = new IndicatorRenderer(chart, { paneIndex: overlay ? 0 : pane, preserveEmptyPane: !overlay && tersembunyi.includes(id) });
-          renderer.render({ ...entry, overlay }, result, bars);
-          if (!overlay) pane++;
+          renderer.render({ ...entry, overlay }, result, data, overlay ? { autoscale: false } : undefined);
         } catch (e) { masalah.push(id + " GAGAL: " + e.message); }
         const series = [];
         chart.panes().forEach((p, i) => p.getSeries().forEach(s => { if (!sebelum.has(s)) { series.push(s); di = i; } }));
         try {
           if (series[0]) series[0].applyOptions({ lastValueVisible: true, priceLineVisible: false });
-          if (overlay) series.forEach(s => { try { s.applyOptions({ autoscaleInfoProvider: () => null }); } catch (e) {} });
           warna = warnai(series, pilihan[id] || {}, id);
           if (!atur.s.indValues) series.forEach(x => x.applyOptions({ lastValueVisible: false }));
         } catch (e) { masalah.push(id + ": " + e.message); }
-        if (!overlay) { const p = chart.panes()[di]; if (p) { if (p.setStretchFactor) p.setStretchFactor(1); if (p.setHeight) p.setHeight(90); } }
-        const objek = daftarObjek(renderer, series);
+        // indikator gagal di data pendek: pane-nya tetap disediakan supaya yang lain tidak melar
+        if (!overlay && !di && porsiRef.current[id] && chart.addPane) { chart.addPane(true); di = chart.panes().length - 1; }
+        if (di) pane = di + 1;
+        const objek = daftarObjek(renderer, series, overlay);
+        // apa pun milik indikator di pane harga tidak ikut menentukan skala harga
+        objek.series.forEach(({ s }) => { try { if (overlay || s.getPane().paneIndex() === 0) s.applyOptions({ autoscaleInfoProvider: () => null }); } catch (e) {} });
         if (tersembunyi.includes(id)) tampilkanObjek(objek, false);
         pasangRef.current[id] = { renderer, series, objek, pane: di, warna };
       });
-      const utama = chart.panes()[0];
-      if (utama.setStretchFactor) utama.setStretchFactor(3);
+      aturPorsi(chart);
       if (rentang) chart.timeScale().setVisibleLogicalRange(rentang);
       setStatus(masalah.join(", "));
   }
@@ -734,18 +795,22 @@ export default function ChartTV({ ticker, onTicker }) {
       const ts = d.chart.timeScale();
       const lama = ts.getVisibleLogicalRange();
       const nLama = d.bars.length, akhirLama = d.bars[nLama - 1]?.time;
-      const tinggiLama = {};
-      Object.entries(pasangRef.current).forEach(([id, p]) => { const pane = d.chart.panes()[p.pane]; if (p.pane && pane) tinggiLama[id] = pane.getHeight(); });
       const adaPine = pineSeriesRef.current.length || pineGambarRef.current || pineSibukRef.current;
+      const panePine = pineKosongRef.current.length + d.chart.panes().filter((p, i) => i && p.getSeries().some(s => pineSeriesRef.current.includes(s))).length;
       d.terapkan(cursor);
+      if (fokus) d.chart.priceScale("right").applyOptions({ autoScale: true });
       const mundur = cursor == null || fokus || d.bars[d.bars.length - 1]?.time < akhirLama;
       if (adaPine) {
         const punyaPane = pineSeriesRef.current.some(x => { try { return x.getPane().paneIndex() > 0; } catch (e) { return false; } });
         if (mundur) pineBasiRef.current++;
         if (mundur || punyaPane) bersihkanPine();
       }
+      const bersih = panePine && !pineSeriesRef.current.length;
       pasangIndikator();
-      Object.entries(tinggiLama).forEach(([id, h]) => { const p = pasangRef.current[id]; const pane = p && d.chart.panes()[p.pane]; if (pane?.setHeight) pane.setHeight(h); });
+      if (bersih && d.chart.addPane) {
+        pineKosongRef.current = Array.from({ length: panePine }, () => d.chart.addPane(true));
+        aturPorsi(d.chart);
+      }
       const n = d.bars.length;
       if (rentang) ts.setVisibleLogicalRange(rentang);
       else if (tetap && lama) ts.setVisibleLogicalRange(lama);
@@ -765,6 +830,7 @@ export default function ChartTV({ ticker, onTicker }) {
     tampilkanObjek(t.objek, !ya);
   }
 
+  const kunciData = siapData + "|" + (replay.aktif && !replay.memilih ? replay.cursor : "penuh");
   const cariInd = cari.trim().toLowerCase();
   const tampilSemua = semua.filter(id => cariInd ? (id + " " + namaIndikator(id)).toLowerCase().includes(cariInd) : grupInd === "Semua" ? true : grupInd === "Favorit" ? indFav.includes(id) : grupIndikator(id) === grupInd);
 
@@ -950,7 +1016,8 @@ export default function ChartTV({ ticker, onTicker }) {
         <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
         <div ref={kotak} style={{ width: "100%" }} />
         <DrawingTV g={gambarG} terang={terang} kode={kode} buka={sheetGambar} tutup={() => setSheetGambar(false)} />
-        <ChartOverlay chartRef={chartRef} candles={dataRef.current?.salinan} s={atur.s} terang={terang} symbol={kode} />
+        <PasangSetelan key={"setelan" + kunciData} chartRef={chartRef} candleRef={candleRef} candles={dataRef.current?.salinan} s={atur.s} terang={terang} hollow={tipe === "hollow"} />
+        <ChartOverlay key={"lapis" + kunciData} chartRef={chartRef} candles={dataRef.current?.salinan} s={atur.s} terang={terang} symbol={kode} />
         <canvas ref={kanvasPineRef} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
         <ReplayLapisan r={replay} api={apiReplay} kode={kode} terang={terang} siapData={siapData} />
 

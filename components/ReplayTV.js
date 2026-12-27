@@ -194,7 +194,15 @@ const CSS = `
 .rp-btn{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:32px;padding:0 4px;background:none;border:0;border-radius:5px;color:inherit;font-weight:600;cursor:pointer;flex:none}
 .rp-btn:disabled{opacity:.4}
 .rp-btn.on{color:#5b8cff}
-.rp-speed{height:30px;width:46px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:4px;padding:0 2px;font:inherit;flex:none}
+.rp-speed{min-width:44px;height:44px;border:1px solid var(--line)}
+.rp-kec-head{display:flex;align-items:center;justify-content:space-between;padding:0 0 4px 6px;color:var(--strong)}
+.rp-kec-head .rp-x{width:44px;height:44px}
+.rp-kec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px}
+.rp-kec button{min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font-size:15px;font-weight:600}
+.rp-kec button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+.rp-clock.rp-selesai{color:#ff9800;font-weight:700}
+.rp-keluar{min-width:64px;height:44px;padding:0 10px;border:0;border-radius:6px;background:#f23645;color:#fff;font-weight:700;flex:none}
+.rp-done{position:absolute;left:50%;transform:translateX(-50%);z-index:40;white-space:nowrap;background:var(--raised);color:var(--text);border:1px solid #ff9800;border-radius:6px;padding:5px 10px;font-size:12px}
 .rp-clock{color:var(--muted);font-variant-numeric:tabular-nums;font-size:10px;line-height:1.1;text-align:center;min-width:62px}
 .rp-trade{position:fixed;z-index:70;width:min(272px,calc(100vw - 8px));max-height:min(52vh,430px);display:flex;flex-direction:column;background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 40px #0008;font-size:12px;user-select:none}
 .rp-head{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 8px;cursor:move;touch-action:none;border-bottom:1px solid var(--line)}
@@ -319,20 +327,31 @@ function useDasarAman(jangkar) {
 function Kontrol({ r }) {
   const jangkar = useRef(null);
   const bawah = useDasarAman(jangkar);
-  return (
+  const [pilihKec, setPilihKec] = useState(false);
+  return (<>
+    {r.selesai && <div className="rp-done" role="status" style={{ bottom: bawah + 58 }}>Replay selesai, sudah di bar terakhir</div>}
     <div ref={jangkar} className="rp-bar" style={{ bottom: bawah }} role="toolbar" aria-label="Kontrol Bar Replay">
       <button className="rp-btn" aria-label="Pilih bar ulang" onClick={r.pilihBar}><Ikon d={IKON.pilih} /></button>
       <button className="rp-btn" aria-label="Mundur 1 bar" onClick={() => { r.jeda(); r.mundur(); }}><Ikon d={IKON.mundur} isi /></button>
-      <button className="rp-btn" aria-label={r.main ? "Jeda" : "Putar"} onClick={r.putar}><Ikon d={r.main ? IKON.jeda : IKON.play} isi /></button>
-      <button className="rp-btn" aria-label="Maju 1 bar" onClick={() => { r.jeda(); r.maju(); }}><Ikon d={IKON.maju} isi /></button>
-      <select className="rp-speed" aria-label="Kecepatan" value={r.kecepatan} onChange={e => r.setKecepatan(Number(e.target.value))}>
-        {KECEPATAN.map(k => <option key={k} value={k}>{k}x</option>)}
-      </select>
-      <span className="rp-clock">{tanggalTeks(r.cursor)}<br />tutup</span>
+      <button className="rp-btn" aria-label={r.main ? "Jeda" : "Putar"} onClick={r.putar} disabled={r.selesai}><Ikon d={r.main ? IKON.jeda : IKON.play} isi /></button>
+      <button className="rp-btn" aria-label="Maju 1 bar" disabled={r.selesai} onClick={() => { r.jeda(); r.maju(); }}><Ikon d={IKON.maju} isi /></button>
+      <button className="rp-btn rp-speed" aria-label="Kecepatan" aria-haspopup="dialog" onClick={() => setPilihKec(true)}>{r.kecepatan}x</button>
+      <span className={"rp-clock" + (r.selesai ? " rp-selesai" : "")}>{tanggalTeks(r.cursor)}<br />{r.selesai ? "selesai" : "tutup"}</span>
       <button className={"rp-btn" + (r.panel ? " on" : "")} aria-label="Panel trading" onClick={() => r.setPanel(!r.panel)}>$</button>
-      <button className="rp-btn" aria-label="Keluar replay" onClick={r.keluar}><Ikon d={IKON.tutup} /></button>
+      {r.selesai
+        ? <button className="rp-keluar" onClick={r.keluar}>Keluar</button>
+        : <button className="rp-btn" aria-label="Keluar replay" onClick={r.keluar}><Ikon d={IKON.tutup} /></button>}
     </div>
-  );
+    {pilihKec && <>
+      <div className="rp-back" onClick={() => setPilihKec(false)} />
+      <div className="rp-menu" role="dialog" aria-label="Kecepatan replay">
+        <div className="rp-kec-head"><b>Kecepatan (bar per detik)</b><button className="rp-x" aria-label="Tutup" onClick={() => setPilihKec(false)}><Ikon d={IKON.tutup} /></button></div>
+        <div className="rp-kec">
+          {KECEPATAN.map(k => <button key={k} className={k === r.kecepatan ? "on" : ""} aria-pressed={k === r.kecepatan} onClick={() => { r.setKecepatan(k); setPilihKec(false); }}>{k}x</button>)}
+        </div>
+      </div>
+    </>}
+  </>);
 }
 
 const angka = s => { const t = String(s).replace(/\./g, "").replace(",", ".").trim(); return t === "" ? null : Number(t); };
@@ -422,7 +441,9 @@ export function useReplay({ api, kode, tf }) {
   const segar = () => setVersi(v => v + 1);
   const [menu, setMenu] = useState(false);
   const [memilih, setMemilih] = useState(false);
-  const [main, setMain] = useState(false);
+  const [main, setMainState] = useState(false);
+  const mainRef = useRef(false);
+  const setMain = v => { mainRef.current = v; setMainState(v); };
   const [kecepatan, setKecepatan] = useState(1);
   const [panel, setPanel] = useState(false);
   const [pesan, setPesan] = useState("");
@@ -539,6 +560,7 @@ export function useReplay({ api, kode, tf }) {
     if (!main) return;
     let jam, hidup = true;
     const jalan = () => {
+      if (!mainRef.current) return;
       const mulaiMs = performance.now();
       if (!majuRef.current()) { setMain(false); return; }
       if (hidup) jam = setTimeout(jalan, Math.max(16, 1000 / kecepatan - (performance.now() - mulaiMs)));
@@ -554,8 +576,10 @@ export function useReplay({ api, kode, tf }) {
   const dasar = () => ({ kini: hargaKini, t: cursor });
   const pastikan = () => { if (hargaKini == null) throw new Error("Chart belum siap"); if (cursor < sesi().batas) throw new Error("Transaksi dikunci di posisi mundur"); };
 
+  const selesai = !!(aktif && d && cursorMaju(ujungBar(d.harian, tf), cursor) == null);
+
   return {
-    aktif, cursor, menu, setMenu, memilih, main, kecepatan, setKecepatan, panel, setPanel, pesan,
+    selesai, aktif, cursor, menu, setMenu, memilih, main, kecepatan, setKecepatan, panel, setPanel: v => { if (v) setMain(false); setPanel(v); }, pesan,
     sesi: aktif ? sesi() : null, hargaKini, posisiRef: posisi,
     keluar, lepas, pilih, pilihBar, batalPilih, mulai, mulaiTanggal, maju, mundur,
     jeda: () => setMain(false),
