@@ -78,6 +78,33 @@ function warnai(series, pilihan, id) {
 }
 
 
+// daftar SEMUA objek milik satu instance indikator: series, primitive (fill/awan/box/label/tanda X), marker, tabel, price line
+function daftarObjek(renderer, series) {
+  const milik = [...new Set([...series, ...(renderer?.series?.() || [])])];
+  const o = {
+    sembunyi: false,
+    series: milik.map(s => ({ s, visible: s.options().visible !== false })),
+    priceLine: milik.flatMap(s => (s.priceLines?.() || []).map(g => ({ g, garis: g.options().lineVisible, label: g.options().axisLabelVisible }))),
+    primitive: (renderer?.attached || []).map(a => a.primitive),
+    marker: (renderer?.markerPlugins || []).map(m => ({ plugin: m.plugin, isi: [...m.plugin.markers()] })),
+    tabel: (renderer?.tables || []).map(t => t.el),
+  };
+  // tiap primitive diberi flag: saat disembunyikan tidak menggambar apa pun dan tidak ikut autoscale
+  o.primitive.forEach(p => ["paneViews", "priceAxisViews", "timeAxisViews", "priceAxisPaneViews", "timeAxisPaneViews", "autoscaleInfo", "hitTest"].forEach(k => {
+    const asli = p[k];
+    if (asli) p[k] = (...a) => o.sembunyi ? (k === "autoscaleInfo" || k === "hitTest" ? null : []) : asli.apply(p, a);
+  }));
+  return o;
+}
+function tampilkanObjek(o, tampil) {
+  o.sembunyi = !tampil;
+  o.marker.forEach(m => { try { m.plugin.setMarkers(tampil ? m.isi : []); } catch (e) {} });
+  o.priceLine.forEach(x => { try { x.g.applyOptions({ lineVisible: tampil && x.garis, axisLabelVisible: tampil && x.label }); } catch (e) {} });
+  o.tabel.forEach(el => { el.style.display = tampil ? "" : "none"; });
+  // terakhir: applyOptions series sekaligus memicu gambar ulang chart
+  o.series.forEach(x => { try { x.s.applyOptions({ visible: tampil && x.visible }); } catch (e) {} });
+}
+
 function gabung(bars, tf) {
   if (tf === "D") return bars;
   const bulan = { W: 0, M: 1, "3M": 3, "6M": 6, "12M": 12 }[tf];
@@ -344,7 +371,7 @@ export default function ChartTV({ ticker, onTicker }) {
     const d = dataRef.current;
     if (!d) { setPineStatus("chart belum siap"); return; }
     const jalan = (slotsBaru || pineSlots).map((x, i) => ({ ...x, no: i + 1 })).filter(x => x.aktif !== false && x.kode.trim() && (!x.vis || x.vis[grupTF(tf)] !== false));
-    if (!jalan.length) { try { pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} }); pineSeriesRef.current = []; } catch (e) {} setPineStatus("semua slot kosong / nonaktif"); return; }
+    if (!jalan.length) { try { pineSeriesRef.current.forEach(x => { try { d.chart.removeSeries(x); } catch (e) {} }); pineSeriesRef.current = []; pineGambarRef.current = null; } catch (e) {} setPineStatus("semua slot kosong / nonaktif"); return; }
     setPineStatus("menjalankan " + jalan.length + " slot...");
     try {
       const { PineTS, Indicator } = await import("pinets");
@@ -616,10 +643,11 @@ export default function ChartTV({ ticker, onTicker }) {
           if (overlay) series.forEach(s => { try { s.applyOptions({ autoscaleInfoProvider: () => null }); } catch (e) {} });
           warna = warnai(series, pilihan[id] || {}, id);
           if (!atur.s.indValues) series.forEach(x => x.applyOptions({ lastValueVisible: false }));
-          if (tersembunyi.includes(id)) { if (overlay) { try { renderer?.clear?.(); } catch (e) {} } series.forEach(s => { try { s.applyOptions({ visible: false }); } catch (e) {} }); }
         } catch (e) { masalah.push(id + ": " + e.message); }
         if (!overlay) { const p = chart.panes()[di]; if (p) { if (p.setStretchFactor) p.setStretchFactor(1); if (p.setHeight) p.setHeight(90); } }
-        pasangRef.current[id] = { renderer, series, pane: di, warna };
+        const objek = daftarObjek(renderer, series);
+        if (tersembunyi.includes(id)) tampilkanObjek(objek, false);
+        pasangRef.current[id] = { renderer, series, objek, pane: di, warna };
       });
       const utama = chart.panes()[0];
       if (utama.setStretchFactor) utama.setStretchFactor(3);
@@ -631,8 +659,8 @@ export default function ChartTV({ ticker, onTicker }) {
 
   function sembunyikan(id, ya) {
     const t = pasangRef.current[id];
-    if (!t || !t.series) { setVersi(v => v + 1); return; }
-    t.series.forEach(x => { try { x.applyOptions({ visible: !ya }); } catch (e) {} });
+    if (!t || !t.objek) { setVersi(v => v + 1); return; }
+    tampilkanObjek(t.objek, !ya);
   }
 
   const cariInd = cari.trim().toLowerCase();
