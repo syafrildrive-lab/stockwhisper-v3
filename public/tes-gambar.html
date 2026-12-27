@@ -884,6 +884,17 @@ indLegend()})();
 #abt .meta svg{width:17px;height:17px}
 #abt pre{flex:1 1 auto;min-height:0;overflow:auto;margin:0;padding:4px 0 20px;font:11.5px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overscroll-behavior:contain;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #abt pre.msg{font:inherit;white-space:pre-wrap}
+#abt pre:not(.msg){--kb:#141722;background:var(--kb);color:#d4d4d4;color-scheme:dark;border-radius:8px;padding:0;font-size:12px;line-height:1.5;tab-size:2}
+html.lt #abt pre:not(.msg){--kb:#1e1e1e}
+#abt .kd{display:flex;width:max-content;min-width:100%;min-height:100%;padding:8px 0 20px;box-sizing:border-box}
+#abt .kd>b{position:sticky;left:0;z-index:1;background:var(--kb);color:#6b6f7a;font-weight:400;text-align:right;padding:0 10px 0 8px;-webkit-user-select:none;user-select:none}
+#abt .kd>code{font:inherit;padding-right:12px}
+#abt .kd .c{color:#8a8f98;font-style:italic}
+#abt .kd .s{color:#ff9800}
+#abt .kd .k{color:#7e8cff}
+#abt .kd .n{color:#a5d6a7}
+#abt .kd .fn{color:#ffd54f}
+#abt .kd .t{color:#4db6ac}
 #abt .tbd[hidden],#abt .tcd[hidden],#abt .meta[hidden]{display:none}
 </style>
 <script>
@@ -980,9 +991,18 @@ async function showCode(){
    return pre.append(kecil);
   }
   kode=hasil;
-  pre.className='';pre.textContent=kode;pre.scrollTop=pre.scrollLeft=0;
+  pre.className='';pre.innerHTML=warnai(kode);pre.scrollTop=pre.scrollLeft=0;
   meta.firstElementChild.textContent=(asal[curId]?asal[curId]+' · ':'')+kode.replace(/\n$/,'').split('\n').length+' baris';meta.hidden=false;
  }catch(e){console.warn(e);if(n===seq){codeFor=0;msg('Gagal memuat kode sumber. Periksa koneksi lalu coba lagi.')}}
+}
+// pewarnaan sintaks: hanya dipanggil saat tab Kode sumber menampilkan kode
+const KW=new Set('import export from function return const let var if else for while new typeof interface type extends switch case break continue true false null undefined this'.split(' '));
+const TOKEN=/(\/\*[\s\S]*?(?:\*\/|$)|\/\/.*)|('(?:\\[\s\S]|[^'\\\n])*'|"(?:\\[\s\S]|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`)|&(?:amp|lt|gt);|(\d[\w.]*)|([A-Za-z_$][\w$]*)(?=(\s*(?:&lt;[\w\s,.\[\]|]*&gt;)?\()?)/g;
+function warnai(teks){
+ const aman=teks.replace(/\n$/,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const isi=aman.replace(TOKEN,(m,c,s,n,w,f)=>{const j=c?'c':s?'s':n?'n':w?(KW.has(w)?'k':f?'fn':/^[A-Z]/.test(w)?'t':''):'';return j?`<span class="${j}">${m}</span>`:m});
+ const nomor=aman.split('\n').map((_,i)=>i+1).join('\n');
+ return `<div class="kd"><b aria-hidden="true">${nomor}</b><code>${isi}</code></div>`;
 }
 async function copyText(t){
  try{await navigator.clipboard.writeText(t);return true}catch{}
