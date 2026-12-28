@@ -319,3 +319,14 @@ img,canvas,svg,video{max-width:100%}
  .kolomwrap{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;align-items:flex-start!important;scroll-snap-type:x proximity}
  .kolomwrap .kolom{flex:0 0 324px!important;width:324px!important;min-width:324px!important;max-width:324px!important;scroll-snap-align:start}
 }
+
+/* tab+laptop: radar horizontal semua, anti bolong */
+@media(min-width:761px){
+ .kolomwrap{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;align-items:flex-start!important;scroll-snap-type:x proximity}
+ .kolomwrap .kolom{flex:0 0 340px!important;width:340px!important;min-width:340px!important;max-width:340px!important;scroll-snap-align:start}
+ .ailist{display:grid!important;grid-template-columns:repeat(3,1fr);overflow:visible}
+ .ailist>*{flex:none}
+}
+@media(min-width:761px) and (max-width:1024px){
+ .ailist{grid-template-columns:repeat(2,1fr)}
+}
