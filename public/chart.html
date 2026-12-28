@@ -125,6 +125,13 @@ function render(tk,d){
  const netSes=sesudah.reduce((s,r)=>s+r.net,0);
  const awal=d[0].c,akhir=d[d.length-1].c;
  const pctAwal=(akhir-awal)/awal*100, pctSpike=(akhir-sp.c)/sp.c*100;
+ const sisa=naik-turun;
+ const sisaPctBeli=naik?sisa/naik*100:0;
+ let warn,warnCls;
+ if(sisaPctBeli>=50){warn='🟢 Barang masih separuh lebih dari total pembelian, sisa '+sisaPctBeli.toFixed(1)+'%.';warnCls='g';}
+ else if(sisaPctBeli>=25){warn='🟡 Sisa barang '+sisaPctBeli.toFixed(1)+'% dari total pembelian, sudah berkurang banyak.';warnCls='y';}
+ else if(sisaPctBeli>0){warn='🟠 Sisa barang tinggal '+sisaPctBeli.toFixed(1)+'% dari total pembelian, tipis.';warnCls='y';}
+ else{warn='🔴 Sisa barang minus '+Math.abs(sisaPctBeli).toFixed(1)+'% dari total pembelian, yang keluar lebih banyak dari yang masuk.';warnCls='r';}
  let baca;
  if(net>0&&netSes<0)baca='Net total positif, tapi sesudah spike net-nya negatif. Barang pelan-pelan keluar, hati-hati, bukan akumulasi bersih.';
  else if(net>0&&netSes>=0)baca='Net total positif dan sesudah spike masih positif. Barang masih ditahan, akumulasi belum dibuang.';
@@ -144,6 +151,8 @@ function render(tk,d){
    ${kv('Net akumulasi',sgn(net)+' lot',cls(net))}
    ${kv('Net dari total',(net>=0?'+':'')+(tot?net/tot*100:0).toFixed(1)+'%',cls(net))}
    ${kv('Net tanpa spike',sgn(netTanpa)+' lot',cls(netTanpa))}
+   ${kv('Sisa lot (naik − turun)',sgn(sisa)+' lot',cls(sisa))}
+   ${kv('Sisa dari pembelian',(sisaPctBeli>=0?'+':'')+sisaPctBeli.toFixed(1)+'%',warnCls)}
    ${kv('Spike terbesar',dstr(sp.t)+' · '+fmt(sp.v)+' lot','y')}
    ${kv('Close hari spike',fmt(sp.c))}
    ${kv('Net hari spike',sgn(sp.net)+' lot',cls(sp.net))}
@@ -154,7 +163,7 @@ function render(tk,d){
   <div class="bar"><i style="width:${tot?naik/tot*100:0}%;background:#22c55e;float:left"></i><i style="width:${tot?turun/tot*100:0}%;background:#ef4444;float:left"></i></div>
   <div class="small">Hijau = volume hari naik, merah = volume hari turun.</div>
  </div>
- <div class="card"><div style="font-weight:800;margin-bottom:6px">Baca</div><div id="baca">${baca}</div>
+ <div class="card"><div style="font-weight:800;margin-bottom:6px">Baca</div><div id="baca">${baca}</div><div class="${warnCls}" style="margin-top:8px;font-weight:700">${warn}</div>
   <div class="row" style="margin-top:10px"><button id="copy">📋 Salin buat tanya AI</button></div>
  </div>
  <div class="card" style="padding:6px 14px"><table>
@@ -162,7 +171,7 @@ function render(tk,d){
   ${[...d].reverse().map(r=>`<tr class="${r===sp?'spike':''}"><td>${dstr(r.t)}${r===sp?' ⚡':''}</td><td>${fmt(r.c)}</td><td class="${cls(r.chg)}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</td><td>${fmt(r.v)}</td><td class="${cls(r.net)}">${sgn(r.net)}</td></tr>`).join('')}
  </table></div>
  <div class="small">Net per hari = volume × (close − open) ÷ (high − low). Ini perkiraan dari candle, bukan data broker/bandar. Bukan ajakan jual/beli, cuma kasih kompas, kamu yang tentukan arahnya. DYOR!</div>`;
- lastText=`Hitung barang ${tk} ${dstr(d[0].t)} s/d ${dstr(d[d.length-1].t)} (${d.length} hari bursa)\nHarga terakhir ${fmt(akhir)} (${pctAwal.toFixed(1)}% dari awal periode)\nTotal volume ${fmt(tot)} lot, rata-rata ${fmt(avg)} lot/hari\nVolume naik ${fmt(naik)} lot, volume turun ${fmt(turun)} lot\nNet akumulasi ${sgn(net)} lot (${(net/tot*100).toFixed(1)}% dari total), net tanpa spike ${sgn(netTanpa)} lot\nSpike terbesar ${dstr(sp.t)} ${fmt(sp.v)} lot close ${fmt(sp.c)}, net hari spike ${sgn(sp.net)} lot\nSesudah spike volume ${fmt(volSes)} lot (${sisaPct.toFixed(0)}% dari spike), net sesudah spike ${sgn(netSes)} lot\nHarga dari spike ${fmt(sp.c)} -> ${fmt(akhir)} (${pctSpike.toFixed(1)}%)\nMenurutmu barangnya masih di dalam atau sudah keluar? Jelaskan singkat pakai angka di atas, jangan mengarang data broker.`;
+ lastText=`Hitung barang ${tk} ${dstr(d[0].t)} s/d ${dstr(d[d.length-1].t)} (${d.length} hari bursa)\nHarga terakhir ${fmt(akhir)} (${pctAwal.toFixed(1)}% dari awal periode)\nTotal volume ${fmt(tot)} lot, rata-rata ${fmt(avg)} lot/hari\nVolume naik ${fmt(naik)} lot, volume turun ${fmt(turun)} lot\nSisa lot (volume naik - turun) ${sgn(sisa)} lot, ${sisaPctBeli.toFixed(1)}% dari total pembelian\nNet akumulasi ${sgn(net)} lot (${(net/tot*100).toFixed(1)}% dari total), net tanpa spike ${sgn(netTanpa)} lot\nSpike terbesar ${dstr(sp.t)} ${fmt(sp.v)} lot close ${fmt(sp.c)}, net hari spike ${sgn(sp.net)} lot\nSesudah spike volume ${fmt(volSes)} lot (${sisaPct.toFixed(0)}% dari spike), net sesudah spike ${sgn(netSes)} lot\nHarga dari spike ${fmt(sp.c)} -> ${fmt(akhir)} (${pctSpike.toFixed(1)}%)\nMenurutmu barangnya masih di dalam atau sudah keluar? Jelaskan singkat pakai angka di atas, jangan mengarang data broker.`;
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(lastText);$('copy').textContent='✅ Tersalin';}
   catch(e){prompt('Salin manual:',lastText)}};
 }
