@@ -307,3 +307,15 @@ img,canvas,svg,video{max-width:100%}
  .drawer{width:100%;max-width:100%}
  .grid2{grid-template-columns:minmax(0,1fr)}
 }
+
+/* tab: card sebaris horizontal, geser samping, bukan numpuk ngacak */
+@media(min-width:761px) and (max-width:1280px){
+ .stats{display:flex;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+ .stats .stat{flex:0 0 152px;scroll-snap-align:start}
+ .confgrid{display:flex;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+ .confgrid .conf{flex:0 0 224px;scroll-snap-align:start}
+ .ailist{display:flex;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+ .ailist>*{flex:0 0 260px;scroll-snap-align:start}
+ .kolomwrap{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;align-items:flex-start!important;scroll-snap-type:x proximity}
+ .kolomwrap .kolom{flex:0 0 324px!important;width:324px!important;min-width:324px!important;max-width:324px!important;scroll-snap-align:start}
+}
