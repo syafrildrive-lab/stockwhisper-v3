@@ -67,7 +67,7 @@ const dstr=t=>new Date(t*1000).toLocaleDateString('id-ID',{day:'2-digit',month:'
 async function ambil(tk,p1,p2){
  const sym=tk+'.JK';
  const url=`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?period1=${p1}&period2=${p2}&interval=1d&includePrePost=false`;
- const jalur=[url,url.replace('query1','query2'),
+ const jalur=[`/api/barang?tk=${tk}&p1=${p1}&p2=${p2}`,url,url.replace('query1','query2'),
    'https://api.allorigins.win/raw?url='+encodeURIComponent(url)];
  let err;
  for(const u of jalur){
