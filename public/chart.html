@@ -1,67 +1,162 @@
-<!doctype html><html lang="id"><head>
-<meta charset="utf-8">
+<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chart IDX</title>
-<script type="importmap">{"imports":{"oakscriptjs":"/assets/ind/oak/index.js","lightweight-charts":"/assets/ind/lwc.mjs"}}</script>
-<script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<title>Hitung Barang — StockWhisper</title>
 <style>
-*{box-sizing:border-box;margin:0}body{background:#0b0e14;color:#e6edf3;font-family:system-ui;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#11161f;flex-wrap:wrap}
-input{background:#1a2233;color:#fff;border:1px solid #2a364d;border-radius:8px;padding:7px;width:100px;text-transform:uppercase}
-#harga{font-size:17px;font-weight:700}.up{color:#00e676}.down{color:#ff5252}
-.tf{margin-left:auto;display:flex;gap:4px}.tf button{background:#1a2233;color:#8b98ad;border:1px solid #2a364d;border-radius:7px;padding:6px 9px;font-weight:700}
-.tf button.on{background:#089981;color:#fff}
-#wrap{position:relative;flex:1;min-height:0}
-#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#8b98ad;z-index:5;pointer-events:none}
+*{box-sizing:border-box}body{margin:0;background:#0b0e14;color:#e6e9f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px;max-width:860px;margin:auto}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:#8b93a7;font-size:12px;margin-bottom:14px}
+.card{background:#121722;border:1px solid #1f2739;border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input{background:#0b0e14;border:1px solid #2a344d;color:#fff;border-radius:10px;padding:11px;font-size:16px}
+#tk{width:110px;text-transform:uppercase;font-weight:700;letter-spacing:1px}
+input[type=date]{font-size:13px;padding:10px 6px;color-scheme:dark}
+button{background:#1c2538;color:#dbe4ff;border:1px solid #2a344d;border-radius:10px;padding:11px 14px;font-size:14px;cursor:pointer}
+button.on{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}
+#go{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:800;flex:1;min-width:110px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr 1fr}}
+.kv{background:#0d1220;border:1px solid #1c2436;border-radius:10px;padding:10px}
+.kv .k{font-size:11px;color:#8b93a7}.kv .v{font-size:16px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.g{color:#22c55e}.r{color:#ef4444}.y{color:#eab308}
+#baca{line-height:1.55;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{color:#8b93a7;text-align:right;padding:7px 6px;border-bottom:1px solid #24304a;font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:7px 6px;border-bottom:1px solid #161e2f}
+tr.spike td{background:rgba(234,179,8,.10)}
+.bar{height:8px;border-radius:4px;background:#1c2538;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%}
+#msg{color:#eab308;font-size:13px;min-height:18px;margin-top:8px}
+.small{font-size:11px;color:#68738c;margin-top:8px;line-height:1.5}
 </style></head><body>
-<header>
-<input id="q" list="daftar" value="BBCA" maxlength="4"><datalist id="daftar"></datalist>
-<span id="harga">-</span><span id="chg"></span>
-<div class="tf" id="tf">
-<button data-r="1D">1D</button><button data-r="1W">1W</button><button data-r="1M" class="on">1M</button>
-<button data-r="3M">3M</button><button data-r="6M">6M</button><button data-r="1Y">1Y</button>
-</div></header>
-<div id="wrap"><div id="msg"></div></div>
+<h1>🧮 Hitung Barang</h1>
+<div class="sub">Volume naik vs turun, net akumulasi, dan sisa barang sesudah spike. Data Yahoo Finance, delay ±10–15 menit.</div>
+
+<div class="card">
+ <div class="row">
+  <input id="tk" value="SNLK" maxlength="6" autocomplete="off">
+  <button data-n="20">20 hari</button><button data-n="40" class="on">40 hari</button><button data-n="60">60 hari</button>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <input type="date" id="d1"><span style="color:#8b93a7">s/d</span><input type="date" id="d2">
+  <button id="go">Hitung</button>
+ </div>
+ <div id="msg"></div>
+ <div class="small">Preset = hari bursa ke belakang dari hari ini. Kalau tanggal diisi, preset diabaikan. Kosongkan tanggal buat balik ke preset (tap presetnya lagi).</div>
+</div>
+
+<div id="out"></div>
+
 <script>
-var chart,candleSeries,volumeSeries;
-let ticker="BBCA",range="1M",saham={};window.currentTicker=ticker;
-chart=LightweightCharts.createChart(document.getElementById("wrap"),{autoSize:true,
-layout:{background:{color:"#0b0e14"},textColor:"#c9d4e3"},
-grid:{vertLines:{color:"#161e2c"},horzLines:{color:"#161e2c"}},
-rightPriceScale:{borderColor:"#2a364d",scaleMargins:{top:.08,bottom:.22}},
-timeScale:{borderColor:"#2a364d",timeVisible:true}});
-candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:"#089981",downColor:"#f23645",wickUpColor:"#089981",wickDownColor:"#f23645",borderVisible:false});
-volumeSeries=chart.addSeries(LightweightCharts.HistogramSeries,{priceFormat:{type:"volume"},priceScaleId:"vol"});
-chart.priceScale("vol").applyOptions({scaleMargins:{top:.82,bottom:0}});
-const fmt=n=>Math.round(n).toLocaleString("id-ID");
-async function muat(){
-window.currentTicker=ticker;
-const msg=document.getElementById("msg");msg.style.display="flex";msg.textContent="Memuat "+ticker+"...";
-try{
-const j=await(await fetch("/api/stocks/"+ticker+"/ohlcv?range="+range)).json();
-const candles=(j.candles||[]).filter(c=>c.open!=null&&c.close!=null);
-if(!candles.length){msg.textContent="Data kosong";return;}
-candleSeries.setData(candles);
-volumeSeries.setData(candles.map(c=>({time:c.time,value:c.volume||0,color:c.close>=c.open?"rgba(8,153,129,.45)":"rgba(242,54,69,.45)"})));
-chart.timeScale().fitContent();
-const last=candles[candles.length-1],info=saham[ticker];
-document.getElementById("harga").textContent=fmt(last.close);
-const chg=info&&info.changePercent!=null?info.changePercent:0,el=document.getElementById("chg");
-el.textContent=(chg>=0?"+":"")+chg.toFixed(2)+"%";el.className=chg>=0?"up":"down";
-msg.style.display="none";
-if(window.renderSMC)renderSMC(candles);
-if(window.renderInd)renderInd(candles);
-}catch(e){msg.textContent="Gagal memuat";}
+let preset=40,lastText='';
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
+ preset=+b.dataset.n;$('d1').value='';$('d2').value='';
+ document.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x===b));hitung();
+});
+$('go').onclick=hitung;
+$('tk').addEventListener('keydown',e=>{if(e.key==='Enter')hitung()});
+
+const fmt=n=>Math.round(n).toLocaleString('id-ID');
+const sgn=n=>(n>=0?'+':'')+fmt(n);
+const cls=n=>n>0?'g':n<0?'r':'';
+const dstr=t=>new Date(t*1000).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'2-digit',timeZone:'Asia/Jakarta'});
+
+async function ambil(tk,p1,p2){
+ const sym=tk+'.JK';
+ const url=`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?period1=${p1}&period2=${p2}&interval=1d&includePrePost=false`;
+ const jalur=[url,url.replace('query1','query2'),
+   'https://api.allorigins.win/raw?url='+encodeURIComponent(url)];
+ let err;
+ for(const u of jalur){
+  try{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
+   const j=await r.json();const res=j?.chart?.result?.[0];
+   if(!res||!res.timestamp)throw new Error('data kosong');return res;
+  }catch(e){err=e}
+ }
+ throw err||new Error('gagal ambil data');
 }
-document.getElementById("tf").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-document.querySelectorAll("#tf button").forEach(x=>x.classList.remove("on"));b.classList.add("on");range=b.dataset.r;muat();};
-document.getElementById("q").onchange=e=>{const v=e.target.value.trim().toUpperCase();
-if(/^[A-Z0-9]{4}$/.test(v)){ticker=v;muat();}};
-fetch("/api/market/stocks").then(r=>r.json()).then(j=>{
-const dl=document.getElementById("daftar");
-(j.stocks||[]).forEach(s=>{saham[s.ticker]=s;const o=document.createElement("option");o.value=s.ticker;o.label=s.name||"";dl.appendChild(o);});
-muat();}).catch(muat);
-</script>
-<script src="/assets/js/smc.js"></script>
-<script type="module" src="/assets/js/ind.js"></script>
-</body></html>
+
+async function hitung(){
+ const tk=$('tk').value.trim().toUpperCase();if(!tk)return;
+ $('msg').textContent='Mengambil data '+tk+'…';$('out').innerHTML='';
+ const now=Math.floor(Date.now()/1000);
+ let p1,p2=now+86400;
+ if($('d1').value){p1=Math.floor(new Date($('d1').value+'T00:00:00+07:00').getTime()/1000)-7*86400;
+   if($('d2').value)p2=Math.floor(new Date($('d2').value+'T23:59:59+07:00').getTime()/1000);}
+ else p1=now-(preset*2+30)*86400;
+ try{
+  const res=await ambil(tk,p1,p2);
+  const q=res.indicators.quote[0];
+  let rows=res.timestamp.map((t,i)=>({t,o:q.open[i],h:q.high[i],l:q.low[i],c:q.close[i],v:(q.volume[i]||0)/100}))
+    .filter(r=>r.c!=null&&r.v>0);
+  // net per hari: volume ditimbang posisi close di dalam range candle
+  rows.forEach((r,i)=>{const prev=i?rows[i-1].c:r.o;
+    r.chg=prev?(r.c-prev)/prev*100:0;
+    const rng=r.h-r.l;
+    r.net=rng>0?r.v*(r.c-r.o)/rng:(r.c>=r.o?r.v:-r.v);});
+  let data;
+  if($('d1').value){const a=new Date($('d1').value+'T00:00:00+07:00').getTime()/1000;
+    const b=$('d2').value?new Date($('d2').value+'T23:59:59+07:00').getTime()/1000:1e12;
+    data=rows.filter(r=>r.t>=a&&r.t<=b);}
+  else data=rows.slice(-preset);
+  if(data.length<2)throw new Error('data di periode ini kurang dari 2 hari bursa');
+  render(tk,data);
+  $('msg').textContent='';
+ }catch(e){$('msg').textContent='⚠️ '+e.message+'. Cek tickernya, atau coba lagi sebentar.'}
+}
+
+function render(tk,d){
+ const tot=d.reduce((s,r)=>s+r.v,0),avg=tot/d.length;
+ const naik=d.filter(r=>r.chg>0).reduce((s,r)=>s+r.v,0);
+ const turun=d.filter(r=>r.chg<0).reduce((s,r)=>s+r.v,0);
+ const net=d.reduce((s,r)=>s+r.net,0);
+ const sp=d.reduce((a,r)=>r.v>a.v?r:a,d[0]),si=d.indexOf(sp);
+ const netTanpa=net-sp.net;
+ const sesudah=d.slice(si+1);
+ const volSes=sesudah.reduce((s,r)=>s+r.v,0);
+ const netSes=sesudah.reduce((s,r)=>s+r.net,0);
+ const awal=d[0].c,akhir=d[d.length-1].c;
+ const pctAwal=(akhir-awal)/awal*100, pctSpike=(akhir-sp.c)/sp.c*100;
+ let baca;
+ if(net>0&&netSes<0)baca='Net total positif, tapi sesudah spike net-nya negatif. Barang pelan-pelan keluar, hati-hati, bukan akumulasi bersih.';
+ else if(net>0&&netSes>=0)baca='Net total positif dan sesudah spike masih positif. Barang masih ditahan, akumulasi belum dibuang.';
+ else if(net<0&&netSes>0)baca='Net total negatif, tapi sesudah spike mulai positif. Distribusi lama, belakangan ada yang nampung lagi.';
+ else baca='Net total dan sesudah spike sama-sama negatif. Barang keluar terus, belum ada tanda ditampung.';
+ const kv=(k,v,c='')=>`<div class="kv"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
+ const sisaPct=sp.v?volSes/sp.v*100:0;
+ $('out').innerHTML=`
+ <div class="card">
+  <div style="font-weight:800;margin-bottom:10px">${tk} · ${dstr(d[0].t)} s/d ${dstr(d[d.length-1].t)} <span style="color:#8b93a7;font-weight:400">(${d.length} hari bursa)</span></div>
+  <div class="grid">
+   ${kv('Harga terakhir',fmt(akhir)+' <span class="'+cls(pctAwal)+'" style="font-size:12px">('+(pctAwal>=0?'+':'')+pctAwal.toFixed(1)+'% dari awal)</span>')}
+   ${kv('Total volume',fmt(tot)+' lot')}
+   ${kv('Rata-rata',fmt(avg)+' lot/hari')}
+   ${kv('Volume naik',fmt(naik)+' lot','g')}
+   ${kv('Volume turun',fmt(turun)+' lot','r')}
+   ${kv('Net akumulasi',sgn(net)+' lot',cls(net))}
+   ${kv('Net dari total',(net>=0?'+':'')+(tot?net/tot*100:0).toFixed(1)+'%',cls(net))}
+   ${kv('Net tanpa spike',sgn(netTanpa)+' lot',cls(netTanpa))}
+   ${kv('Spike terbesar',dstr(sp.t)+' · '+fmt(sp.v)+' lot','y')}
+   ${kv('Close hari spike',fmt(sp.c))}
+   ${kv('Net hari spike',sgn(sp.net)+' lot',cls(sp.net))}
+   ${kv('Volume sesudah spike',fmt(volSes)+' lot ('+sisaPct.toFixed(0)+'% dari spike)')}
+   ${kv('Net sesudah spike',sgn(netSes)+' lot',cls(netSes))}
+   ${kv('Harga dari spike',fmt(sp.c)+' → '+fmt(akhir)+' ('+(pctSpike>=0?'+':'')+pctSpike.toFixed(1)+'%)',cls(pctSpike))}
+  </div>
+  <div class="bar"><i style="width:${tot?naik/tot*100:0}%;background:#22c55e;float:left"></i><i style="width:${tot?turun/tot*100:0}%;background:#ef4444;float:left"></i></div>
+  <div class="small">Hijau = volume hari naik, merah = volume hari turun.</div>
+ </div>
+ <div class="card"><div style="font-weight:800;margin-bottom:6px">Baca</div><div id="baca">${baca}</div>
+  <div class="row" style="margin-top:10px"><button id="copy">📋 Salin buat tanya AI</button></div>
+ </div>
+ <div class="card" style="padding:6px 14px"><table>
+  <tr><th>Tanggal</th><th>Close</th><th>Change</th><th>Volume (lot)</th><th>Net</th></tr>
+  ${[...d].reverse().map(r=>`<tr class="${r===sp?'spike':''}"><td>${dstr(r.t)}${r===sp?' ⚡':''}</td><td>${fmt(r.c)}</td><td class="${cls(r.chg)}">${r.chg>=0?'+':''}${r.chg.toFixed(2)}%</td><td>${fmt(r.v)}</td><td class="${cls(r.net)}">${sgn(r.net)}</td></tr>`).join('')}
+ </table></div>
+ <div class="small">Net per hari = volume × (close − open) ÷ (high − low). Ini perkiraan dari candle, bukan data broker/bandar. Bukan ajakan jual/beli, cuma kasih kompas, kamu yang tentukan arahnya. DYOR!</div>`;
+ lastText=`Hitung barang ${tk} ${dstr(d[0].t)} s/d ${dstr(d[d.length-1].t)} (${d.length} hari bursa)\nHarga terakhir ${fmt(akhir)} (${pctAwal.toFixed(1)}% dari awal periode)\nTotal volume ${fmt(tot)} lot, rata-rata ${fmt(avg)} lot/hari\nVolume naik ${fmt(naik)} lot, volume turun ${fmt(turun)} lot\nNet akumulasi ${sgn(net)} lot (${(net/tot*100).toFixed(1)}% dari total), net tanpa spike ${sgn(netTanpa)} lot\nSpike terbesar ${dstr(sp.t)} ${fmt(sp.v)} lot close ${fmt(sp.c)}, net hari spike ${sgn(sp.net)} lot\nSesudah spike volume ${fmt(volSes)} lot (${sisaPct.toFixed(0)}% dari spike), net sesudah spike ${sgn(netSes)} lot\nHarga dari spike ${fmt(sp.c)} -> ${fmt(akhir)} (${pctSpike.toFixed(1)}%)\nMenurutmu barangnya masih di dalam atau sudah keluar? Jelaskan singkat pakai angka di atas, jangan mengarang data broker.`;
+ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(lastText);$('copy').textContent='✅ Tersalin';}
+  catch(e){prompt('Salin manual:',lastText)}};
+}
+hitung();
+</script></body></html>
