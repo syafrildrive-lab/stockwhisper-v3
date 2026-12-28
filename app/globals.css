@@ -330,3 +330,12 @@ img,canvas,svg,video{max-width:100%}
 @media(min-width:761px) and (max-width:1024px){
  .ailist{grid-template-columns:repeat(2,1fr)}
 }
+
+/* radar: kolom sama tinggi, 6 kartu kelihatan, sisa scroll di kolom */
+@media(min-width:761px){
+ .main .kolomwrap{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;overflow:visible!important;align-items:start!important}
+ .main .kolomwrap .kolom{width:auto!important;min-width:0!important;max-width:100%!important;height:648px;overflow-y:auto;scrollbar-width:thin}
+}
+@media(min-width:1101px){
+ .main .kolomwrap{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
