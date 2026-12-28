@@ -847,10 +847,10 @@ export default function ChartTV({ ticker, onTicker }) {
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         {(() => { const tampilTf = ["D", "W", "M", "3M", "6M", "12M"].filter(t => tfFav.includes(t) || t === tf); return (<>
           {tampilTf.map(t => (
-            <button key={t} onClick={() => { if (tampilTf.length === 1) setMenuTf(!menuTf); else { setStatus(""); setTf(t); } }} style={{ background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
+            <button key={t} onClick={() => { if (tampilTf.length === 1) setMenuTf(!menuTf); else { setStatus(""); setTf(t); } }} style={{ flexShrink: 0, background: tf === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tf === t ? (terang ? "#131722" : "#fff") : "#787b86", border: 0, borderRadius: 6, padding: "6px 7px", fontSize: 13, cursor: "pointer" }}>{t}</button>
           ))}
-          {tampilTf.length > 1 && (
-            <button aria-label="Semua timeframe" onClick={() => { setMenuTf(!menuTf); setMenuTipe(false); }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
+          {true && (
+            <button aria-label="Semua timeframe" onClick={() => { setMenuTf(!menuTf); setMenuTipe(false); }} style={{ flexShrink: 0, background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
               <svg width="12" height="12" viewBox="0 0 12 12" style={{ transform: menuTf ? "rotate(180deg)" : "rotate(0deg)", transition: "transform .2s ease" }}><polyline points="2,4 6,8 10,4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           )}
@@ -858,10 +858,10 @@ export default function ChartTV({ ticker, onTicker }) {
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         {(() => { const tampilTipe = TIPE.filter(([t]) => tipeFav.includes(t) || t === tipe); return (<>
           {tampilTipe.map(([t, label]) => (
-            <button key={t} title={label} aria-label={label} onClick={() => { if (tampilTipe.length === 1) { setMenuTipe(!menuTipe); setMenuTf(false); } else pilihTipe(t); }} style={{ background: tipe === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tipe === t ? "#26a69a" : "#787b86", border: 0, borderRadius: 6, padding: "6px 6px", cursor: "pointer", display: "flex", alignItems: "center" }}><IkonTipe t={t} /></button>
+            <button key={t} title={label} aria-label={label} onClick={() => { if (tampilTipe.length === 1) { setMenuTipe(!menuTipe); setMenuTf(false); } else pilihTipe(t); }} style={{ flexShrink: 0, background: tipe === t ? (terang ? "#e0e3eb" : "#2a2e39") : "transparent", color: tipe === t ? "#26a69a" : "#787b86", border: 0, borderRadius: 6, padding: "6px 6px", cursor: "pointer", display: "flex", alignItems: "center" }}><IkonTipe t={t} /></button>
           ))}
-          {tampilTipe.length > 1 && (
-            <button aria-label="Semua tipe chart" onClick={() => { setMenuTipe(!menuTipe); setMenuTf(false); }} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
+          {true && (
+            <button aria-label="Semua tipe chart" onClick={() => { setMenuTipe(!menuTipe); setMenuTf(false); }} style={{ flexShrink: 0, background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 4px", cursor: "pointer", display: "flex", alignItems: "center" }}>
               <svg width="12" height="12" viewBox="0 0 12 12" style={{ transform: menuTipe ? "rotate(180deg)" : "rotate(0deg)", transition: "transform .2s ease" }}><polyline points="2,4 6,8 10,4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           )}
@@ -878,7 +878,7 @@ export default function ChartTV({ ticker, onTicker }) {
         <button onClick={() => setPineBuka(true)} style={{ flexShrink: 0, background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}><svg width="22" height="22" viewBox="0 0 26 26" fill="none" style={{ display: "block" }}><defs><linearGradient id="pineGrad" x1="0" y1="0" x2="26" y2="26"><stop offset="0" stopColor="#a855f7" /><stop offset="1" stopColor="#2962ff" /></linearGradient></defs><path d="M13 3.5 L17.5 9 H15 L18.5 13.5 H16 L19.5 18 H14.5 V21.5 H11.5 V18 H6.5 L10 13.5 H7.5 L11 9 H8.5 Z" stroke="url(#pineGrad)" strokeWidth="1.7" strokeLinejoin="round" /><path d="M4.5 20 L10.5 14 L13.5 16.5 L20.5 9.5 M17 9.5 H20.5 V13" stroke="#4f6df5" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 4 V7 M2.5 5.5 H5.5" stroke="#2f80ed" strokeWidth="1.8" strokeLinecap="round" /><path d="M22 2.5 V5.5 M20.5 4 H23.5" stroke="#a855f7" strokeWidth="1.8" strokeLinecap="round" /><path d="M22 20.5 V23.5 M20.5 22 H23.5" stroke="#f23645" strokeWidth="1.8" strokeLinecap="round" /></svg></button>
         <ChartSettingsButton onClick={atur.open} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }} />
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
-        <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
+        <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ flexShrink: 0, background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
       {(menuTf || menuTipe) && <div onClick={() => { setMenuTf(false); setMenuTipe(false); }} style={{ position: "fixed", inset: 0, zIndex: 59 }} />}
         {menuTf && (
