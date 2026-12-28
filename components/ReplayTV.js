@@ -185,7 +185,8 @@ const CSS = `
 .rp-date small.rp-salah{color:var(--down);font-size:12px}
 .rp-go{height:30px;padding:0 12px;border:0;border-radius:4px;background:#2962ff;color:#fff;font-weight:600}
 .rp-cut{position:absolute;left:0;top:0;bottom:28px;z-index:30;cursor:crosshair;touch-action:none}
-.rp-cut-line{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #2962ff;pointer-events:none}
+.rp-cut-gunting{position:absolute;transform:translate(-50%,-50%) rotate(-90deg);font-size:17px;line-height:1;color:#131722;pointer-events:none;z-index:2;text-shadow:0 0 4px #fff,0 0 4px #fff}
+.rp-cut-line{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #2962ff;pointer-events:none}
 .rp-cut-shade{position:absolute;top:0;bottom:0;right:0;background:#2962ff14;pointer-events:none}
 .rp-cut-tag{position:absolute;top:44px;transform:translateX(-50%);background:#2962ff;color:#fff;font-size:11px;padding:2px 6px;border-radius:3px;white-space:nowrap;pointer-events:none}
 .rp-cut-hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--raised);color:var(--text);border:1px solid #2962ff;border-radius:6px;padding:5px 10px;font-size:12px;white-space:nowrap}
@@ -278,7 +279,7 @@ function Potong({ chart, bars, onPilih, batal }) {
     const lg = chart.timeScale().coordinateToLogical(e.clientX - r.left);
     if (lg == null) return null;
     const i = Math.max(0, Math.min(bars.length - 1, Math.round(lg)));
-    return { i, x: chart.timeScale().logicalToCoordinate(i) ?? e.clientX - r.left };
+    return { i, x: chart.timeScale().logicalToCoordinate(i) ?? e.clientX - r.left, y: e.clientY - r.top };
   };
   return (
     <div className="rp-cut" style={{ right: lebarSkala }}
@@ -288,6 +289,7 @@ function Potong({ chart, bars, onPilih, batal }) {
       {titik && <>
         <div className="rp-cut-shade" style={{ left: titik.x }} />
         <div className="rp-cut-line" style={{ left: titik.x }} />
+          <div className="rp-cut-gunting" style={{ left: titik.x, top: titik.y ?? "50%" }}>✂</div>
         <div className="rp-cut-tag" style={{ left: titik.x }}>{bars[titik.i] && tanggalTeks(bars[titik.i].time)}</div>
       </>}
       <div className="rp-cut-hint" onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>Klik untuk memotong bar · <button onClick={batal}>Batal</button></div>
