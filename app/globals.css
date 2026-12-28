@@ -281,3 +281,29 @@ html,body{overflow-x:hidden}
 .beritarow small{display:block;color:var(--dim);margin-bottom:3px}
 .beritarow b{font-size:15px;line-height:1.45;font-weight:650}
 .beritarow:hover b{color:var(--green)}
+/* === fit layar HP/tablet/laptop: anti goyang kiri-kanan === */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+.shell,.content,.main{max-width:100%;min-width:0}
+.main>*{min-width:0;max-width:100%}
+.main>main{padding:0!important;max-width:100%;min-width:0}
+img,canvas,svg,video{max-width:100%}
+.row,.watchrow,.panel,.conf,.stat,.kolom,.kartu{min-width:0;max-width:100%}
+.watchrow>div{min-width:0}
+.metric{min-width:0}
+.kartuangka>span{min-width:0;overflow:hidden}
+.kartuangka b{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.radargrid{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.confgrid{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.ailist{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.detail{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))}
+.topbar{min-width:0}.topsearch{min-width:0}
+@media(min-width:761px) and (max-width:1024px){
+ .side{width:160px;padding:16px 10px}
+ .main{padding:12px}
+ .grid2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+}
+@media(max-width:760px){
+ .main{padding:10px 10px 84px}
+ .drawer{width:100%;max-width:100%}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+}
