@@ -100,10 +100,6 @@ export default function Nav(){
         <span className="up">+30,42 (+0,42%)</span>
         <div className="sidefoot">PROTOTIPE<br/>data contoh</div></div>
       </div>
-      <div className="sidestrip" aria-hidden="true">
-       <span className="stripico">{aktif[2]}</span>
-       <span className="striptxt">STOCKWHISPER</span>
-      </div>
      </div>
     )}
    </div>
