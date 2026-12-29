@@ -36,6 +36,7 @@ export function Topbar(){
 export default function Nav(){
  const path=usePathname();
  const [open,setOpen]=useState(false);
+ const [collapsed,setCollapsed]=useState(false);
  const navRef=useRef(null),[pill,setPill]=useState(null);
  useEffect(()=>{setOpen(false);},[path]);
  useEffect(()=>{
@@ -48,7 +49,7 @@ export default function Nav(){
   atur();
   window.addEventListener("resize",atur);
   return ()=>window.removeEventListener("resize",atur);
- },[path]);
+ },[path,collapsed,open]);
  useEffect(()=>{
   const toggle=()=>setOpen(o=>!o);
   window.addEventListener("sw-menu",toggle);
@@ -63,19 +64,49 @@ export default function Nav(){
   return ()=>{window.removeEventListener("sw-menu",toggle);
    window.removeEventListener("touchstart",ts);window.removeEventListener("touchend",te);};
  },[]);
+ const aktif=MENU.find(m=>m[0]===path)||MENU[0];
  return <>
   {open&&<div className="menuback" onClick={()=>setOpen(false)}/>}
-  <aside className={"side"+(open?" open":"")}>
-    <div className="logo">STOCK<span>WHISPER</span></div>
-    <div className="tag">IDX SCREENER RADAR</div>
-    <nav ref={navRef}>
-     {pill&&<span className="menupill" aria-hidden="true" style={{transform:`translate(${pill.x}px,${pill.y}px)`,width:pill.w,height:pill.h}}/>}
-     {MENU.map(([href,label,icon])=>
-      <Link key={href} href={href} className={"menu"+(path===href?" on":"")}>
-        <i>{icon}</i>{label}</Link>)}</nav>
-    <div className="sideihsg"><small>IHSG</small><b>7.284,15</b>
-      <span className="up">+30,42 (+0,42%)</span>
-      <div className="sidefoot">PROTOTIPE<br/>data contoh</div></div>
+  <div className={"sidegap"+(collapsed?" mini":"")} aria-hidden="true"/>
+  <aside className={"side"+(open?" open":"")+(collapsed?" mini":"")}>
+   <div className="sideglass">
+    {collapsed?(
+     <div className="railbody">
+      <button type="button" className="railbtn expandbtn" aria-label="Mengembangkan sidebar" title="Mengembangkan sidebar" onClick={()=>setCollapsed(false)}>{">"}</button>
+      <nav className="railnav">
+       {MENU.map(([href,label,icon])=>
+        <Link key={href} href={href} title={label} aria-label={label} className={"railmenu"+(path===href?" on":"")}>
+         <i>{icon}</i></Link>)}
+      </nav>
+     </div>
+    ):(
+     <div className="panelwrap">
+      <div className="sidebody">
+       <div className="sidehead">
+        <div className="logodot" aria-hidden="true">S</div>
+        <div className="logotxt">
+         <div className="logo">STOCK<span>WHISPER</span></div>
+         <div className="tag">IDX SCREENER RADAR</div>
+        </div>
+        <button type="button" className="sidebtn collapsebtn" aria-label="Menciutkan sidebar" title="Menciutkan sidebar" onClick={()=>setCollapsed(true)}>{"<"}</button>
+       </div>
+       <nav className="menunav" ref={navRef}>
+        {pill&&<span className="menupill" aria-hidden="true" style={{transform:`translate(${pill.x}px,${pill.y}px)`,width:pill.w,height:pill.h}}/>}
+        {MENU.map(([href,label,icon])=>
+         <Link key={href} href={href} className={"menu"+(path===href?" on":"")}>
+          <i>{icon}</i>{label}</Link>)}
+       </nav>
+       <div className="sideihsg"><small>IHSG</small><b>7.284,15</b>
+        <span className="up">+30,42 (+0,42%)</span>
+        <div className="sidefoot">PROTOTIPE<br/>data contoh</div></div>
+      </div>
+      <div className="sidestrip" aria-hidden="true">
+       <span className="stripico">{aktif[2]}</span>
+       <span className="striptxt">STOCKWHISPER</span>
+      </div>
+     </div>
+    )}
+   </div>
   </aside>
   <nav className="bottomnav">{MENU.map(([href,label,icon])=>
     <Link key={href} href={href} className={path===href?"on":""}>
