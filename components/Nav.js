@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {STOCKS} from "@/lib/data";
 const MENU=[["/","Dashboard","▦"],["/radar","Radar","◎"],["/charttv","Chart","⌁"],["/watchlist","Watchlist","★"]];
 export function Topbar(){
@@ -36,7 +36,19 @@ export function Topbar(){
 export default function Nav(){
  const path=usePathname();
  const [open,setOpen]=useState(false);
+ const navRef=useRef(null),[pill,setPill]=useState(null);
  useEffect(()=>{setOpen(false);},[path]);
+ useEffect(()=>{
+  const atur=()=>{
+   const nav=navRef.current,el=nav?.querySelector(".menu.on");
+   if(!nav||!el){setPill(null);return;}
+   const a=el.getBoundingClientRect(),b=nav.getBoundingClientRect();
+   setPill({x:a.left-b.left,y:a.top-b.top,w:a.width,h:a.height});
+  };
+  atur();
+  window.addEventListener("resize",atur);
+  return ()=>window.removeEventListener("resize",atur);
+ },[path]);
  useEffect(()=>{
   const toggle=()=>setOpen(o=>!o);
   window.addEventListener("sw-menu",toggle);
@@ -56,7 +68,9 @@ export default function Nav(){
   <aside className={"side"+(open?" open":"")}>
     <div className="logo">STOCK<span>WHISPER</span></div>
     <div className="tag">IDX SCREENER RADAR</div>
-    <nav>{MENU.map(([href,label,icon])=>
+    <nav ref={navRef}>
+     {pill&&<span className="menupill" aria-hidden="true" style={{transform:`translate(${pill.x}px,${pill.y}px)`,width:pill.w,height:pill.h}}/>}
+     {MENU.map(([href,label,icon])=>
       <Link key={href} href={href} className={"menu"+(path===href?" on":"")}>
         <i>{icon}</i>{label}</Link>)}</nav>
     <div className="sideihsg"><small>IHSG</small><b>7.284,15</b>
