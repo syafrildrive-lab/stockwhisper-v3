@@ -611,6 +611,7 @@ const [CATS2,ROWS]=JSON.parse($('sw-cat').textContent),GR=['All','Standard','Com
 const LIB=ROWS.map(([name,c,g,id,f])=>({name,cat:CATS2[c],g,id,file:f.length==8?`${id}-${f}.js`:f})),BY=Object.fromEntries(LIB.map(x=>[x.id,x]));
 const inst={},pending={},busy=new Set(),mods={},fav=new Set(load('sw-lib-fav',[]));
 let q='',chip=0,lsTop=0,saved='',editing='';
+window.resetCari=()=>{q='';chip=0;lsTop=0};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),hex=c=>/^#[0-9a-f]{6}/i.test(c)?c.slice(0,7):'#4a8cff';
 const vis=id=>typeof shown!='function'||shown(cfg[id]);
 const uid=b=>{let n=1;while(inst[`${b}#${n}`]||pending[`${b}#${n}`])n++;return`${b}#${n}`};
@@ -835,8 +836,9 @@ const ui1=ui;ui=()=>{if($('vl'))lsTop=$('vl').scrollTop;ui1();if(kind!='fx')retu
  if(!SW.about?.siap())SW.about?.muat(render);
  if(tab=='Favorit'){$('sheet').insertAdjacentHTML('beforeend','<div id="favx"></div>');$('favx').onclick=click;return render()}
  const box=$('ind-list');if(!box)return;
- box.innerHTML=`<input id="sq" type="search" placeholder="Search indicators" value="${esc(q)}"><small>${LIB.length.toLocaleString('id-ID')} indicators</small><div id="chips">${GR.map((g,i)=>`<button class="${i==chip?'on':''}" data-c="${i}">${g}</button>`).join('')}</div><div id="vl"><div></div></div>`;
- $('sq').oninput=e=>{q=e.target.value;$('vl').scrollTop=0;render()};
+ box.innerHTML=`<div id="sqw"><input id="sq" type="search" placeholder="Search indicators" value="${esc(q)}"><button id="sqx" type="button" aria-label="Hapus pencarian" ${q?'':'hidden'}>✕</button></div><small>${LIB.length.toLocaleString('id-ID')} indicators</small><div id="chips">${GR.map((g,i)=>`<button class="${i==chip?'on':''}" data-c="${i}">${g}</button>`).join('')}</div><div id="vl"><div></div></div>`;
+ $('sqx').onclick=()=>{q=$('sq').value='';$('sqx').hidden=true;$('vl').scrollTop=0;render()};
+ $('sq').oninput=e=>{q=e.target.value;$('sqx').hidden=!q;$('vl').scrollTop=0;render()};
  $('chips').onclick=e=>{const c=e.target.dataset.c;if(c!=null){chip=+c;lsTop=0;$('vl').scrollTop=0;ui()}};
  $('vl').onclick=click;render();$('vl').scrollTop=lsTop};
 
@@ -1363,5 +1365,12 @@ addEventListener('pointerup',usai);addEventListener('pointercancel',usai);
 addEventListener('click',e=>{if(telan){telan=false;e.stopPropagation();e.preventDefault()}},true);
 rbd.onclick=()=>setRail(false);
 if(sempit.matches){r.hidden=true;rBuka=false;ui()}rg.hidden=true;sisa()})();
+</script>
+<style>
+#sqw{position:relative}#sqw #sq{padding-right:44px}#sq::-webkit-search-cancel-button{display:none}
+#sqx{position:absolute;right:6px;top:50%;margin-top:-15px;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:50%;font-size:13px}
+</style>
+<script>
+const sheetR=sheet;sheet=k=>{if(k=='fx'){$('sheet').innerHTML='';window.resetCari();tab='Bawaan'}sheetR(k)};
 </script>
 </body></html>
