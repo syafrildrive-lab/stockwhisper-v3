@@ -17,7 +17,7 @@ header{display:flex;align-items:center;gap:8px;padding:4px 8px}header span{flex:
 nav{display:flex;gap:12px;padding:0 12px;border-bottom:1px solid #252a3b}nav .on{border-bottom:2px solid #fff}
 main{flex:1;display:flex;min-height:0;position:relative}
 #rail{width:42px;display:flex;flex-direction:column;overflow-y:auto;border-right:1px solid #252a3b}#rail button{flex-shrink:0}#rail .low{margin-top:auto}
-#wrap{flex:1;position:relative;min-width:0;overflow:hidden}#ch,canvas{position:absolute;inset:0;width:100%;height:100%}canvas{z-index:3;pointer-events:none;touch-action:none}
+#wrap{flex:1;position:relative;min-width:0;overflow:hidden}#ch,#cv{position:absolute;inset:0;width:100%;height:100%}#ch{z-index:0;touch-action:none}#cv{z-index:3;pointer-events:none;touch-action:none}
 #lg{position:absolute;top:4px;left:6px;z-index:4;pointer-events:none;font-size:11px}
 .on{color:#c58cff}#rail .on,.g .on{background:#3a3560;border-radius:8px}
 #sub{position:absolute;left:42px;top:0;max-height:100%;overflow-y:auto;z-index:9;background:#1c2030;width:230px}
@@ -41,8 +41,6 @@ h3{font-size:14px;margin:8px 0}.g{display:grid;grid-template-columns:repeat(4,1f
 <div id="sub" hidden></div></main>
 <footer id="bar"></footer>
 <div id="back" hidden><div id="sheet"></div></div>
-<!-- DATA BBCA: tempel JSON mentah Yahoo (chart?range=1y&interval=1d) di antara tag di bawah. Kosong = data simulasi. -->
-<script type="application/json" id="sw-bbca"></script>
 <script>
 const $=i=>document.getElementById(i),n=(x,y)=>`M${x-2} ${y}a2 2 0 104 0a2 2 0 10-4 0`;
 const ic=p=>`<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
@@ -73,26 +71,16 @@ const series=chart.addCandlestickSeries({priceFormat:{type:'custom',minMove:1,fo
 const ts=chart.timeScale();
 window.SW={chart,series,candles,setCandles};
 function setCandles(a){candles=SW.candles=a;series.setData(a);ts.applyOptions({rightOffset:3,barSpacing:Math.max(4,$('ch').clientWidth/(a.length+4))});ts.fitContent();legend(a.at(-1))}
-function yahooBars(){try{const t=$('sw-bbca').textContent.trim();if(!t)return[];const r=JSON.parse(t).chart.result[0],q=r.indicators.quote[0],off=r.meta.gmtoffset??25200;
- return r.timestamp.map((t,i)=>({time:Math.floor((t+off)/86400)*86400,open:q.open[i],high:q.high[i],low:q.low[i],close:q.close[i],volume:q.volume[i]||0})).filter(c=>[c.open,c.high,c.low,c.close].every(Number.isFinite)).filter((c,i,a)=>!i||c.time>a[i-1].time)}catch(e){console.warn('data BBCA tidak terbaca',e);return[]}}
-let simulasi=true,rentang='1Y';
-const JENDELA={'1M':1,'3M':3,'6M':6,'1Y':12};
-function pasRentang(){const L=candles.length-1;if(L<1)return;if(['1m','5m','1h'].includes(tf))return ts.fitContent();
- let from=0;if(rentang!='All'){const d=new Date(candles[L].time*1000);let awal;
-  if(rentang=='YTD')awal=Date.UTC(d.getUTCFullYear(),0,1)/1000;else if(rentang=='5D')awal=base[Math.max(0,base.length-5)].time;else{d.setUTCMonth(d.getUTCMonth()-(JENDELA[rentang]||12));awal=d.getTime()/1000}
-  from=Math.max(0,candles.findIndex(c=>c.time>=awal))}
- ts.setVisibleLogicalRange({from:from-.5,to:L+3})}
 function init(){
- const asli=ticker=='BBCA'?yahooBars():[];simulasi=asli.length<2;
  let s=[...ticker].reduce((a,c)=>a*31+c.charCodeAt(0),7)%2147483647,p=5000+s%2000;const r=()=>(s=s*16807%2147483647)/2147483647;
- base=asli;if(simulasi)for(let t=Date.UTC(2016,0,4)/1000;t<=Date.now()/1000;t+=86400){if([0,6].includes(new Date(t*1000).getUTCDay()))continue;const o=p,c=Math.max(500,o+(r()-.495)*130);base.push({time:t,open:Math.round(o),close:Math.round(c),high:Math.round(Math.max(o,c)+r()*50),low:Math.round(Math.min(o,c)-r()*50),volume:Math.round(r()*1e7)});p=c}
+ base=[];for(let t=Date.UTC(2016,0,4)/1000;t<=Date.now()/1000;t+=86400){if([0,6].includes(new Date(t*1000).getUTCDay()))continue;const o=p,c=Math.max(500,o+(r()-.495)*130);base.push({time:t,open:Math.round(o),close:Math.round(c),high:Math.round(Math.max(o,c)+r()*50),low:Math.round(Math.min(o,c)-r()*50),volume:Math.round(r()*1e7)});p=c}
  window.simDay=(d,step)=>{let s=(d.time+step)%2147483646+1,p=d.open;const r=()=>(s=s*16807%2147483647)/2147483647,n=Math.round(420/step),amp=(d.high-d.low)/Math.sqrt(n),hiAt=Math.floor(r()*n),loAt=(hiAt+Math.ceil(n/2))%n,clamp=x=>Math.round(Math.max(d.low,Math.min(d.high,x)));
   return Array.from({length:n},(_,i)=>{const o=clamp(p),c=i==n-1?d.close:clamp(o+(d.close-o)/(n-i)+(r()-.5)*amp);p=c;return{time:d.time+32400+i*step*60,open:o,close:c,high:i==hiAt?d.high:clamp(Math.max(o,c)+r()*amp/3),low:i==loAt?d.low:clamp(Math.min(o,c)-r()*amp/3),volume:Math.round(d.volume/n*(.5+r()))}})};
  setTf(tf)}
 function setTf(v){tf=v;const m={'1M':1,'3M':3,'6M':6,'1Y':12}[v],out=[];let key;
  for(const b of base){const d=new Date(b.time*1000),k=v=='1D'?b.time:v=='1W'?Math.floor((b.time/86400+3)/7):Math.floor((d.getUTCFullYear()*12+d.getUTCMonth())/m);
   if(k!==key){out.push({...b});key=k}else{const a=out.at(-1);a.high=Math.max(a.high,b.high);a.low=Math.min(a.low,b.low);a.close=b.close;a.volume+=b.volume}}
- if(!rentang||rentang=='1D')rentang='1Y';hist=out;setCandles(out);pasRentang();ui()}
+ hist=out;setCandles(out.slice(-90));ui()}
 function legend(c){if(!c)return;const p=(c.close/c.open-1)*100,col=p<0?'#ef5350':'#26a69a';
  $('lg').innerHTML=`${ticker} · ${tf}<br><span style="color:${col}">O ${fmt(c.open)} H ${fmt(c.high)} L ${fmt(c.low)} C ${fmt(c.close)} ${p.toFixed(2)}%</span>`;
  const a=candles.at(-1),q=(a.close/(candles.at(-2)||a).close-1)*100;$('tk').textContent=ticker+' ▾';$('px').textContent=fmt(a.close)+' '+q.toFixed(2)+'%';$('px').style.color=q<0?'#ef5350':'#26a69a'}
@@ -199,7 +187,7 @@ const pill=(a,t,on)=>`<button class="${on?'on':''}" onclick="act('${a}')">${t}</
 let kind='',tab='Bawaan';
 function sheet(k){kind=k;$('back').hidden=false;ui()}
 function body(){
- if(kind=='tf')return'<h3>Interval</h3><div class="pills">'+[['1m','1 menit'],['5m','5 menit'],['1h','1 jam'],['1D','1 hari'],['1W','1 minggu'],['1M','1 bulan'],['3M','3 bulan'],['6M','6 bulan']].map(([v,t])=>`<button class="${v==tf?'on':''}" onclick="$('back').hidden=true;setTf('${v}')">${t}</button>`).join('')+'</div>';
+ if(kind=='tf')return'<h3>Interval</h3><div class="pills">'+['1D','1W','1M','3M','6M','1Y'].map(v=>`<button class="${v==tf?'on':''}" onclick="$('back').hidden=true;setTf('${v}')">${v}</button>`).join('')+'</div>';
  if(kind=='fx')return`<div class="pills">${['Bawaan','Custom','Favorit'].map(v=>`<button class="${v==tab?'on':''}" onclick="tab='${v}';ui()">${v}</button>`).join('')}<button onclick="$('back').hidden=true">Tutup</button></div>${tab=='Bawaan'?'<div id="ind-list"></div>':tab=='Custom'?'<div class="pills"><button>+ Tambah</button></div>':''}`;
  if(kind!='draw')return'<h3>&nbsp;</h3>';
  const first=[['cursor'],['trend','Trendline'],['hline','Horizontal'],['vline','Vertical'],['ray'],['rect'],['fib','Fibonacci'],['brush'],['text'],['arrow'],['measure'],['eraser']],used=first.map(v=>v[0]);
@@ -361,8 +349,8 @@ function paint(move){
  if(move)ts.scrollToPosition(+CS.space,false);
  wm.textContent=CS.wm?ticker:'';marks();legend(candles.at(-1));indLegend()}
 ts.subscribeVisibleLogicalRangeChange(marks);
-const legend0=legend;legend=c=>{if(!c)return;legend0(c);const i=candles.findIndex(x=>x.time===c.time),p=(c.close/(i>0?candles[i-1].close:c.open)-1)*100;
- $('lg').innerHTML=`${CS.logo?`<i style="display:inline-block;width:16px;height:16px;border-radius:8px;background:#2962ff;font:700 8px/16px system-ui;text-align:center">${ticker.slice(0,2)}</i> `:''}<b>${ticker}</b> ${CS.company?NAMES[ticker]||'':''} · ${tf}${simulasi||['1m','5m','1h'].includes(tf)?' <b style="color:#f5a623">SIMULASI</b>':''}<br><span style="color:${p<0?CS.body.down:CS.body.up}">${CS.ohlc?`O ${fmt(c.open)} H ${fmt(c.high)} L ${fmt(c.low)} C ${fmt(c.close)} `:''}${CS.vol?`Vol ${(c.volume/1e6).toFixed(1)}M `:''}${CS.ret?p.toFixed(2)+'%':''}</span>`};
+const legend0=legend;legend=c=>{if(!c)return;legend0(c);const p=(c.close/c.open-1)*100;
+ $('lg').innerHTML=`${CS.logo?`<i style="display:inline-block;width:16px;height:16px;border-radius:8px;background:#2962ff;font:700 8px/16px system-ui;text-align:center">${ticker.slice(0,2)}</i> `:''}<b>${ticker}</b> ${CS.company?NAMES[ticker]||'':''} · ${tf}<br><span style="color:${p<0?CS.body.down:CS.body.up}">${CS.ohlc?`O ${fmt(c.open)} H ${fmt(c.high)} L ${fmt(c.low)} C ${fmt(c.close)} `:''}${CS.vol?`Vol ${(c.volume/1e6).toFixed(1)}M `:''}${CS.ret?p.toFixed(2)+'%':''}</span>`};
 const indLegend0=indLegend;indLegend=t=>{indLegend0(t);il.querySelectorAll('.il').forEach(r=>{const s=r.querySelector('span');if(!CS.inputs)s.textContent=s.textContent.split(' ')[0];if(!CS.values)r.querySelectorAll('b').forEach(e=>e.remove())})};
 const applyI=apply;apply=k=>{applyI(k);on[k].s.forEach(s=>s.applyOptions({lastValueVisible:CS.ind}));on[k].c?.applyOptions({layout:{background:{color:CS.bg},fontSize:+CS.size}})};
 const setC=setCandles;setCandles=a=>{painted=false;setC(a);paint(true)};SW.setCandles=setCandles;
@@ -431,6 +419,9 @@ chevIcon();legend(candles.at(-1));indLegend();
 </style>
 <script>
 const bodyT=body;body=()=>kind!='tree'?bodyT():bodyT().replace('<h3>Object Tree</h3>',`<div class="row"><h3 style="flex:1">Object Tree</h3><button aria-label="Tutup" onclick="$('back').hidden=true">${ic('M6 6l12 12M18 6L6 18')}</button></div>`).replace(/class="row"><button onclick="pickObj/g,'class="row tr"><button onclick="pickObj');
+let swipeY=null;
+$('sheet').addEventListener('touchstart',e=>{swipeY=kind=='tree'&&$('sheet').scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+$('sheet').addEventListener('touchend',e=>{if(swipeY!==null&&kind=='tree'&&e.changedTouches[0].clientY-swipeY>60)$('back').hidden=true;swipeY=null},{passive:true});
 </script>
 <style>.il{height:32px;margin-bottom:3px;border-radius:8px;white-space:nowrap}.il button{display:inline-flex;align-items:center;justify-content:center;height:28px;min-height:28px}.il [aria-label="Setingan"] svg{width:15px;height:15px}</style>
 <style>
@@ -577,19 +568,19 @@ const sheetB=sheet;sheet=k=>{if(!$('back').hidden&&kind=='cfg')closeCfg();sheetB
 <script>
 const RG=(()=>{
 const STEP={'1m':1,'5m':5,'1h':60},el=document.createElement('div');el.id='go';el.hidden=true;document.body.append(el);
-const PRE=[['1D','1D · candle 1 menit (simulasi)','1m',1],['5D','5D · candle 5 menit (simulasi)','5m',5],['1M','1M · candle harian'],['3M','3M · candle harian'],['6M','6M · candle harian'],['YTD','YTD · candle harian'],['1Y','1Y · candle harian'],['All','Semua data · candle harian']];
+const PRE=[['5 years in 1 week intervals','1W',261],['1 year in 1 day intervals','1D',252],['3 months in 1 hour intervals','1h',63],['5 days in 5 minutes intervals','5m',5],['1 day in 1 minute intervals','1m',1]];
 const CAL='M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',CLK='M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 3';
-let tab='Date',msg='',v;
+let chosen=-1,tab='Date',msg='',v;
 function agg(tfv){const m={'1M':1,'3M':3,'6M':6,'1Y':12}[tfv],out=[];let key;
  for(const b of base){const d=new Date(b.time*1000),k=tfv=='1D'?b.time:tfv=='1W'?Math.floor((b.time/86400+3)/7):Math.floor((d.getUTCFullYear()*12+d.getUTCMonth())/m);
   if(k!==key){out.push({...b});key=k}else{const a=out.at(-1);a.high=Math.max(a.high,b.high);a.low=Math.min(a.low,b.low);a.close=b.close;a.volume+=b.volume}}return out}
 const intra=(tfv,days)=>days.flatMap(d=>simDay(d,STEP[tfv]));
 function show(tfv,list){tf=tfv;hist=list;sel=null;chart.applyOptions({timeScale:{timeVisible:!!STEP[tfv],secondsVisible:false}});setCandles(list);ui()}
 const view=(a,b)=>ts.setVisibleLogicalRange({from:a-.5,to:b+.5});
-const setTf0=setTf;setTf=tfv=>{if(STEP[tfv])return show(tfv,intra(tfv,base.slice(-5)));chart.applyOptions({timeScale:{timeVisible:false}});setTf0(tfv)};
-function preset(i){const[k,,tfv,n]=PRE[i];$('back').hidden=true;rentang=k;
-  if(tfv){chart.applyOptions({timeScale:{timeVisible:true}});show(tfv,intra(tfv,base.slice(-n)));ts.fitContent()}else setTf('1D')}
-const body0=body;body=()=>kind!='range'?body0():PRE.map((p,i)=>`<div class="row"><button class="${rentang==p[0]?'on':''}" onclick="RG.preset(${i})">${p[1]}</button><b style="width:30px;color:#2f80ff">${rentang==p[0]?'✓':''}</b></div>`).join('')+`<hr style="border-color:#3a4159"><div class="row"><button onclick="RG.open()">${ic(CAL)}Go to...</button></div>`;
+const setTf0=setTf;setTf=tfv=>{chosen=-1;if(STEP[tfv])return show(tfv,intra(tfv,base.slice(-5)));chart.applyOptions({timeScale:{timeVisible:false}});setTf0(tfv)};
+function preset(i){const[,tfv,n]=PRE[i];$('back').hidden=true;
+ const list=STEP[tfv]?intra(tfv,base.slice(-n)):agg(tfv);show(tfv,list);chosen=i;view(STEP[tfv]?0:Math.max(0,list.length-n),list.length-1)}
+const body0=body;body=()=>kind!='range'?body0():PRE.map((p,i)=>`<div class="row"><button onclick="RG.preset(${i})">${p[0]}</button><b style="width:30px;color:#2f80ff">${chosen==i?'✓':''}</b></div>`).join('')+`<hr style="border-color:#3a4159"><div class="row"><button onclick="RG.open()">${ic(CAL)}Go to...</button></div>`;
 const iso=t=>new Date(t*1000).toISOString().slice(0,10);
 const box=(k,type,icon)=>`<label class="pick"><span>${v[k]}</span>${ic(icon)}<input type="${type}" aria-label="${k}" value="${v[k]}" onclick="try{this.showPicker()}catch(e){}" onchange="RG.set('${k}',this.value)"></label>`;
 const pair=(d,t,label)=>`<div>${label}</div><div class="two">${box(d,'date',CAL)}${box(t,'time',CLK)}</div>`;
@@ -604,7 +595,7 @@ function go(){let a=tab=='Date'?stamp(v.d,v.t):stamp(v.d1,v.t1),b=tab=='Date'?a:
  let tfv=tf,list,note=out?'Di luar data, digeser ke terdekat':'';
  if(STEP[tfv]&&b-a>120*86400){tfv='1D';note='Rentang panjang, interval diubah ke 1D'}
  if(STEP[tfv]){let i=base.findIndex(x=>x.time+86400>a);if(i<0)i=base.length-1;let j=base.findLastIndex(x=>x.time<=b);j=Math.max(i,j);list=intra(tfv,base.slice(Math.max(0,i-5),j+6))}else list=agg(tfv);
- show(tfv,list);rentang='';close();
+ show(tfv,list);chosen=-1;close();
  const day=t=>STEP[tfv]?t:Math.floor(t/86400)*86400;
  let i=list.findIndex(x=>x.time>=day(a));if(i<0)i=list.length-1;
  if(tab=='Date'){if(i>0&&a-list[i-1].time<list[i].time-a)i--;view(i-45,i+45)}
@@ -1135,7 +1126,7 @@ function menu(){if($('tm'))return $('tm').remove();const m=document.createElemen
  m.onclick=e=>{const b=e.target.closest('button');if(b){m.remove();setType(b.dataset.k)}};document.body.append(m)}
 addEventListener('pointerdown',e=>{if(!e.target.closest('#tm,#bty'))$('tm')?.remove()},true);
 // wheel interval
-const IV=[['1m','1 menit'],['5m','5 menit'],['1h','1 jam'],['1D','1 hari'],['1W','1 minggu'],['1M','1 bulan'],['3M','3 bulan'],['6M','6 bulan']],N=IV.length-1;
+const IV=[['1m','1 menit'],['5m','5 menit'],['1h','1 jam'],['1D','1 hari'],['1W','1 minggu'],['1M','1 bulan'],['3M','3 bulan'],['6M','6 bulan'],['1Y','1 tahun']],N=IV.length-1;
 function wheel(){$('back').hidden=true;const w=document.createElement('div');w.id='wh';w.innerHTML=`<div id="whc"><div id="whl">${IV.map((v,i)=>`<div data-i="${i}">${v[1]}</div>`).join('')}</div></div>`;document.body.append(w);
  let out=false;const items=[...$('whl').children],label=()=>$('bar').children[1].querySelector('b');
  let pos=Math.max(0,IV.findIndex(v=>v[0]==tf)),mid=Math.round(pos),raf=0,d=null,auto=false,held=false;
@@ -1164,6 +1155,7 @@ const release=e=>{if(hold?.id!==e.pointerId)return;hold.w?.end(e.type=='pointeru
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
 bar.addEventListener('click',e=>{if(block){block=false;e.stopPropagation()}},true);
 bar.addEventListener('contextmenu',e=>e.preventDefault());
+const sh0=sheet;sheet=k=>k=='tf'?wheel():sh0(k);
 // screenshot
 function say(t){const m=document.createElement('div');m.textContent=t;m.style.cssText='position:fixed;left:12px;right:12px;bottom:70px;z-index:1400;background:#c0392b;color:#fff;border-radius:8px;padding:10px';document.body.append(m);setTimeout(()=>m.remove(),6000)}
 function texts(x,root,W0){const clear='rgba(0, 0, 0, 0)';[root,...root.querySelectorAll('*')].forEach(el=>{if(el.closest('button'))return;const s=getComputedStyle(el),r=el.getBoundingClientRect();if(s.visibility=='hidden'||!r.width)return;
@@ -1240,44 +1232,24 @@ DM.undo=()=>go(-1);
 })();
 </script>
 <style>
-/* Token tampilan: ganti di sini untuk menyamakan dengan stockwhisper-idx */
-:root{--ac:#2f80ff;--ac-bg:rgb(47 128 255/.24);--ac-fg:#9cc4ff;--rad:16px;--rad-b:10px;--bar:calc(40px + env(safe-area-inset-bottom))}
-html.lt{--ac-bg:rgb(47 128 255/.16);--ac-fg:#0b4fc4}
-@keyframes naik{from{transform:translateY(100%)}to{transform:none}}
-#sheet,#dm>div,#abt>section,#full,#go{animation:naik .26s cubic-bezier(.2,.8,.2,1)}
-#sheet,#dm>div,#abt>section,#full,#go{border-radius:var(--rad) var(--rad) 0 0}
-#sheet::before,#full::before,#go::before{content:'';display:block;flex:none;width:38px;height:4px;border-radius:2px;background:rgb(128 138 160/.6);margin:0 auto 8px}
-#full,#go{top:12%;bottom:var(--bar);padding-top:8px;box-shadow:0 -8px 30px rgb(0 0 0/.35)}
-#dm,#abt{bottom:var(--bar)}
-.pop.more{bottom:var(--bar)}
-button{transition:transform .08s,background-color .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
-button:active{transform:scale(.93)}
-.pills button,.g .t,#foot button{border-radius:var(--rad-b)}
-#rail button.on,.g .t.on,.pills button.on,#tm button.on,#sheet .row>button.on:first-child,#pill button.on{background:var(--ac-bg);color:var(--ac-fg);box-shadow:inset 0 0 0 1.5px var(--ac);border-radius:var(--rad-b)}
-#bar button{border-radius:var(--rad-b)}
-#bar button.act{background:var(--ac-bg);color:var(--ac-fg);border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
-#rail button.on svg,.g .t.on svg,#pill button.on svg,#bar button.act svg,#tm button.on svg{stroke:var(--ac-fg);stroke-width:1.8}
-header small,header b{white-space:nowrap}header small{font-size:11px}header span{min-width:0}
-@media (max-width:360px){header{padding-left:2px;padding-right:2px}header button{width:32px;min-width:32px}}
-@media (prefers-reduced-motion:reduce){#sheet,#dm>div,#abt>section,#full,#go{animation:none}button{transition:none}}
+#back #sheet{animation:naik .22s cubic-bezier(.2,.8,.2,1)}
+#back #sheet::before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:#8884;margin:-4px auto 8px}
+@keyframes naik{from{transform:translateY(100%)}}
+button:active{scale:.96;filter:brightness(1.3)}
 </style>
 <script>
-(()=>{
-// Geser turun untuk menutup. Hanya jalan kalau isi panel sudah di paling atas.
-function geser(el,tutup){let y=null,x=0,dy=0;
- el.addEventListener('touchstart',e=>{y=null;if(e.touches.length>1||e.target.closest('input,select,#chips'))return;
-  for(let n=e.target;n&&n!==el.parentElement;n=n.parentElement)if(n.scrollTop>0)return;
-  y=e.touches[0].clientY;x=e.touches[0].clientX;dy=0},{passive:true});
- el.addEventListener('touchmove',e=>{if(y===null)return;const d=e.touches[0].clientY-y;if(!dy&&(d<6||d<Math.abs(e.touches[0].clientX-x)))return;
-  dy=Math.max(0,d);el.style.transform=`translateY(${dy}px)`;if(e.cancelable)e.preventDefault()},{passive:false});
- const lepas=()=>{if(y===null)return;y=null;el.style.transform='';if(dy>70)tutup();dy=0};
- el.addEventListener('touchend',lepas);el.addEventListener('touchcancel',lepas)}
-const klikTutup=id=>()=>$(id).querySelector('[aria-label="Tutup"]')?.click();
-geser($('sheet'),()=>kind=='cfg'?closeCfg():$('back').hidden=true);
-geser($('full'),klikTutup('full'));geser($('go'),()=>RG.close());
-// Toolbar bawah tetap terlihat, jadi panel lain ditutup dulu sebelum membuka yang baru.
-const sh=sheet;sheet=k=>{if(!$('full').hidden)klikTutup('full')();RG.close();$('dm').hidden=true;$('abt').hidden=true;sh(k)};
-pasRentang();
-})();
+(()=>{const s=document.getElementById('sheet'),b=document.getElementById('back');let d=null;
+const tutup=()=>{if(kind=='cfg')closeCfg();else b.hidden=true};
+const atas=t=>{for(;t&&t!==s;t=t.parentElement)if(t.scrollTop>0)return false;return s.scrollTop<=0};
+const balik=()=>{s.style.transition='transform .2s ease-out';s.style.transform=''};
+s.addEventListener('touchstart',e=>{const t=e.touches[0];d=e.touches.length==1&&!e.target.closest('input[type=range]')&&atas(e.target)?{x:t.clientX,y:t.clientY,dy:0,on:false,s:[[e.timeStamp,t.clientY]]}:null},{passive:true});
+s.addEventListener('touchmove',e=>{if(!d)return;const t=e.touches[0],x=t.clientX-d.x,y=t.clientY-d.y;
+ if(!d.on){if(Math.abs(x)<4&&Math.abs(y)<4)return;if(y<=0||Math.abs(x)>y){d=null;return}d.on=true;s.style.transition='none'}
+ if(e.cancelable)e.preventDefault();d.dy=Math.max(0,y);s.style.transform=`translateY(${d.dy}px)`;
+ d.s.push([e.timeStamp,t.clientY]);while(d.s.length>2&&e.timeStamp-d.s[0][0]>100)d.s.shift()},{passive:false});
+const lepas=e=>{if(!d)return;const g=d;d=null;if(!g.on)return;
+ const[t0,y0]=g.s[0],[t1,y1]=g.s.at(-1),v=e.timeStamp-t1>80?0:(y1-y0)/Math.max(16,t1-t0);
+ if(e.type=='touchend'&&(g.dy>Math.min(140,s.offsetHeight*.35)||v>.6&&g.dy>24)){s.style.transition='transform .18s ease-in';s.style.transform='translateY(100%)';setTimeout(()=>{s.style.transition=s.style.transform='';tutup()},180)}else balik()};
+s.addEventListener('touchend',lepas);s.addEventListener('touchcancel',lepas)})();
 </script>
 </body></html>
