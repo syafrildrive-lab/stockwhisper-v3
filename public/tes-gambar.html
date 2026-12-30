@@ -611,6 +611,7 @@ const [CATS2,ROWS]=JSON.parse($('sw-cat').textContent),GR=['All','Standard','Com
 const LIB=ROWS.map(([name,c,g,id,f])=>({name,cat:CATS2[c],g,id,file:f.length==8?`${id}-${f}.js`:f})),BY=Object.fromEntries(LIB.map(x=>[x.id,x]));
 const inst={},pending={},busy=new Set(),mods={},fav=new Set(load('sw-lib-fav',[]));
 let q='',chip=0,lsTop=0,saved='',editing='';
+let jml=0;
 window.resetCari=()=>{q='';chip=0;lsTop=0};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),hex=c=>/^#[0-9a-f]{6}/i.test(c)?c.slice(0,7):'#4a8cff';
 const vis=id=>typeof shown!='function'||shown(cfg[id]);
@@ -816,16 +817,16 @@ const libRow=x=>{const n=jumlah(x.id);return baris(x.id,'add',x.id,n?'on':'',(bu
 const builtRow=k=>{const id=idDasar(k),r=ROWS.find(r=>r[3]==id),n=jumlah(id);return baris(id,'tap',k,n?'on':'',k,[r&&CATS2[r[1]],n&&`● ${n} aktif`].filter(Boolean).join(' · '))};
 const actRow=i=>{const x=inst[i],id=x.base?idDasar(x.base):x.lib;return baris(id,'sel',i,'on',nameOf(i),'Aktif')};
 function items(){const s=q.trim().toLowerCase(),hit=n=>n.toLowerCase().includes(s),a=[];
- IND.filter(k=>chip<2&&hit(k)).forEach(k=>a.push(builtRow(k)));
  Object.keys(on).filter(id=>inst[id]&&hit(nameOf(id))).forEach(id=>a.push(actRow(id)));
- const m=LIB.filter(x=>(!chip||x.g==chip-1)&&!IND.some(k=>k.toLowerCase()==x.id||x.g==0&&x.id=={'Bollinger Bands':'bb'}[k])&&(!s||hit(x.name)||x.id.includes(s)));
- CATS2.forEach(c=>{const g=m.filter(x=>x.cat==c);if(g.length){a.push(`<b>${c} (${g.length})</b>`);g.forEach(x=>a.push(x))}});
+ const m=LIB.filter(x=>(!chip||x.g==chip-1)&&(!s||hit(x.name)||x.id.includes(s)||hit(DASAR[x.id]||'')));
+ jml=m.length;
+ CATS2.forEach(c=>{const g=m.filter(x=>x.cat==c);if(g.length){a.push(`<b>${c} (${g.length})</b>`);g.forEach(x=>a.push(DASAR[x.id]?builtRow(DASAR[x.id]):x))}});
  return a}
 let cache=[];
 // semua baris dibuat sekali dalam alur biasa; tidak ada yang dipindah atau diganti saat scroll
 function draw2(){const l=$('vl');if(!l)return;l.firstChild.innerHTML=cache.map(x=>`<div class="vr">${typeof x=='string'?x:libRow(x)}</div>`).join('');keep(l)}
 function keep(){} // nama dipotong ellipsis, tanpa area geser per baris
-function render(){const l=$('vl');if(l){cache=items();draw2()}const f=$('favx');if(f){f.innerHTML=[...indFav].filter(k=>IND.includes(k)).map(builtRow).concat([...fav].filter(i=>BY[i]).map(i=>libRow(BY[i]))).map(h=>`<div class="vr">${h}</div>`).join('');keep(f)}}
+function render(){const l=$('vl');if(l){cache=items();draw2();$('jml').textContent=jml.toLocaleString('id-ID')+' indicators'}const f=$('favx');if(f){f.innerHTML=[...indFav].filter(k=>IND.includes(k)).map(builtRow).concat([...fav].filter(i=>BY[i]).map(i=>libRow(BY[i]))).map(h=>`<div class="vr">${h}</div>`).join('');keep(f)}}
 function click(e){const b=e.target.closest('[data-a]');if(!b)return;const{a,k}=b.dataset;
  if(a=='fav')return toggleFav(k);
  if(a=='info')return SW.about.open(DASAR[k]||k,DASAR[k]||BY[k].name);
@@ -836,7 +837,7 @@ const ui1=ui;ui=()=>{if($('vl'))lsTop=$('vl').scrollTop;ui1();if(kind!='fx')retu
  if(!SW.about?.siap())SW.about?.muat(render);
  if(tab=='Favorit'){$('sheet').insertAdjacentHTML('beforeend','<div id="favx"></div>');$('favx').onclick=click;return render()}
  const box=$('ind-list');if(!box)return;
- box.innerHTML=`<div id="sqw"><input id="sq" type="search" placeholder="Search indicators" value="${esc(q)}"><button id="sqx" type="button" aria-label="Hapus pencarian" ${q?'':'hidden'}>✕</button></div><small>${LIB.length.toLocaleString('id-ID')} indicators</small><div id="chips">${GR.map((g,i)=>`<button class="${i==chip?'on':''}" data-c="${i}">${g}</button>`).join('')}</div><div id="vl"><div></div></div>`;
+ box.innerHTML=`<div id="sqw"><input id="sq" type="search" placeholder="Search indicators" value="${esc(q)}"><button id="sqx" type="button" aria-label="Hapus pencarian" ${q?'':'hidden'}>✕</button></div><small id="jml"></small><div id="chips">${GR.map((g,i)=>`<button class="${i==chip?'on':''}" data-c="${i}">${g}</button>`).join('')}</div><div id="vl"><div></div></div>`;
  $('sqx').onclick=()=>{q=$('sq').value='';$('sqx').hidden=true;$('vl').scrollTop=0;render()};
  $('sq').oninput=e=>{q=e.target.value;$('sqx').hidden=!q;$('vl').scrollTop=0;render()};
  $('chips').onclick=e=>{const c=e.target.dataset.c;if(c!=null){chip=+c;lsTop=0;$('vl').scrollTop=0;ui()}};
@@ -1264,7 +1265,7 @@ DM.undo=()=>go(-1);
 #back.tutup[hidden]{display:block!important;pointer-events:none}
 #bd{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;will-change:opacity}
 #back #sheet,#back.fx #sheet{animation:none;border-top:0;will-change:transform;overscroll-behavior:contain;box-shadow:0 60px 0 #1b1c1f}
-#sheet *{overscroll-behavior:contain}
+#sheet #vl{overscroll-behavior:contain}
 #back #sheet::before{display:none}
 #sheet>.grip{position:sticky;top:-12px;z-index:5;height:24px;margin:-12px -16px 4px;background:#1b1c1f;border-radius:22px 22px 0 0;overflow:hidden;touch-action:none}
 #sheet>.grip::after{content:'';position:absolute;left:50%;top:10px;width:32px;height:4px;margin-left:-16px;border-radius:2px;background:#6b6e76}
