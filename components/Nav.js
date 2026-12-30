@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useState} from "react";
 import {STOCKS} from "@/lib/data";
 const MENU=[["/","Dashboard","▦"],["/radar","Radar","◎"],["/charttv","Chart","⌁"],["/watchlist","Watchlist","★"]];
 export function Topbar(){
@@ -37,19 +37,28 @@ export default function Nav(){
  const path=usePathname();
  const [open,setOpen]=useState(false);
  const [collapsed,setCollapsed]=useState(false);
- const navRef=useRef(null),[pill,setPill]=useState(null);
- useEffect(()=>{setOpen(false);},[path]);
+ const [hp,setHp]=useState(false),[menciut,setMenciut]=useState(false);
+ const idx=MENU.findIndex(m=>m[0]===path);
+ const mini=collapsed&&!hp; // rail kecil hanya untuk layar lebar
  useEffect(()=>{
-  const atur=()=>{
-   const nav=navRef.current,el=nav?.querySelector(".menu.on");
-   if(!nav||!el){setPill(null);return;}
-   const a=el.getBoundingClientRect(),b=nav.getBoundingClientRect();
-   setPill({x:a.left-b.left,y:a.top-b.top,w:a.width,h:a.height});
-  };
-  atur();
-  window.addEventListener("resize",atur);
-  return ()=>window.removeEventListener("resize",atur);
- },[path,collapsed,open]);
+  const mq=window.matchMedia("(max-width:760px)"),atur=()=>setHp(mq.matches);
+  atur();mq.addEventListener("change",atur);
+  return ()=>mq.removeEventListener("change",atur);
+ },[]);
+ useEffect(()=>{
+  if(!open||!hp)return;
+  const el=[document.documentElement,document.body],lama=el.map(e=>e.style.overflow);
+  el.forEach(e=>{e.style.overflow="hidden";});
+  return ()=>el.forEach((e,i)=>{e.style.overflow=lama[i];});
+ },[open,hp]);
+ const tutup=()=>setOpen(false);
+ const lipat=()=>{
+  if(hp){tutup();return;}
+  const diam=window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  setMenciut(true);
+  setTimeout(()=>{setCollapsed(true);setMenciut(false);},diam?0:130);
+ };
+ useEffect(()=>{setOpen(false);},[path]);
  useEffect(()=>{
   const toggle=()=>setOpen(o=>!o);
   window.addEventListener("sw-menu",toggle);
@@ -64,13 +73,12 @@ export default function Nav(){
   return ()=>{window.removeEventListener("sw-menu",toggle);
    window.removeEventListener("touchstart",ts);window.removeEventListener("touchend",te);};
  },[]);
- const aktif=MENU.find(m=>m[0]===path)||MENU[0];
  return <>
-  {open&&<div className="menuback" onClick={()=>setOpen(false)}/>}
-  <div className={"sidegap"+(collapsed?" mini":"")} aria-hidden="true"/>
-  <aside className={"side"+(open?" open":"")+(collapsed?" mini":"")}>
+  {open&&<div className="menuback" onClick={tutup}/>}
+  <div className={"sidegap"+(mini?" mini":"")} aria-hidden="true"/>
+  <aside className={"side"+(open?" open":"")+(mini?" mini":"")+(menciut?" menciut":"")}>
    <div className="sideglass">
-    {collapsed?(
+    {mini?(
      <div className="railbody">
       <button type="button" className="railbtn expandbtn" aria-label="Mengembangkan sidebar" title="Mengembangkan sidebar" onClick={()=>setCollapsed(false)}>{">"}</button>
       <nav className="railnav">
@@ -88,17 +96,14 @@ export default function Nav(){
          <div className="logo">STOCK<span>WHISPER</span></div>
          <div className="tag">IDX SCREENER RADAR</div>
         </div>
-        <button type="button" className="sidebtn collapsebtn" aria-label="Menciutkan sidebar" title="Menciutkan sidebar" onClick={()=>setCollapsed(true)}>{"<"}</button>
+        <button type="button" className="sidebtn collapsebtn" aria-label={hp?"Tutup menu":"Menciutkan sidebar"} title={hp?"Tutup menu":"Menciutkan sidebar"} onClick={lipat}>{"<"}</button>
        </div>
-       <nav className="menunav" ref={navRef}>
-        {pill&&<span className="menupill" aria-hidden="true" style={{transform:`translate(${pill.x}px,${pill.y}px)`,width:pill.w,height:pill.h}}/>}
+       <nav className="menunav">
+        {idx>=0&&<span className="menupill" aria-hidden="true" style={{transform:`translateY(${idx*50}px)`}}/>}
         {MENU.map(([href,label,icon])=>
-         <Link key={href} href={href} className={"menu"+(path===href?" on":"")}>
-          <i>{icon}</i>{label}</Link>)}
+         <Link key={href} href={href} onClick={tutup} className={"menu"+(path===href?" on":"")}>
+          <i>{icon}</i><span className="lbl">{label}</span></Link>)}
        </nav>
-       <div className="sideihsg"><small>IHSG</small><b>7.284,15</b>
-        <span className="up">+30,42 (+0,42%)</span>
-        <div className="sidefoot">PROTOTIPE<br/>data contoh</div></div>
       </div>
      </div>
     )}

@@ -429,7 +429,7 @@ img,canvas,svg,video{max-width:100%}
 [data-theme="light"] .side .sideihsg b{color:#12202e}
 [data-theme="light"] .side .sideihsg .sidefoot{color:#6a7f93}
 .side.mini{width:64px}
-.side.mini .sideglass{flex:none;height:auto;margin:auto 0;border-radius:999px}
+.side.mini .sideglass{flex:none;height:auto;margin:auto 0}
 .railbody{
  width:100%;align-self:center;flex:none;display:flex;flex-direction:column;align-items:center;
  padding:10px 0;gap:10px;animation:sidemorph .34s cubic-bezier(.22,1,.36,1)
@@ -455,7 +455,7 @@ img,canvas,svg,video{max-width:100%}
 [data-theme="light"] .railmenu:hover:not(.on){background:rgba(15,23,42,.07)}
 [data-theme="light"] .railmenu.on{background:#fff;color:#12233d;box-shadow:0 4px 14px rgba(15,23,42,.12)}
 [data-theme="light"] .railmenu.on i{color:#12233d}
-@keyframes sidemorph{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+@keyframes sidemorph{from{opacity:0}to{opacity:1}}
 @media(min-width:761px){
  .sidegap{display:block;flex:none;width:276px;transition:width .34s cubic-bezier(.22,1,.36,1)}
  .sidegap.mini{width:88px}
@@ -475,3 +475,25 @@ img,canvas,svg,video{max-width:100%}
  .side .sideihsg{background:#0b1a33}
  [data-theme="light"] .side .sideihsg{background:#fff}
 }
+
+/* drawer menu: pill selebar menu, label muncul setelah panel selesai bergerak */
+.menupill{right:0}
+.side .lbl{white-space:nowrap}
+@keyframes lblMasuk{from{opacity:0}to{opacity:1}}
+@media(min-width:761px){
+ .side .lbl{animation:lblMasuk .18s ease .34s both;transition:opacity .12s ease}
+ .side.menciut .lbl{animation:none;opacity:0}
+}
+@media(max-width:760px){
+ .side{left:0;top:0;bottom:auto;height:100dvh;width:min(78vw,292px);transform:translateX(-100%);opacity:0;visibility:hidden;
+  transition:transform .28s ease .12s,opacity .28s ease .12s,visibility 0s linear .4s}
+ .side.open{transform:none;opacity:1;visibility:visible;transition:transform .28s ease,opacity .28s ease,visibility 0s}
+ .sideglass{height:100%;border-radius:0 20px 20px 0;background:rgba(15,35,70,.96);transition:none}
+ [data-theme="light"] .sideglass{background:rgba(255,255,255,.97)}
+ [data-theme="light"] .menupill{box-shadow:0 0 0 1px rgba(15,23,42,.12),0 6px 20px rgba(0,0,0,.1)}
+ .sidebody{overscroll-behavior:contain}
+ .menuback{touch-action:none}
+ .side .lbl{opacity:0;transition:opacity .12s ease}
+ .side.open .lbl{opacity:1;transition:opacity .18s ease .28s}
+}
+@media(prefers-reduced-motion:reduce){.side,.side.open,.side .lbl,.side.open .lbl{animation:none!important;transition:none!important}}
