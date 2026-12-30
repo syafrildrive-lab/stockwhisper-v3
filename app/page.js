@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {STOCKS,SCREENERS,rp,pct,cls} from "@/lib/data";
-import {Badges,SkorBar} from "@/components/ui";
+import {Badges,SkorBar,NumberTicker,Skeleton,SkeletonList} from "@/components/ui";
 import IhsgChart from "@/components/IhsgChart";
 import AiPanel from "@/components/AiPanel";
 const NAMA=Object.fromEntries(STOCKS.map(s=>[s.ticker,s.nama]));
@@ -64,32 +64,40 @@ export default function Dashboard(){
  const stats=LIVE7.map(id=>SCREENERS.find(s=>s.id===id)).filter(Boolean);
  const last=ihsg?ihsg[ihsg.length-1]:null,prev=ihsg?ihsg[ihsg.length-2]:null;
  const selisih=last&&prev?last.c-prev.c:0,chgI=prev?selisih/prev.c*100:0;
+ // turunan khusus tampilan (skeleton, panjang bar)
+ const muat=!live.length&&/^Scan(?! gagal)/.test(status);
+ const maxNaik=Math.max(1,...naik.map(s=>Math.abs(s.chg)));
  return <>
   <div className="tape"><div className="tapein">{tape.length?[...tape,...tape].map((s,i)=>
     <span key={i}><b>{s.ticker}</b> {rp(s.price)} <em className={cls(s.chg)}>{pct(s.chg)}</em></span>)
     :<span>{status}</span>}</div></div>
-  <h1>MARKET OVERVIEW <span className="live">● LIVE</span></h1>
-  <p className="aturan">{status}</p>
+  <header className="pagehead"><h1>Market Overview <span className="live">● LIVE</span></h1>
+  <p className="aturan">{status}</p></header>
   <section className="stats">
-    <div className="stat"><small>Total Saham</small><b>{total||"…"}</b><span>{live.length?live.length+" ke-scan":"semua emiten IDX"}</span></div>
-    {stats.map(sc=><div className="stat" key={sc.id}>
-      <small>{sc.nama}</small><b>{live.filter(s=>s.badge.includes(sc.id)).length}</b><span>{sc.aturan}</span></div>)}
+    <div className="stat"><small>Total Saham</small><b>{total?<NumberTicker value={total}/>:muat?<Skeleton w={64} h={26}/>:"…"}</b>
+      <span>{live.length?live.length+" ke-scan":"semua emiten IDX"}</span>
+      <div className="meter" aria-hidden="true"><i style={{width:(total?Math.min(100,live.length/total*100):0)+"%"}}/></div></div>
+    {stats.map(sc=>{const n=live.filter(s=>s.badge.includes(sc.id)).length;
+     return <div className={"stat"+(sc.id==="turun"?" turun":"")} key={sc.id}>
+      <small>{sc.nama}</small><b>{muat?<Skeleton w={48} h={26}/>:<NumberTicker value={n}/>}</b><span>{sc.aturan}</span>
+      <div className="meter" aria-hidden="true"><i style={{width:(live.length?n/live.length*100:0)+"%"}}/></div></div>;})}
   </section>
   <AiPanel/>
   <section className="grid2">
     <div className="panel"><div className="phead"><h2>IHSG</h2><span className="live">{last?"data asli":"memuat…"}</span></div>
       {last?<>
-      <div className="ihsg">{fmt2(last.c)} <span className={cls(chgI)}>{selisih>=0?"+":""}{fmt2(selisih)} {selisih>=0?"▲":"▼"} {fmt2(Math.abs(chgI))}%</span></div>
+      <div className="ihsg">{fmt2(last.c)} <span className={"delta "+cls(chgI)}>{selisih>=0?"+":""}{fmt2(selisih)} {selisih>=0?"▲":"▼"} {fmt2(Math.abs(chgI))}%</span></div>
       <IhsgChart data={ihsg.slice(-90).map(c=>c.c)}/>
       <div className="ohlc"><span>Prev close <b>{fmt2(prev.c)}</b></span><span>Open <b>{fmt2(last.o)}</b></span>
       <span>High <b>{fmt2(last.h)}</b></span><span>Low <b>{fmt2(last.l)}</b></span></div>
-      </>:<p className="aturan">Mengambil data IHSG…</p>}</div>
+      </>:<><p className="aturan">Mengambil data IHSG…</p><SkeletonList baris={1} tinggi={220}/></>}</div>
     <div className="panel"><div className="phead"><h2>NAIK TERBESAR</h2></div>
-      {naik.length?naik.map((s,i)=><div className="row" key={s.ticker}>
+      {naik.length?naik.map((s,i)=><div className="row barlist" key={s.ticker}>
+        <i className={"bar "+cls(s.chg)} style={{width:Math.abs(s.chg)/maxNaik*100+"%"}} aria-hidden="true"/>
         <span className="rank">{i+1}</span>
         <div className="tk"><b>{s.ticker}</b><small>{s.nama}</small></div>
         <div className="pr"><b>{rp(s.price)}</b><span className={cls(s.chg)}>{pct(s.chg)}</span></div>
-      </div>):<p className="aturan">{status}</p>}
+      </div>):muat?<SkeletonList baris={6}/>:<p className="kosong">{status}</p>}
     </div>
   </section>
   <section className="panel"><div className="phead"><h2>TOP CONFLUENCE</h2>
@@ -97,7 +105,7 @@ export default function Dashboard(){
     <div className="confgrid">{conf.length?conf.map(s=><div className="conf" key={s.ticker}>
       <div className="confhead"><b>{s.ticker}</b><span className={cls(s.chg)}>{pct(s.chg)}</span></div>
       <div className="confprice">{rp(s.price)}</div><SkorBar skor={s.skor}/>
-      <Badges list={s.badge}/></div>):<p className="aturan">{status}</p>}</div>
+      <Badges list={s.badge}/></div>):muat?[0,1,2,3,4].map(i=><div className="conf" key={i}><SkeletonList baris={3} tinggi={20}/></div>):<p className="kosong">{status}</p>}</div>
   </section>
  </>;
 }

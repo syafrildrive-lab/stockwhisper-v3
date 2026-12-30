@@ -1,19 +1,15 @@
 "use client";
-import {useEffect,useRef} from "react";
+// Sparkline area (gaya Tremor) dari data IHSG yang sama. SVG supaya ikut lebar kartu.
 export default function IhsgChart({data}){
- const ref=useRef();
- useEffect(()=>{const cv=ref.current;if(!cv||!data||data.length<2)return;
-  const ctx=cv.getContext("2d");
-  const W=cv.width=cv.offsetWidth*2,H=cv.height=340;
-  const pts=data,mn=Math.min(...pts),mx=Math.max(...pts),pad=(mx-mn)*0.08||1;
-  const X=i=>i/(pts.length-1)*W,Y=v=>H-(v-(mn-pad))/((mx+pad)-(mn-pad))*H;
-  const naik=pts[pts.length-1]>=pts[0],warna=naik?"#22e6a1":"#ff4d6d";
-  ctx.beginPath();pts.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));
-  ctx.strokeStyle=warna;ctx.lineWidth=3;ctx.stroke();
-  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
-  const g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,naik?"rgba(34,230,161,.35)":"rgba(255,77,109,.35)");g.addColorStop(1,"rgba(0,0,0,0)");
-  ctx.fillStyle=g;ctx.fill();
- },[data]);
- return <canvas ref={ref} className="ihsgchart"/>;
+ if(!data||data.length<2)return null;
+ const mn=Math.min(...data),mx=Math.max(...data),pad=(mx-mn)*0.08||1;
+ const X=i=>i/(data.length-1)*100,Y=v=>100-(v-(mn-pad))/((mx+pad)-(mn-pad))*100;
+ const garis=data.map((v,i)=>(i?"L":"M")+X(i).toFixed(2)+" "+Y(v).toFixed(2)).join("");
+ const naik=data[data.length-1]>=data[0];
+ return <svg className={"ihsgchart "+(naik?"naik":"turun")} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Grafik IHSG 90 hari">
+  <defs><linearGradient id="ihsgfill" x1="0" y1="0" x2="0" y2="1">
+   <stop offset="0" stopColor="currentColor" stopOpacity=".32"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
+  <path d={garis+"L100 100L0 100Z"} fill="url(#ihsgfill)"/>
+  <path d={garis} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+ </svg>;
 }

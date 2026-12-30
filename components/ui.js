@@ -1,4 +1,45 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
 import {byId,rp,pct,cls} from "@/lib/data";
+
+// Ikon SVG sendiri, tanpa library ikon.
+const PATH={
+ dashboard:<><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></>,
+ radar:<><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.4-6.4"/></>,
+ chart:<><path d="M7 3v3M7 15v6M17 3v6M17 18v3"/><rect x="4.5" y="6" width="5" height="9" rx="1"/><rect x="14.5" y="9" width="5" height="9" rx="1"/></>,
+ star:<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>,
+ menu:<path d="M4 6h16M4 12h16M4 18h16"/>,
+ search:<><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></>,
+ panel:<><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></>,
+ close:<path d="M6 6l12 12M18 6L6 18"/>,
+};
+export function Icon({name,size=18}){
+ return <svg className="ikon" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+  strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATH[name]}</svg>;
+}
+
+// Angka bergerak (gaya Magic UI "number ticker"). Hanya tampilan.
+export function NumberTicker({value}){
+ const [n,setN]=useState(value),lama=useRef(0);
+ useEffect(()=>{
+  const awal=lama.current;
+  if(awal===value||window.matchMedia("(prefers-reduced-motion:reduce)").matches){lama.current=value;setN(value);return;}
+  let id,t0=null;
+  const jalan=t=>{if(t0===null)t0=t;
+   const p=Math.min(1,(t-t0)/600),now=Math.round(awal+(value-awal)*(1-Math.pow(1-p,3)));
+   lama.current=now;setN(now);
+   if(p<1)id=requestAnimationFrame(jalan);};
+  id=requestAnimationFrame(jalan);
+  return ()=>cancelAnimationFrame(id);
+ },[value]);
+ return <>{n.toLocaleString("id-ID")}</>;
+}
+
+export function Skeleton({w="100%",h=14}){return <span className="sk" style={{width:w,height:h}} aria-hidden="true"/>;}
+export function SkeletonList({baris=4,tinggi=34}){
+ return <div className="sklist" aria-hidden="true">{Array.from({length:baris},(_,i)=><Skeleton key={i} h={tinggi}/>)}</div>;
+}
+
 export function Badges({list}){return <span className="badges">{list.map(id=>
  <em key={id}>{byId(id)?.nama||id}</em>)}</span>;}
 export function Row({s,right}){return <div className="row">

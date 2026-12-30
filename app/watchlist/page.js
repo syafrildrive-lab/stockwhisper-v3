@@ -9,11 +9,11 @@ export default function Watchlist(){
  const toggle=t=>{const n=list.includes(t)?list.filter(x=>x!==t):[...list,t];
    setList(n);localStorage.setItem("sw-watch",JSON.stringify(n));};
  return <>
-  <h1>WATCHLIST <span className="live">● {list.length} SAHAM</span></h1>
-  <div className="panel">
-   {STOCKS.filter(s=>list.includes(s.ticker)).map(s=><div key={s.ticker}>
-     <div className="watchrow"><button className="star on" onClick={()=>toggle(s.ticker)}>★</button>
-     <div style={{flex:1}}><Row s={s} right={"skor "+s.skor}/></div></div>
+  <header className="pagehead"><h1>Watchlist <span className="live">● {list.length} SAHAM</span></h1></header>
+  <div className="panel watchlist">
+   {STOCKS.filter(s=>list.includes(s.ticker)).map(s=><div className="watchitem" key={s.ticker}>
+     <div className="watchrow"><button className="star on" aria-label={"Hapus "+s.ticker+" dari watchlist"} onClick={()=>toggle(s.ticker)}>★</button>
+     <div className="watchisi"><Row s={s} right={"skor "+s.skor}/></div></div>
      <Badges list={s.badge}/></div>)}
    {!list.length&&<p className="kosong">Kosong. Tambah dari daftar di bawah.</p>}
   </div>

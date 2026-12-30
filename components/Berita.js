@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {SkeletonList} from "@/components/ui";
 const jam=w=>{const d=new Date(w);if(isNaN(d))return "";
  return d.toLocaleString("id-ID",{timeZone:"Asia/Jakarta",
   day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})
@@ -14,9 +15,9 @@ export default function Berita({ticker}){
  return <section className="panel berita">
   <div className="phead"><h2>BERITA · {ticker}</h2>
    <span className="live">7 hari terakhir</span></div>
-  {items===null&&<p className="aturan">Memuat berita...</p>}
+  {items===null&&<><p className="aturan">Memuat berita...</p><SkeletonList baris={3} tinggi={44}/></>}
   {items&&items.length===0&&
-   <p className="aturan">Belum ada berita {ticker} minggu ini.</p>}
+   <p className="kosong">Belum ada berita {ticker} minggu ini.</p>}
   {items&&items.map((x,i)=>
    <a key={i} className="beritarow" href={x.link}
     target="_blank" rel="noreferrer">

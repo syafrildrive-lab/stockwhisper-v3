@@ -32,7 +32,9 @@ export default function Page(){
 
   return(
     <main style={{padding:12}}>
-      <ChartTV ticker={t} onTicker={k=>setT(String(k).toUpperCase())}/>
+      <div className="chartskin">
+        <ChartTV ticker={t} onTicker={k=>setT(String(k).toUpperCase())}/>
+      </div>
       <AiDetail key={t} ticker={t} a={a}/>
       <Berita key={"b"+t} ticker={t}/>
     </main>

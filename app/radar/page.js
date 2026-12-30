@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
 import {SCREENERS,anggota,STOCKS} from "@/lib/data";
-import {Row,Badges} from "@/components/ui";
+import {Row,Badges,Icon} from "@/components/ui";
 const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
 const NAMA=Object.fromEntries(STOCKS.map(s=>[s.ticker,s.nama]));
@@ -80,12 +80,15 @@ export default function Radar(){
   const aiSel=sel?ai?.saham?.find(x=>x.ticker===sel.ticker):null;
   const list=SCREENERS.filter(s=>grup==="Semua"||s.grup===grup);
   return <>
-    <h1>RADAR <span className="live">● 13 SCREENER</span></h1>
-    <p className="aturan">{status}</p>
+    <header className="pagehead"><h1>Radar <span className="live">● 13 SCREENER</span></h1>
+    <p className="aturan">{status}</p></header>
+    <div className="filterbar">
+    <label className="cari"><Icon name="search" size={16}/>
     <input className="search" placeholder="Cari kode saham, mis. ANTM"
-      value={q} onChange={e=>setQ(e.target.value.toUpperCase())}/>
-    <div className="chips">{GRUP.map(g=><button key={g}
+      value={q} onChange={e=>setQ(e.target.value.toUpperCase())}/></label>
+    <div className="chips tabs">{GRUP.map(g=><button key={g}
       className={grup===g?"on":""} onClick={()=>setGrup(g)}>{g}</button>)}</div>
+    </div>
     <div className="kolomwrap">{list.map(sc=>{
       const rows=anggotaLive(sc.id).filter(s=>!q||s.ticker.includes(q)).slice(0,sc.id==="spike"?15:8);
       return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
@@ -108,36 +111,9 @@ export default function Radar(){
         </div>):<p className="kosong">Tidak ada yang cocok</p>}
       </section>;})}
     </div>
-    <style>{`.overlay{z-index:999!important}.drawer{max-height:92dvh;overflow-y:auto}
-      .drawer .detail b{font-size:17px!important;line-height:1.25}
-      .drawer .detail span{font-size:12px!important}
-      .drawer h3{font-size:15px;margin:16px 0 6px}
-      .drawer h2{font-size:26px}
-      .kartuangka{display:grid!important;grid-template-columns:1.1fr .9fr .45fr .8fr .95fr;gap:8px;align-items:start}
-      .kartuangka span{font-size:10px!important;white-space:nowrap}
-      .kartuangka b{display:block;font-size:13px!important;letter-spacing:-.2px;white-space:nowrap;margin-top:2px}
-      .kartuhead .rank{opacity:.55;font-weight:600;margin-right:2px}.kartuhead{display:flex!important;align-items:center;gap:8px;text-align:left}
-      .kartuhead .rank{flex:0 0 auto;text-align:left}
-      .kartuhead b{font-size:16px!important;text-align:left;margin-right:auto;color:inherit;filter:brightness(1.15)}
-      .kartuhead .skorchip{margin-left:auto;flex:0 0 auto}
-      .chips{display:flex;flex-wrap:wrap;gap:8px}
-      .kolomwrap{padding-bottom:96px}
-      .kolom,.kartu{box-sizing:border-box}
-      @media(max-width:900px){
-        .kolomwrap{display:flex!important;flex-direction:column;gap:16px;overflow:visible!important}
-        .kolom{width:100%!important;min-width:0!important;max-width:100%!important;flex:none!important}
-        .kartu{width:100%!important}
-      }
-      @media(min-width:901px){
-        .kolomwrap{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
-        .kolom{width:100%!important;min-width:0!important}
-      }
-      .kartuangka{display:grid!important;grid-template-columns:1.3fr 1.1fr .65fr 1.15fr 1.4fr;gap:6px;align-items:start;width:100%}
-      .kartuangka>span{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center!important;min-width:0}
-      .kartuangka>span b{display:block;text-align:center!important;white-space:nowrap}`}</style>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>
       <div className="drawer" onClick={e=>e.stopPropagation()}>
-        <button className="x" onClick={()=>setSel(null)}>X</button>
+        <button className="x" aria-label="Tutup" onClick={()=>setSel(null)}><Icon name="close" size={16}/></button>
         <h2>{sel.ticker}</h2><p className="aturan">{sel.nama}</p>
         <div className="detail">
           <span>Harga<b>Rp{sel.price.toLocaleString("id-ID")}</b></span>
@@ -163,7 +139,7 @@ export default function Radar(){
         {sel.entry&&sel.support&&<>
           <h3>Sinyal Trading</h3>
           <p className="aturan">Daily · Skor {sel.skor} · {sel.skor>=70?"LAYAK DIPANTAU":sel.skor>=45?"PANTAU":"LEWATI"}</p>
-          <div className="chips">
+          <div className="chips sinyal">
             <button>{sel.rsi>=70?"RSI overbought":sel.rsi<=30?"RSI oversold":"RSI netral"}</button>
             <button>{sel.macdHist>=0?"MACD bullish":"MACD bearish"}</button>
             <button>{sel.stochK>=80?"Stochastic overbought":sel.stochK<=20?"Stochastic oversold":"Stochastic netral"}</button>
