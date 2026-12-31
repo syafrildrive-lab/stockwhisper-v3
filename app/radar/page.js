@@ -24,7 +24,7 @@ function keKartu(a){
     badge:badgeDari(a)};
 }
 function labelLive(sc,s){
-  if(sc.id==="spike")return "VS "+Number(s.vs).toFixed(1)+"x";
+  if(sc.id==="spike")return s.vs!=null&&Number.isFinite(+s.vs)?"VS "+Number(s.vs).toFixed(1)+"x":"VS …";
   return sc.label(s);
 }
 // Tampilan saja: "66.1x" jadi "x66,1". Sinyal yang cuma mengulang persen/skor disembunyikan.
@@ -97,8 +97,7 @@ export default function Radar(){
   const aiSel=sel?ai?.saham?.find(x=>x.ticker===sel.ticker):null;
   const list=SCREENERS.filter(s=>grup==="Semua"||s.grup===grup);
   return <>
-    <header className="pagehead"><h1>Radar <span className="live">● 13 SCREENER</span></h1>
-    <p className="aturan">{status}</p></header>
+    <header className="pagehead"><p className="aturan">{status}</p></header>
     <div className="filterbar">
     <TabPill aktif={grup}>{GRUP.map(g=><button key={g}
       className={grup===g?"on":""} onClick={()=>setGrup(g)}>{g}</button>)}</TabPill>
@@ -188,7 +187,7 @@ export default function Radar(){
           <div className="detail">
             <span>Skor Risiko<b>{sel.pumpSkor.toFixed(1)}/100</b></span>
             <span>Lonjakan Harga 5d<b>{sel.chg5.toFixed(1)}%</b></span>
-            <span>Lonjakan Volume<b>VS {sel.vs.toFixed(1)}x</b></span>
+            <span>Lonjakan Volume<b>VS {Number.isFinite(sel.vs)?sel.vs.toFixed(1)+"x":"…"}</b></span>
             <span>Entry aman<b>{sel.cicilLow.toLocaleString("id-ID")}</b></span>
           </div>
           {sel.pumpSkor>=25&&<p className="aturan">⚠ Risiko pump {sel.pumpSkor>=50?"tinggi":"sedang"}, jangan kejar harga.</p>}

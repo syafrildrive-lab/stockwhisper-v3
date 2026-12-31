@@ -505,3 +505,35 @@ body:has(.kolomwrap) .foot{display:none}
  .topbar:has(.topsearch:focus-within) .mlogo{display:none}
 }
 @media(max-width:360px){.kolomjudul{margin:0 -10px;padding-inline:10px}}
+
+/* ===== bagian bisa dilipat ===== */
+[data-kepala]{cursor:pointer;padding-right:30px!important;-webkit-tap-highlight-color:transparent}
+[data-kepala]:not(.kolomjudul){position:relative}
+[data-kepala]::after{content:"";position:absolute;right:8px;top:9px;width:7px;height:7px;border:solid var(--muted-foreground);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .22s ease}
+.phead[data-kepala]::after{top:calc(50% - 6px)}
+.kolomjudul[data-kepala]{padding-right:36px!important}
+.kolomjudul[data-kepala]::after{right:15px;top:17px}
+h3[data-kepala]::after{top:4px}
+[data-kepala][aria-expanded="false"]::after{transform:rotate(-45deg)}
+[data-lipat="1"][data-saudara]{display:none!important}
+[data-lipat="1"]:not([data-saudara])>:not([data-kepala]){display:none!important}
+[data-lipat="1"]>.phead{margin-bottom:0}
+.grid2>[data-lipat="1"]{align-self:start}
+.kolomwrap .kolom[data-lipat="1"],.kolom[data-lipat="1"]>.kolomjudul{border-radius:var(--radius)}
+.kolom[data-lipat="1"]>.kolomjudul{border-bottom:0}
+.lipatsemua{display:block;flex:none;margin:6px 0 0 auto;padding:4px 10px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground)}
+.main:has(>.kolomwrap)>.pagehead{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.main:has(>.kolomwrap)>.pagehead .aturan{margin:0;font-size:12px}
+.main:has(>.kolomwrap) .lipatsemua{margin:0 0 0 auto}
+
+/* ===== ticker kecil; durasi disesuaikan supaya kecepatan tetap ===== */
+.tape{padding:4px 0}
+.tapein{font-size:11px;line-height:16px;animation-duration:33s}
+.tapein>span{padding-right:22px}
+.tapein b{font-size:11px}
+.tapein em{font-size:10.5px;padding:0 6px}
+
+/* ===== latar solid supaya teks tidak tembus ===== */
+:root{--card:#0b1220;--header:#0b1220;--tabs:#0b1220;--tape:#0b1220}
+:root[data-theme="light"]{--card:#fff;--header:#fff;--tabs:#fff;--tape:#fff;--nav:#fff}
+.topbar{backdrop-filter:none;-webkit-backdrop-filter:none}

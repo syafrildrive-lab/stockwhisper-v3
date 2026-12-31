@@ -1,4 +1,5 @@
 import "./globals.css";
+import Lipat from "@/components/Lipat";
 import {Inter} from "next/font/google";
 import Nav,{Topbar} from "@/components/Nav";
 const inter=Inter({subsets:["latin"],display:"swap",variable:"--font-inter",fallback:["system-ui","-apple-system","Segoe UI","Roboto","sans-serif"]});
@@ -9,7 +10,7 @@ export const metadata={title:"StockWhisper",description:"Radar screener saham ID
 export default function RootLayout({children}){
  return <html lang="id" data-theme="dark" className={inter.variable} suppressHydrationWarning><body>
   <script dangerouslySetInnerHTML={{__html:TEMA}}/>
-  <div className="shell"><Nav/><div className="content"><Topbar/><main className="main">{children}
+  <div className="shell"><Nav/><Lipat/><div className="content"><Topbar/><main className="main">{children}
   <footer className="foot">Bukan ajakan jual/beli, cuma kasih kompas, kamu yang tentukan arahnya. DYOR!</footer>
   </main></div></div></body></html>;
 }
