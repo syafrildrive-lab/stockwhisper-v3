@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useLayoutEffect,useState,useRef} from "react";
-import {SCREENERS,anggota,STOCKS} from "@/lib/data";
-import {Row,Badges,Icon} from "@/components/ui";
+import {SCREENERS,STOCKS} from "@/lib/data";
+import {Badges,Icon,Skeleton,SkBaris} from "@/components/ui";
 import TabPill from "@/components/TabPill";
 const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
@@ -37,7 +37,7 @@ export default function Radar(){
   const [live,setLive]=useState(null),[status,setStatus]=useState("Scan screener...");
   useEffect(()=>{if(live&&live.length)window.dispatchEvent(new CustomEvent("sw-live",{detail:live}));},[live]);
   const mulai=useRef(false);
-  useEffect(()=>{fetch("/api/ai").then(r=>r.json()).then(setAi).catch(()=>{});},[]);
+  useEffect(()=>{fetch("/api/ai").then(r=>r.json()).then(j=>setAi(j.contoh?null:j)).catch(()=>{});},[]);
   useEffect(()=>{
     if(mulai.current)return; mulai.current=true;
     let cache=null;
@@ -75,7 +75,7 @@ export default function Radar(){
     })();
   },[]);
   const anggotaLive=(id)=>{
-    if(!live||!LIVE_IDS.has(id))return anggota(id);
+    if(!live||!LIVE_IDS.has(id))return [];
     const rows=live.filter(s=>s.badge.includes(id));
     if(id==="spike")return [...rows.filter(s=>s.chg>=0).sort((a,b)=>b.vs-a.vs),
                             ...rows.filter(s=>s.chg<0).sort((a,b)=>a.vs-b.vs)];
@@ -98,15 +98,16 @@ export default function Radar(){
   const aiSel=sel?ai?.saham?.find(x=>x.ticker===sel.ticker):null;
   const list=SCREENERS.filter(s=>grup==="Semua"||s.grup===grup);
   return <>
-    <header className="pagehead"><p className="aturan">{status}</p></header>
     <div className="filterbar">
     <TabPill aktif={grup}>{GRUP.map(g=><button key={g}
       className={grup===g?"on":""} onClick={()=>setGrup(g)}>{g}</button>)}</TabPill>
     </div>
     <div className="kolomwrap" ref={daftar}>{list.map(sc=>{
       const rows=anggotaLive(sc.id).filter(s=>!q||s.ticker.includes(q)).slice(0,sc.id==="spike"?15:8);
+      const tersedia=LIVE_IDS.has(sc.id);
+      const muat=tersedia&&!live?.length&&/^Scan(?! gagal)/.test(status);
       return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
-        <div className="kolomjudul"><div className="kolomhead"><h2>{sc.nama}</h2><span>{anggotaLive(sc.id).length} saham</span></div>
+        <div className="kolomjudul"><div className="kolomhead"><h2>{sc.nama}</h2>{muat?<Skeleton w={54} h={18}/>:tersedia&&live?.length?<span>{anggotaLive(sc.id).length} saham</span>:null}</div>
         <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p></div>
         {rows.length?rows.map((s,i)=>{const sinyal=sinyalRingkas(labelLive(sc,s));
           return <div key={s.ticker} onClick={()=>setSel(s)} className="baris">
@@ -116,7 +117,7 @@ export default function Radar(){
           <div className="b-bawah">{s.nama!==s.ticker&&<span className="b-nama">{s.nama}</span>}
             {sinyal&&<span className={"b-sinyal"+(sc.id==="spike"?" biru":"")}>{sinyal}</span>}</div>
           <span className={"b-persen "+(s.chg>=0?"up":"down")}>{s.chg>0?"+":""}{s.chg.toFixed(2).replace(".",",")}%</span>
-        </div>;}):<p className="kosong">Tidak ada yang cocok</p>}
+        </div>;}):muat?<SkBaris/>:<p className="kosong">{!tersedia?"Screener ini belum tersambung ke data asli.":live?.length?"Tidak ada yang cocok":"Belum ada data saham."}</p>}
       </section>;})}
     </div>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>

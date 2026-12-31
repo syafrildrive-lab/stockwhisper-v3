@@ -40,6 +40,12 @@ export function SkeletonList({baris=4,tinggi=34}){
  return <div className="sklist" aria-hidden="true">{Array.from({length:baris},(_,i)=><Skeleton key={i} h={tinggi}/>)}</div>;
 }
 
+// Skeleton seukuran baris Radar dan baris saham biasa
+export function SkBaris({n=4}){return Array.from({length:n},(_,i)=><div className="baris" key={i} aria-hidden="true">
+ <Skeleton w={14}/><div className="sk2"><Skeleton w={64}/><Skeleton w="70%" h={12}/></div><div className="sk2" style={{justifyItems:"end"}}><Skeleton w={66}/><Skeleton w={48} h={12}/></div></div>);}
+export function SkRow({n=1}){return Array.from({length:n},(_,i)=><div className="row" key={i} aria-hidden="true">
+ <div className="tk sk2" style={{flex:1}}><Skeleton w={56} h={16}/><Skeleton w="60%" h={14}/></div><div className="pr sk2" style={{justifyItems:"end"}}><Skeleton w={72} h={16}/><Skeleton w={52} h={14}/></div></div>);}
+
 export function Badges({list}){return <span className="badges">{list.map(id=>
  <em key={id}>{byId(id)?.nama||id}</em>)}</span>;}
 export function Row({s,right}){return <div className="row">

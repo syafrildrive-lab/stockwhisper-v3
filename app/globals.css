@@ -178,7 +178,9 @@ h1 .live{background:var(--up-soft);border-radius:99px;padding:3px 9px}
 .ailabel.lewati{color:var(--down);background:var(--down-soft);border-color:rgba(244,80,94,.3)}
 
 /* ===== skeleton + empty state ===== */
-.sk{display:block;max-width:100%;border-radius:var(--radius-sm);background:linear-gradient(90deg,var(--muted) 25%,var(--border-strong) 50%,var(--muted) 75%);background-size:200% 100%;animation:kilau 1.4s linear infinite}
+.sk{display:block;max-width:100%;border-radius:var(--radius-sm);background:linear-gradient(90deg,var(--muted) 25%,var(--border-strong) 50%,var(--muted) 75%);background-size:200% 100%;animation:kilau 2.4s linear infinite}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.sk2{display:grid;gap:6px;min-width:0}
 .sklist{display:grid;gap:8px;width:100%}
 @keyframes kilau{from{background-position:200% 0}to{background-position:-200% 0}}
 .kosong{color:var(--muted-foreground);font-size:13px;text-align:center;padding:22px 14px;border:1px dashed var(--border-strong);border-radius:var(--radius-sm);grid-column:1/-1;flex:1 0 100%}
@@ -477,7 +479,7 @@ h1,h2,h3,b,.stat b,.ihsg,.logo,.topbar .mlogo,.ailabel,.live,.grup,.tk b,.kartua
 /* ===== Radar: atas diam, hanya list yang bergerak ===== */
 html:has(.kolomwrap),body:has(.kolomwrap){overflow:hidden;overscroll-behavior:none}
 body:has(.kolomwrap) .shell{height:100vh;height:100dvh;min-height:0}
-body:has(.kolomwrap) .content{min-height:0;background:var(--background)}
+body:has(.kolomwrap) .content{min-height:0}
 body:has(.kolomwrap) .topbar{flex:none;background:var(--popover)}
 body:has(.kolomwrap) .main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
 body:has(.kolomwrap) .foot{display:none}

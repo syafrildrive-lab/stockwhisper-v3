@@ -1,9 +1,12 @@
 "use client";
 import {useEffect,useState} from "react";
 import {STOCKS} from "@/lib/data";
-import {Row,Badges} from "@/components/ui";
+import {Row,Badges,SkRow} from "@/components/ui";
 export default function Watchlist(){
  const [list,setList]=useState(["BBCA","ANTM","BRMS"]);
+ const [data,setData]=useState(null); // hasil scan asli; null = belum dibaca
+ useEffect(()=>{let d=[];try{d=JSON.parse(localStorage.getItem("radar-live-v6"))?.data||[];}catch(e){}
+   setData(d);},[]);
  useEffect(()=>{const s=localStorage.getItem("sw-watch");
    if(s)setList(JSON.parse(s));},[]);
  const toggle=t=>{const n=list.includes(t)?list.filter(x=>x!==t):[...list,t];
@@ -11,10 +14,12 @@ export default function Watchlist(){
  return <>
   <header className="pagehead"><h1>Watchlist <span className="live">● {list.length} SAHAM</span></h1></header>
   <div className="panel watchlist">
-   {STOCKS.filter(s=>list.includes(s.ticker)).map(s=><div className="watchitem" key={s.ticker}>
-     <div className="watchrow"><button className="star on" aria-label={"Hapus "+s.ticker+" dari watchlist"} onClick={()=>toggle(s.ticker)}>★</button>
-     <div className="watchisi"><Row s={s} right={"skor "+s.skor}/></div></div>
-     <Badges list={s.badge}/></div>)}
+   {list.map(t=>{const x=data?.find(d=>d.ticker===t),ada=x&&Number.isFinite(x.price)&&Number.isFinite(x.chg);
+     return <div className="watchitem" key={t}>
+     <div className="watchrow"><button className="star on" aria-label={"Hapus "+t+" dari watchlist"} onClick={()=>toggle(t)}>★</button>
+     <div className="watchisi">{!data?<SkRow/>:ada?<Row s={x} right={"skor "+x.skor}/>
+       :<div className="row"><div className="tk"><b>{t}</b><small>Belum ada data scan. Buka Radar untuk memuat.</small></div></div>}</div></div>
+     {ada&&<Badges list={x.badge}/>}</div>;})}
    {!list.length&&<p className="kosong">Kosong. Tambah dari daftar di bawah.</p>}
   </div>
   <h3 className="grup">Tambah saham</h3>
