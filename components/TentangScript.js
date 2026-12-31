@@ -5,13 +5,13 @@ import { createPortal } from "react-dom";
 const Svg = ({ d, isi }) => <svg width="18" height="18" viewBox="0 0 24 24" fill={isi ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const tahan = (e) => e.stopPropagation();
 
-export default function TentangScript({ judul, isi, terang, favorit, onFav, onSalin, onTutup }) {
-  const [tab, setTab] = useState("info");
+export default function TentangScript({ judul, isi, terang, favorit, onFav, onSalin, onTutup, tabAwal = "info", setelan }) {
+  const [tab, setTab] = useState(tabAwal);
   const [geser, setGeser] = useState(0);
   const gulir = useRef(null), mulai = useRef(null);
-  const w = terang ? { bg: "#fff", teks: "#131722", redup: "#5d606b", garis: "#e0e3eb", kotak: "#f5f6f8", pill: "#131722", pillTeks: "#fff" }
-    : { bg: "#131722", teks: "#d1d4dc", redup: "#9598a1", garis: "#363c4e", kotak: "#1e222d", pill: "#e0e3eb", pillTeks: "#131722" };
-  const tombol = { display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, padding: 0, background: "transparent", border: 0, color: w.teks, cursor: "pointer", flexShrink: 0 };
+  const w = terang ? { bg: "#fff", teks: "#111827", isi: "#1f2937", redup: "#4b5563", garis: "#c4c9d4", kotak: "#f6f8fa", pill: "#000", pillTeks: "#fff" }
+    : { bg: "#131722", teks: "#d1d4dc", isi: "#d1d4dc", redup: "#9598a1", garis: "#363c4e", kotak: "#1e222d", pill: "#e0e3eb", pillTeks: "#131722" };
+  const tombol = { display: "flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, padding: 0, background: "transparent", border: 0, color: w.teks, cursor: "pointer", flexShrink: 0 };
   const kode = isi.kode;
   const awal = (e) => {
     e.stopPropagation();
@@ -27,10 +27,11 @@ export default function TentangScript({ judul, isi, terang, favorit, onFav, onSa
   const akhir = (e) => { e.stopPropagation(); mulai.current = null; if (geser > 90) onTutup(); setGeser(0); };
 
   return createPortal(
-    <div ref={gulir} role="dialog" aria-modal="true" aria-label={"Tentang " + judul}
+    <div className="sw-kartu" ref={gulir} role="dialog" aria-modal="true" aria-label={"Tentang " + judul}
       onTouchStart={awal} onTouchMove={jalan} onTouchEnd={akhir} onTouchCancel={akhir}
       onPointerDown={tahan} onPointerMove={tahan} onPointerUp={tahan} onMouseDown={tahan} onClick={tahan} onWheel={tahan}
       style={{ position: "fixed", inset: 0, zIndex: 1100, overflowY: "auto", overscrollBehavior: "contain", background: w.bg, color: w.teks, transform: geser ? `translateY(${geser}px)` : "none", fontFamily: "-apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif", fontSize: 14, textShadow: "none" }}>
+      <style>{".sw-kartu *{animation:none!important;transition:none!important;text-shadow:none!important}"}</style>
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "calc(8px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px))" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontSize: 11, fontWeight: 600, color: w.redup, border: "1px solid " + w.garis, borderRadius: 4, padding: "3px 6px" }}>OPEN-SOURCE SCRIPT</span>
@@ -39,17 +40,18 @@ export default function TentangScript({ judul, isi, terang, favorit, onFav, onSa
         <h1 style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.2, margin: "14px 0 4px", overflowWrap: "anywhere", color: w.teks }}>{judul}</h1>
         {(isi.penulis || isi.versi) && <div style={{ color: w.redup }}>{[isi.penulis, isi.versi].filter(Boolean).join(" · ")}</div>}
         <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "18px 0 16px" }}>
-          {[["info", "Penjelasan"], ["kode", "Kode sumber"]].map(([k, label]) => (
-            <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid " + (tab === k ? w.pill : w.garis), background: tab === k ? w.pill : "transparent", color: tab === k ? w.pillTeks : w.teks, font: "inherit", fontWeight: 600, cursor: "pointer" }}>{label}</button>
+          <div style={{ display: "flex", gap: 6, flex: 1, minWidth: 0, overflowX: "auto" }}>
+          {[["info", "Penjelasan"], ["kode", "Kode sumber"], ["setelan", "Setelan"]].map(([k, label]) => (
+            <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)} style={{ minHeight: 44, flexShrink: 0, padding: "0 13px", borderRadius: 999, border: "1px solid " + (tab === k ? w.pill : w.garis), background: tab === k ? w.pill : "transparent", color: tab === k ? w.pillTeks : w.teks, font: "inherit", fontWeight: 600, cursor: "pointer" }}>{label}</button>
           ))}
-          <span style={{ flex: 1 }} />
+          </div>
           <button aria-label={favorit ? "Hapus dari favorit" : "Tambah ke favorit"} aria-pressed={favorit} onClick={onFav} style={{ ...tombol, border: "1px solid " + w.garis, borderRadius: 8, color: favorit ? "#f5a623" : w.teks }}>
             <Svg isi={favorit} d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" />
           </button>
         </div>
         {tab === "info" ? (
-          <div style={{ lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{isi.desc === undefined ? "Memuat…" : isi.desc || "Tidak ada deskripsi untuk script ini."}</div>
-        ) : (
+          <div style={{ lineHeight: 1.6, whiteSpace: "pre-wrap", color: w.isi }}>{isi.desc === undefined ? "Memuat…" : isi.desc || "Tidak ada deskripsi untuk script ini."}</div>
+        ) : tab === "setelan" ? setelan : (
           <>
             <div style={{ position: "relative", background: w.kotak, border: "1px solid " + w.garis, borderRadius: 8 }}>
               <div style={{ display: "flex", justifyContent: "flex-end", borderBottom: "1px solid " + w.garis }}>

@@ -917,35 +917,36 @@ export default function ChartTV({ ticker, onTicker }) {
 
       {status && <div style={{ fontSize: 12, color: "#f85149", padding: "4px 2px", maxHeight: 32, overflow: "hidden" }}>{/lower than the chart timeframe/.test(status) ? "Ada indikator setingan Time Frame D, gak bisa di timeframe ini. Balik ke D atau ubah setingannya." : status}</div>}
       {buka && (
+        <><style>{".sw-panel *{animation:none!important;transition:none!important;text-shadow:none!important}.sw-panel.terang{color:#111827!important}.sw-panel.terang input::placeholder{color:#4b5563;opacity:1}"}</style>
         <div style={{ position: "fixed", top: 110, left: 0, right: 0, bottom: 0, zIndex: 80, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setBuka(false)}>
-          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, height: "calc(100dvh - 118px)", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 8px", boxSizing: "border-box" }}>
+          <div className={"sw-panel" + (terang ? " terang" : "")} onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, height: "calc(100dvh - 118px)", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 8px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
               <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 <span style={{ fontSize: 20, fontWeight: 700 }}>Indicators</span>
                 {totalInd ? <span style={{ fontSize: 12, fontWeight: 400, opacity: .65 }}>{totalInd.toLocaleString("id-ID")} indikator</span> : null}
               </span>
-              <button aria-label="Tutup" onClick={() => setBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: terang ? "#131722" : "#d1d4dc", padding: "2px 6px" }}>{"\u00d7"}</button>
+              <button aria-label="Tutup" onClick={() => setBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: terang ? "#131722" : "#d1d4dc", width: 44, height: 44 }}>{"\u00d7"}</button>
             </div>
             <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari indikator..."
               style={{ width: "100%", boxSizing: "border-box", background: terang ? "#f0f3fa" : "#2a2e39", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 8, padding: "10px 12px", fontSize: 15, outline: "none" }} />
             <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "12px 0 8px", whiteSpace: "nowrap" }}>
               {GRUP_INDIKATOR.map(g => (
-                <button key={g} onClick={() => setGrupInd(g)} style={{ background: grupInd === g && !cariInd ? (terang ? "#131722" : "#d1d4dc") : "transparent", color: grupInd === g && !cariInd ? (terang ? "#ffffff" : "#131722") : (terang ? "#131722" : "#d1d4dc"), border: `1px solid ${terang ? "#d6dcde" : "#434651"}`, borderRadius: 999, padding: "6px 14px", fontSize: 14, cursor: "pointer", flexShrink: 0 }}>{g === "Favorit" ? "\u2605 Favorit" : g}</button>
+                <button key={g} onClick={() => setGrupInd(g)} style={{ background: grupInd === g && !cariInd ? (terang ? "#131722" : "#d1d4dc") : "transparent", color: grupInd === g && !cariInd ? (terang ? "#ffffff" : "#131722") : (terang ? "#131722" : "#d1d4dc"), border: `1px solid ${terang ? "#d6dcde" : "#434651"}`, borderRadius: 999, minHeight: 44, padding: "0 14px", fontSize: 14, cursor: "pointer", flexShrink: 0 }}>{g === "Favorit" ? "\u2605 Favorit" : g}</button>
               ))}
             </div>
-            <div style={{ flex: 1, overflowY: "auto" }}>
-              {tampilSemua.slice(0, 300).map(id => (
-                <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 4px" }}>
-                  <button aria-label={"Favorit " + namaIndikator(id)} onClick={() => bintangInd(id)} style={{ background: "transparent", border: 0, padding: 2, fontSize: 17, cursor: "pointer", color: indFav.includes(id) ? "#f5a623" : "#787b86", flexShrink: 0 }}>{indFav.includes(id) ? "\u2605" : "\u2606"}</button>
+            <div key={grupInd + "|" + cariInd} style={{ flex: 1, overflowY: "auto", overscrollBehavior: "contain" }}>
+              {[...new Set(tampilSemua)].slice(0, 300).map(id => (
+                <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "0 4px" }}>
+                  <button aria-label={"Favorit " + namaIndikator(id)} onClick={() => bintangInd(id)} style={{ background: "transparent", border: 0, width: 44, height: 44, padding: 0, fontSize: 17, cursor: "pointer", color: indFav.includes(id) ? "#f5a623" : "#787b86", flexShrink: 0 }}>{indFav.includes(id) ? "\u2605" : "\u2606"}</button>
                   <span onClick={() => toggle(id)} style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer", fontSize: 15, color: aktif.includes(id) ? "#2962ff" : "inherit", fontWeight: aktif.includes(id) ? 700 : 400 }}>{namaIndikator(id)}</span>
                   {aktif.includes(id) && <span style={{ color: "#2962ff", fontSize: 15, flexShrink: 0 }}>{"\u2713"}</span>}
                 </div>
               ))}
-              {tampilSemua.length > 300 && <div style={{ opacity: .6, padding: "8px 4px" }}>+{tampilSemua.length - 300} lagi, ketik buat nyaring</div>}
-              {!tampilSemua.length && <div style={{ opacity: .6, padding: "8px 4px" }}>{grupInd === "Favorit" && !cariInd ? "belum ada favorit, bintangin dari kelompok lain" : "nggak ketemu"}</div>}
+              {tampilSemua.length > 300 && <div style={{ color: terang ? "#4b5563" : "#9598a1", padding: "8px 4px" }}>+{tampilSemua.length - 300} lagi, ketik buat nyaring</div>}
+              {!tampilSemua.length && <div style={{ color: terang ? "#4b5563" : "#9598a1", padding: "8px 4px" }}>{grupInd === "Favorit" && !cariInd ? "belum ada favorit, bintangin dari kelompok lain" : "nggak ketemu"}</div>}
             </div>
           </div>
-        </div>
+        </div></>
       )}
       {pineBuka && (
         <div style={{ position: "fixed", top: 110, left: 0, right: 0, bottom: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setPineBuka(false)}>
