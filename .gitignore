@@ -3,4 +3,5 @@
 *.bak-*
 *.bak2
 patch*.js
+patch*.py
 pasang-*.cjs
