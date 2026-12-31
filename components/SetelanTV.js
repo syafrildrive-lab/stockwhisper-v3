@@ -8,7 +8,7 @@ const Ikon = ({ d }) => (
 );
 const Mata = () => <Ikon d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />;
 const MataCoret = () => <Ikon d="M3 3l18 18 M10.5 6.2A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.5M6.6 7.6A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9" />;
-const Gir = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>;
+const Gir = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="M7 3h10l5 9-5 9H7l-5-9z" /><circle cx="12" cy="12" r="3" /></svg>;
 const Sampah = () => <Ikon d="M4 7h16 M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13 M10 11v6 M14 11v6" />;
 const Panah = ({ naik }) => <Ikon d={naik ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />;
 const Silang = () => <Ikon d="M6 6l12 12 M18 6L6 18" />;
@@ -156,6 +156,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
   const tulisMenu = { background:"transparent", border:0, color:"inherit", font:"inherit", fontSize:12, padding:"7px 8px", textAlign:"left", cursor:"pointer", whiteSpace:"nowrap", width:"100%", borderRadius:4 };
   const ikon = { color:terang ? "#374151" : "#d1d4dc", background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
+  const ikonBaris = { ...ikon, position:"relative", width:16, height:20 };
   const dipilih = daftar.find((d) => d.id === tentang);
   const pineIsi = (pine || []).map((x, i) => ({ ...x, no: i })).filter((x) => (x.kode || "").trim());
   if (!siap || (!aktif.length && !pineIsi.length)) return null;
@@ -218,17 +219,17 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
             const dipakai = terpilih === id;
             const tersembunyi = sembunyi.includes(id);
             return (
-              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:dipakai ? 44 : 20, boxSizing:"border-box", flexShrink:0, padding:"0 5px", borderRadius:4, background:terang ? "rgba(255,255,255,0.75)" : "rgba(19,23,34,0.55)", border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
+              <div key={id} onClick={() => { setTerpilih(dipakai ? "" : id); setMenu(""); }} style={{ position:"relative", display:"flex", alignItems:"center", gap:6, maxWidth:"100%", height:dipakai ? "auto" : 20, width:"fit-content", alignSelf:"flex-start", boxSizing:"border-box", flexShrink:0, padding:dipakai ? "2px 6px" : "0 5px", borderRadius:6, background:terang ? "rgba(255,255,255,0.75)" : "rgba(19,23,34,0.55)", border:`1px solid ${dipakai ? "#2962ff" : "transparent"}`, cursor:"pointer", pointerEvents:"auto" }}>
                 <span style={{ whiteSpace:"nowrap", opacity:tersembunyi ? 0.5 : 1, fontWeight:400, color:tersembunyi ? (terang ? "#4b5563" : "#787b86") : (terang ? "#111827" : "#d1d4dc"), textShadow:"none" }}>{namaIndikator(id)}</span>
                 <span style={{ whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", minWidth:0, opacity:tersembunyi ? 0.5 : 1, fontWeight:400, color:tersembunyi ? "#787b86" : (((posisi.idWarna[id] || [])[0] && ((warna[id] || {})[(posisi.idWarna[id][0]).kunci] || (posisi.idWarna[id][0]).asli)) || (terang ? "#131722" : "#d1d4dc")), textShadow:"none" }}>{inputs ? ringkas(id) : ""}</span>
                 {values && !dipakai && !tersembunyi && <span style={{ display:"flex", gap:6, minWidth:0, overflow:"hidden", whiteSpace:"nowrap" }}>{(posisi.idNilai?.[id] || []).map((v, i) => <span key={i} style={{ color:v.warna }}>{v.teks}</span>)}</span>}
                 {tersembunyi && !dipakai && <span style={{ display:"flex" }}><MataCoret /></span>}
                 {dipakai && (
-                  <span style={{ display:"flex", flexShrink:0 }} onClick={(e) => e.stopPropagation()}>
-                    <button aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={{ ...ikon, width:36, height:44 }} onClick={() => toggleHide(id)}>{tersembunyi ? <MataCoret /> : <Mata />}</button>
-                    <button aria-label="Setelan" className="sw-gir" style={{ ...ikon, width:36, height:44 }} onClick={() => bukaSetelan(id)}><Gir /></button>
-                    <button aria-label="Hapus" style={{ ...ikon, width:36, height:44 }} onClick={() => hapus(id)}><Sampah /></button>
-                    <button aria-label="Lainnya" style={{ ...ikon, width:36, height:44 }} onClick={() => setMenu(menu === id ? "" : id)}><Titik /></button>
+                  <span style={{ display:"flex", flexShrink:0, gap:11 }} onClick={(e) => e.stopPropagation()}>
+                    <button className="sw-ikon" aria-label={tersembunyi ? "Tampilkan" : "Sembunyikan"} style={ikonBaris} onClick={() => toggleHide(id)}>{tersembunyi ? <MataCoret /> : <Mata />}</button>
+                    <button aria-label="Setelan" className="sw-ikon sw-gir" style={ikonBaris} onClick={() => bukaSetelan(id)}><Gir /></button>
+                    <button className="sw-ikon" aria-label="Hapus" style={ikonBaris} onClick={() => hapus(id)}><Sampah /></button>
+                    <button className="sw-ikon" aria-label="Lainnya" style={ikonBaris} onClick={() => setMenu(menu === id ? "" : id)}><Titik /></button>
                   </span>
                 )}
                 {menu === id && createPortal(
@@ -255,6 +256,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
         .terang .sw-menu{background:#fff;border-color:#9ca3af}
         .terang .sw-menu button{color:#111827!important}
         .sw-menu button.sw-hapus{color:#dc2626!important}
+        .sw-ikon::after{content:"";position:absolute;inset:-10px -5px}
         .sw-gir:hover,.sw-gir:active{filter:brightness(1.6)}
       `}</style>
       {tentang && <TentangScript key={tentang} judul={namaIndikator(tentang)} isi={tentangIsi} terang={terang} favorit={favorit.includes(tentang)} onFav={() => onBintang(tentang)} onSalin={() => salinKode(tentang)} onTutup={batal} tabAwal={tabKartu} setelan={setelan} />}
