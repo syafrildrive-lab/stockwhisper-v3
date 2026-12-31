@@ -528,6 +528,18 @@ export default function ChartTV({ ticker, onTicker }) {
   const [indFav, setIndFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swIndikatorFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return []; });
   function bintangInd(id) { setIndFav(prev => { const baru = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]; try { localStorage.setItem("swIndikatorFavoritTV", JSON.stringify(baru)); } catch (e) {} return baru; }); }
   const [semua, setSemua] = useState(DAFTAR);
+  const [totalInd, setTotalInd] = useState(null);
+  const daftarRef = useRef(false);
+  function muatDaftar() {
+    if (daftarRef.current) return;
+    daftarRef.current = true;
+    import("./DaftarIndikator").then((m) => {
+      const gabung = [...DAFTAR, ...m.default.filter((id) => !DAFTAR.includes(id))];
+      setSemua(gabung);
+      setTotalInd(gabung.length);
+    }).catch(() => { daftarRef.current = false; });
+  }
+  useEffect(() => { muatDaftar(); }, []);
   const [versi, setVersi] = useState(0);
   const [posisi, setPosisi] = useState({ atas: [], tinggi: [], idPane: {}, idWarna: {} });
   const dataRef = useRef(null);
@@ -868,7 +880,7 @@ export default function ChartTV({ ticker, onTicker }) {
         </>); })()}
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
         <button
-          onClick={() => { setBuka(!buka); if (!buka && semua.length === DAFTAR.length) import("./DaftarIndikator").then(m => setSemua([...DAFTAR, ...m.default.filter(id => !DAFTAR.includes(id))])).catch(() => {}); }}
+          onClick={() => { setBuka(!buka); if (!buka) muatDaftar(); }}
           style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", fontSize: 13, cursor: "pointer" }}
         >
           <span style={{ fontSize: 16, fontWeight: 700, backgroundImage: "linear-gradient(90deg,#a855f7,#2962ff)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{"\u0192\u2093"}</span> <span style={{ backgroundImage: "linear-gradient(90deg,#7b61ff,#2962ff)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{aktif.length}</span>
@@ -908,7 +920,10 @@ export default function ChartTV({ ticker, onTicker }) {
         <div style={{ position: "fixed", top: 110, left: 0, right: 0, bottom: 0, zIndex: 80, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }} onClick={() => setBuka(false)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, height: "calc(100dvh - 118px)", display: "flex", flexDirection: "column", background: terang ? "#ffffff" : "#1e222d", color: terang ? "#131722" : "#d1d4dc", borderRadius: "14px 14px 0 0", padding: "14px 14px 8px", boxSizing: "border-box" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 }}>
-              <span style={{ fontSize: 20, fontWeight: 700 }}>Indicators</span>
+              <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                <span style={{ fontSize: 20, fontWeight: 700 }}>Indicators</span>
+                {totalInd ? <span style={{ fontSize: 12, fontWeight: 400, opacity: .65 }}>{totalInd.toLocaleString("id-ID")} indikator</span> : null}
+              </span>
               <button aria-label="Tutup" onClick={() => setBuka(false)} style={{ background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: terang ? "#131722" : "#d1d4dc", padding: "2px 6px" }}>{"\u00d7"}</button>
             </div>
             <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari indikator..."

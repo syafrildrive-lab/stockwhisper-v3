@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ambilKode, metaKode } from "./sumberIndikator";
 const Ikon = ({ d }) => (
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
@@ -23,6 +24,12 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
     try { setSembunyi(JSON.parse(localStorage.getItem("swSembunyiTV")) || []); } catch (e) {}
   }, [aktif.join(",")]);
   const [menu, setMenu] = useState("");
+  const [tentang, setTentang] = useState("");
+  const [tentangIsi, setTentangIsi] = useState({ desc: "", penulis: "", versi: "" });
+  const [toast, setToast] = useState("");
+  const tentangRef = useRef("");
+  const toastRef = useRef(null);
+  useEffect(() => () => { if (toastRef.current) clearTimeout(toastRef.current); }, []);
   const [pinePilih, setPinePilih] = useState(-1);
   const [lipat, setLipat] = useState(false);
   const [terpilih, setTerpilih] = useState("");
@@ -85,6 +92,55 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   }
   function bukaSetelan(id) { setCadangan(JSON.parse(JSON.stringify({ nilai, warna }))); setTab("Input"); setTerbuka(id); }
   function batal() { if (cadangan) { simpanWarna(cadangan.warna); simpan(cadangan.nilai); } setTerbuka(""); }
+  function pesan(teks) {
+    setToast(teks);
+    if (toastRef.current) clearTimeout(toastRef.current);
+    toastRef.current = setTimeout(() => setToast(""), 2200);
+  }
+  function tutupTentang() { tentangRef.current = ""; setTentang(""); }
+  function bukaTentang(id) {
+    tentangRef.current = id;
+    setTentang(id);
+    setTentangIsi({ desc: "", penulis: "", versi: "" });
+    (async () => {
+      let desc = "";
+      try {
+        const m = await import("lightweight-charts-indicators/about");
+        desc = (m.aboutIndicator && m.aboutIndicator(id)) || "";
+      } catch (e) {}
+      if (tentangRef.current !== id) return;
+      setTentangIsi((prev) => ({ ...prev, desc }));
+      try {
+        const kode = await ambilKode(id);
+        if (!kode || tentangRef.current !== id) return;
+        const mt = metaKode(kode);
+        setTentangIsi((prev) => ({ ...prev, penulis: mt.penulis, versi: mt.versi }));
+      } catch (e) {}
+    })();
+  }
+  async function salinKode(id) {
+    let kode = "";
+    try { kode = await ambilKode(id); } catch (e) { kode = ""; }
+    if (!kode) { pesan("Kode tidak tersedia"); return; }
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(kode);
+      ok = true;
+    } catch (e) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = kode;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e2) { ok = false; }
+    }
+    pesan(ok ? "Kode tersalin" : "Gagal menyalin kode");
+  }
   const ringkas = (id) => {
     const angka = ((daftar.find((d) => d.id === id) || {}).cfg || [])
       .filter((f) => !/offset|shift/i.test(`${f.id} ${f.title || f.name}`))
@@ -96,6 +152,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   const pane = (id) => posisi.idPane[id] == null ? -1 : posisi.idPane[id];
   const nomorPane = [...new Set([0, ...aktif.map(pane)])].filter((n) => n >= 0);
   const kotak = { background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:6, padding:"8px 10px", width:130 };
+  const tulisMenu = { background:"transparent", border:0, color:"inherit", font:"inherit", fontSize:12, padding:"7px 8px", textAlign:"left", cursor:"pointer", whiteSpace:"nowrap", width:"100%", borderRadius:4 };
   const ikon = { color:terang ? "#131722" : "#d1d4dc", background:"transparent", border:"none", padding:0, margin:0, width:24, height:18, minWidth:0, minHeight:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" };
   const dipilih = daftar.find((d) => d.id === terbuka);
   const pineIsi = (pine || []).map((x, i) => ({ ...x, no: i })).filter((x) => (x.kode || "").trim());
@@ -130,7 +187,13 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
                     <button aria-label="Lainnya" style={ikon} onClick={() => setMenu(menu === id ? "" : id)}><Titik /></button>
                   </span>
                 )}
-                {menu === id && <button style={{ ...kotak, position:"absolute", top:"100%", right:0, width:"auto", zIndex:1, whiteSpace:"nowrap" }} onClick={(e) => { e.stopPropagation(); resetSemua(id); setMenu(""); }}>Reset ke default</button>}
+                {menu === id && (
+                  <div onClick={(e) => e.stopPropagation()} style={{ ...kotak, position:"absolute", top:"100%", right:0, width:"auto", zIndex:1, whiteSpace:"nowrap", padding:4, display:"flex", flexDirection:"column", gap:2 }}>
+                    <button style={tulisMenu} onClick={() => { setMenu(""); bukaTentang(id); }}>Tentang script ini</button>
+                    <button style={tulisMenu} onClick={() => { setMenu(""); salinKode(id); }}>Salin kode</button>
+                    <button style={tulisMenu} onClick={() => { setMenu(""); resetSemua(id); }}>Reset ke default</button>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -191,6 +254,20 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
           </div>
         </div>, document.body
       )}
+      {tentang && createPortal(
+        <div style={{ position:"fixed", inset:0, zIndex:1100, background:"rgba(0,0,0,.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={tutupTentang}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width:"100%", maxWidth:460, maxHeight:"80dvh", overflowY:"auto", background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:10, padding:"14px 16px", boxSizing:"border-box", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:13, lineHeight:1.55 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:10, marginBottom:8 }}>
+              <b style={{ fontSize:15 }}>{namaIndikator(tentang)}</b>
+              <button aria-label="Tutup" style={{ ...ikon, color:"#d1d4dc", flexShrink:0 }} onClick={tutupTentang}><Silang /></button>
+            </div>
+            <div style={{ opacity:.92 }}>{tentangIsi.desc || "Tidak ada deskripsi"}</div>
+            {tentangIsi.penulis && <div style={{ opacity:.65, marginTop:10, fontSize:12 }}>Penulis: {tentangIsi.penulis}</div>}
+            {tentangIsi.versi && <div style={{ opacity:.65, marginTop:4, fontSize:12 }}>Versi: {tentangIsi.versi}</div>}
+          </div>
+        </div>, document.body
+      )}
+      {toast && <div role="status" style={{ position:"fixed", top:18, left:"50%", transform:"translateX(-50%)", zIndex:1300, background:"#1e222d", color:"#d1d4dc", border:"1px solid #2962ff", borderRadius:6, padding:"7px 12px", fontSize:12, pointerEvents:"none", whiteSpace:"nowrap", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif" }}>{toast}</div>}
     </span>
   );
 }
