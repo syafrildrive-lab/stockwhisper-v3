@@ -58,6 +58,7 @@ export default function Dashboard(){
   }catch(e){setStatus("Scan gagal, coba refresh.");}})();
  },[]);
  const tape=[...live].sort((a,b)=>b.valueJt-a.valueJt).slice(0,20);
+  useEffect(()=>{if(live&&live.length)window.dispatchEvent(new CustomEvent("sw-live",{detail:live}));},[live]);
  const naik=[...live].sort((a,b)=>b.chg-a.chg).slice(0,6);
  let conf=live.filter(s=>s.badge.length>=3).sort((a,b)=>b.skor-a.skor).slice(0,5);
  if(conf.length<5)conf=[...conf,...live.filter(s=>s.badge.length===2&&!conf.includes(s)).sort((a,b)=>b.skor-a.skor)].slice(0,5);
@@ -68,9 +69,6 @@ export default function Dashboard(){
  const muat=!live.length&&/^Scan(?! gagal)/.test(status);
  const maxNaik=Math.max(1,...naik.map(s=>Math.abs(s.chg)));
  return <>
-  <div className="tape"><div className="tapein">{tape.length?[...tape,...tape].map((s,i)=>
-    <span key={i}><b>{s.ticker}</b> {rp(s.price)} <em className={cls(s.chg)}>{pct(s.chg)}</em></span>)
-    :<span>{status}</span>}</div></div>
   <header className="pagehead"><h1>Market Overview <span className="live">● LIVE</span></h1>
   <p className="aturan">{status}</p></header>
   <section className="stats">

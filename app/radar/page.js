@@ -35,6 +35,7 @@ function sinyalRingkas(t){
 export default function Radar(){
   const [grup,setGrup]=useState("Semua"),[q,setQ]=useState(""),[sel,setSel]=useState(null),[ai,setAi]=useState(null);
   const [live,setLive]=useState(null),[status,setStatus]=useState("Scan screener...");
+  useEffect(()=>{if(live&&live.length)window.dispatchEvent(new CustomEvent("sw-live",{detail:live}));},[live]);
   const mulai=useRef(false);
   useEffect(()=>{fetch("/api/ai").then(r=>r.json()).then(setAi).catch(()=>{});},[]);
   useEffect(()=>{
