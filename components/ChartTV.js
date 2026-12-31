@@ -596,7 +596,7 @@ export default function ChartTV({ ticker, onTicker }) {
         if (mati) return;
         chart = LW.createChart(el, {
           width: el.clientWidth, height: tinggi(), rightPriceScale: { minimumWidth: 44 },
-        layout: { background: { color: terangRef.current ? "#ffffff" : "#131722" }, textColor: terangRef.current ? "#475569" : "#d1d4dc", fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily },
+        layout: { background: { color: terangRef.current ? "#ffffff" : "#131722" }, textColor: terangRef.current ? "#475569" : "#d1d4dc", fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif', fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily },
         grid: { vertLines: { color: terangRef.current ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terangRef.current ? "#e0e3eb" : "#1e222d" } },
           timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });

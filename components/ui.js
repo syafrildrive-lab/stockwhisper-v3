@@ -42,16 +42,23 @@ export function SkeletonList({baris=4,tinggi=34}){
 
 // Skeleton seukuran baris Radar dan baris saham biasa
 export function SkBaris({n=4}){return Array.from({length:n},(_,i)=><div className="baris" key={i} aria-hidden="true">
- <Skeleton w={14}/><div className="sk2"><Skeleton w={64}/><Skeleton w="70%" h={12}/></div><div className="sk2" style={{justifyItems:"end"}}><Skeleton w={66}/><Skeleton w={48} h={12}/></div></div>);}
+ <Skeleton w={14}/><div className="b-atas"><Skeleton w={52} h={16}/><Skeleton w={38}/></div><div className="b-bawah"><Skeleton w="70%" h={11}/></div><div className="b-skor"><Skeleton w={40} h={10}/></div>
+ <div className="b-kanan sk2" style={{justifyItems:"end"}}><Skeleton w={60}/><Skeleton w={44} h={12}/></div></div>);}
 export function SkRow({n=1}){return Array.from({length:n},(_,i)=><div className="row" key={i} aria-hidden="true">
- <div className="tk sk2" style={{flex:1}}><Skeleton w={56} h={16}/><Skeleton w="60%" h={14}/></div><div className="pr sk2" style={{justifyItems:"end"}}><Skeleton w={72} h={16}/><Skeleton w={52} h={14}/></div></div>);}
+ <div className="tk sk2"><Skeleton w={90} h={16}/><Skeleton w="60%" h={11}/></div><div className="pr sk2" style={{justifyItems:"end"}}><Skeleton w={60}/><Skeleton w={44} h={12}/></div></div>);}
+
+// VS belum terhitung: tidak tampil apa pun.
+export function Spike({vs}){
+ if(vs==null||!Number.isFinite(+vs))return null;
+ return <span className={"spike"+(+vs<1?" lemah":"")} aria-label={"Volume "+Number(vs).toFixed(1)+" kali"}>
+  <svg viewBox="0 0 10 10" width="9" height="9" fill="currentColor" aria-hidden="true"><path d="M6 0L1 6h3l-1 4 6-6H6z"/></svg>{Number(vs).toFixed(1)}x</span>;}
+export const kelasSkor=n=>n>=70?"skor-t":n>=45?"skor-s":"skor-r";
 
 export function Badges({list}){return <span className="badges">{list.map(id=>
  <em key={id}>{byId(id)?.nama||id}</em>)}</span>;}
-export function Row({s,right}){return <div className="row">
- <div className="tk"><b>{s.ticker}</b><small>{s.nama}</small></div>
+export function Row({s}){return <div className="row">
+ <div className="tk"><b>{s.ticker}</b><Spike vs={s.vs}/><small>{s.nama}</small><span className={"b-skor "+kelasSkor(s.skor)}>Skor {s.skor}</span></div>
  <div className="pr"><b>{rp(s.price)}</b><span className={cls(s.chg)}>{pct(s.chg)}</span></div>
- {right&&<div className="metric">{right}</div>}
 </div>;}
 export function SkorBar({skor}){return <div className="skorbar">
  <i style={{width:skor+"%"}}/><b>{skor}</b></div>;}

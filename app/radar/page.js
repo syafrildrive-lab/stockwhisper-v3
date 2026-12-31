@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useLayoutEffect,useState,useRef} from "react";
 import {SCREENERS,STOCKS} from "@/lib/data";
-import {Badges,Icon,Skeleton,SkBaris} from "@/components/ui";
+import {Badges,Icon,Skeleton,SkBaris,Spike,kelasSkor} from "@/components/ui";
 import TabPill from "@/components/TabPill";
 const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
@@ -22,10 +22,6 @@ function keKartu(a){
   return {...a,ticker:a.sym,nama:NAMA[a.sym]||a.sym,price:a.close,chg:a.chg,
     value:Math.round(a.valueJt),rsi:Math.round(a.rsi),volx:a.vs,skor:Math.round(a.skor),
     badge:badgeDari(a)};
-}
-function labelLive(sc,s){
-  if(sc.id==="spike")return s.vs!=null&&Number.isFinite(+s.vs)?"VS "+Number(s.vs).toFixed(1)+"x":"VS …";
-  return sc.label(s);
 }
 // Tampilan saja: "66.1x" jadi "x66,1". Sinyal yang cuma mengulang persen/skor disembunyikan.
 function sinyalRingkas(t){
@@ -109,14 +105,16 @@ export default function Radar(){
       return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
         <div className="kolomjudul"><div className="kolomhead"><h2>{sc.nama}</h2>{muat?<Skeleton w={54} h={18}/>:tersedia&&live?.length?<span>{anggotaLive(sc.id).length} saham</span>:null}</div>
         <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p></div>
-        {rows.length?rows.map((s,i)=>{const sinyal=sinyalRingkas(labelLive(sc,s));
+        {rows.length?rows.map((s,i)=>{
+          // info VS sudah jadi badge; sisakan sinyal lain
+          const t=sc.id==="spike"?"":sinyalRingkas(sc.label(s)),sinyal=/^(VS|vol)\b/.test(t)?"":t;
           return <div key={s.ticker} onClick={()=>setSel(s)} className="baris">
           <span className="rank">{i+1}</span>
-          <div className="b-atas"><b>{s.ticker}</b><span className="skorchip">{s.skor}</span></div>
-          <b className="b-harga">Rp{s.price.toLocaleString("id-ID")}</b>
-          <div className="b-bawah">{s.nama!==s.ticker&&<span className="b-nama">{s.nama}</span>}
-            {sinyal&&<span className={"b-sinyal"+(sc.id==="spike"?" biru":"")}>{sinyal}</span>}</div>
-          <span className={"b-persen "+(s.chg>=0?"up":"down")}>{s.chg>0?"+":""}{s.chg.toFixed(2).replace(".",",")}%</span>
+          <div className="b-atas"><b>{s.ticker}</b><Spike vs={s.vs}/></div>
+          <div className="b-bawah">{s.nama!==s.ticker&&<span className="b-nama">{s.nama}</span>}</div>
+          <div className="b-skor"><span className={kelasSkor(s.skor)}>Skor {s.skor}</span>{sinyal&&<span className="b-sinyal">{sinyal}</span>}</div>
+          <div className="b-kanan"><b className="b-harga">Rp{s.price.toLocaleString("id-ID")}</b>
+          <span className={"b-persen "+(s.chg>=0?"up":"down")}>{s.chg>0?"+":""}{s.chg.toFixed(2).replace(".",",")}%</span></div>
         </div>;}):muat?<SkBaris/>:<p className="kosong">{!tersedia?"Screener ini belum tersambung ke data asli.":live?.length?"Tidak ada yang cocok":"Belum ada data saham."}</p>}
       </section>;})}
     </div>

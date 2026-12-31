@@ -17,7 +17,7 @@ export default function Candle({base}){
   [[8,document.documentElement.dataset.theme==="light"?"#12202e":"#ffffff"],[20,"#22e6a1"],[50,"#ffd60a"],[200,"#ff4d6d"]].forEach(([n,col])=>{
     const e=ema(n);ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2.5;
     e.forEach((v,i)=>i?ctx.lineTo(i*bw+bw/2,Y(v)):ctx.moveTo(bw/2,Y(v)));ctx.stroke();});
-  ctx.font="22px monospace";
+  ctx.font='22px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif';
   [["EMA 8",document.documentElement.dataset.theme==="light"?"#12202e":"#fff"],["EMA 20","#22e6a1"],["EMA 50","#ffd60a"],["EMA 200","#ff4d6d"]]
    .forEach(([t,col],i)=>{ctx.fillStyle=col;ctx.fillText(t,16,34+i*28);});
  },[base]);

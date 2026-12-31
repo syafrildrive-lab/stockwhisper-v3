@@ -71,7 +71,7 @@ const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "O
 const GAYA_GARIS = [["solid", "Penuh", "none"], ["dashed", "Putus", "6 4"], ["dotted", "Titik", "1.5 3.5"]];
 const PANJANG = [["Kanan", false, true], ["Kiri", true, false], ["Keduanya", true, true], ["Tidak", false, false]];
 const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
-const HURUF = "-apple-system,Roboto,Arial,sans-serif";
+const HURUF = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif';
 let ukur;
 const lebarTeks = t => { ukur ||= document.createElement("canvas").getContext("2d"); ukur.font = "11px " + HURUF; return ukur.measureText(t).width; };
 // ikon toolbar (24x24); ukuran ikut tw-mobile-draw.css

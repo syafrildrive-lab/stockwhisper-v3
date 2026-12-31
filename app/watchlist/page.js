@@ -17,7 +17,7 @@ export default function Watchlist(){
    {list.map(t=>{const x=data?.find(d=>d.ticker===t),ada=x&&Number.isFinite(x.price)&&Number.isFinite(x.chg);
      return <div className="watchitem" key={t}>
      <div className="watchrow"><button className="star on" aria-label={"Hapus "+t+" dari watchlist"} onClick={()=>toggle(t)}>★</button>
-     <div className="watchisi">{!data?<SkRow/>:ada?<Row s={x} right={"skor "+x.skor}/>
+     <div className="watchisi">{!data?<SkRow/>:ada?<Row s={x}/>
        :<div className="row"><div className="tk"><b>{t}</b><small>Belum ada data scan. Buka Radar untuk memuat.</small></div></div>}</div></div>
      {ada&&<Badges list={x.badge}/>}</div>;})}
    {!list.length&&<p className="kosong">Kosong. Tambah dari daftar di bawah.</p>}

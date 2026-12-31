@@ -10,7 +10,7 @@
  --drawer:#05070a;--header:rgba(8,13,26,.6);--nav:#05070a;--tape:rgba(11,18,32,.6);--tabs:rgba(11,18,32,.92);
  --tab-on:#414754;--tab-on-text:#fff;--menu-on:#1d4ed8;
  --radius:19px;--radius-sm:10px;--sidebar:248px;--rail:60px;--topbar:57px;
- --font:var(--font-inter),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:var(--font);
+ --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;--mono:var(--font);
  --bg:var(--background);--panel:var(--card);--line:var(--border);--cyan:var(--primary);
  --green:var(--up);--red:var(--down);--txt:var(--foreground);--dim:var(--muted-foreground);
 }
@@ -27,7 +27,7 @@
 
 *{box-sizing:border-box;margin:0}
 html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
-body{background:var(--background);color:var(--foreground);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--background);color:var(--foreground);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer}
 html{-webkit-tap-highlight-color:rgba(160,168,184,.16)}
@@ -532,3 +532,45 @@ body:has(.kolomwrap) .foot{display:none}
 :root{--card:#0b1220;--header:#0b1220;--tabs:#0b1220;--tape:#0b1220}
 :root[data-theme="light"]{--card:#fff;--header:#fff;--tabs:#fff;--tape:#fff;--nav:#fff}
 .topbar{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* ===== skala teks gaya Stockbit ===== */
+body{font-size:14px;line-height:1.4}
+*{letter-spacing:normal!important}
+button,input,select,textarea{font-family:inherit}
+.pagehead h1,.drawer h2,.topbar .mlogo{font-size:16px;font-weight:600}
+.phead h2,.kolomhead h2,.drawer h3,.rincian,.aidetail .phead h2{font-size:13px;font-weight:600}
+.aipanel .phead h2,.aidetail .phead h2{font-size:14px;font-weight:600}
+.airingkas,.airow small,.aidrawer,.ainarasi,.faktarow small{font-size:13px;line-height:1.5}
+.ihsg,.stat b,.gaugeskor{font-size:20px;font-weight:700}
+.stat b{min-height:26px;margin:3px 0 1px}
+.stat b .sk,.ihsg .sk{height:20px!important}
+.aturan,.phead span,.stat small,.stat>span,.ohlc,.detail span,.aikartu small,.aikartu span,.kolomhead span,.grup,.foot,.badges em,.ailabel,.live,.metric,.beritarow small{font-size:11px}
+.ohlc b,.detail b,.aikartu b,.delta,.kosong,.beritarow b{font-size:13px}
+.airow b,.tk b,.confhead b,.suggest b,.b-atas b{font-size:14px;font-weight:600}
+.tk small,.b-bawah,.suggest .s-teks small{font-size:11px}
+.pr b,.b-harga,.confprice,.suggest .s-harga{font-size:14px}
+.pr span,.b-persen,.confhead span{font-size:12px}
+.tapein,.tapein b,.tapein em{font-size:12px}
+.chips button,.chips.tabs button{font-size:13px;min-height:40px}
+.chips.tabs button.on{font-weight:600}
+.btnind,.btnutama,.drawerbtn button{font-size:13px;font-weight:600;min-height:40px}
+.drawer .x,.star{min-width:40px;min-height:40px}
+.bottomnav small{font-size:10px}
+.topsearch input,.search,.tickinput,.picker>input{font-size:16px;min-height:40px}
+.topsearch input::placeholder,.search::placeholder,.tickinput::placeholder,.picker>input::placeholder{font-size:14px}
+.panel{padding:13px}.stat{padding:10px 12px}.conf{padding:11px}
+/* baris saham 3 tingkat */
+.baris{grid-template-columns:18px minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:0 8px;min-height:57px;padding:5px 2px;line-height:1.3}
+.baris>.rank,.baris>.sk:first-child{grid-column:1;grid-row:1/4}
+.b-atas{grid-column:2;grid-row:1;gap:6px}
+.b-bawah{grid-column:2;grid-row:2;line-height:1.3}
+.b-skor{grid-column:2;grid-row:3;display:flex;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;font-size:10px;line-height:1.3}
+.b-nama{text-shadow:none}
+.b-kanan{grid-column:3;grid-row:1/4;display:flex;flex-direction:column;align-items:flex-end;line-height:1.35}
+.tk{flex:1;min-width:0}
+.tk small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none}
+.tk .b-skor{display:block}
+.spike{display:inline-flex;flex:none;align-items:center;gap:2px;padding:1px 4px;border:1px solid #7c6cff;border-radius:4px;background:rgba(124,108,255,.1);color:#7c6cff;font-size:10px;font-weight:600;line-height:1.2;vertical-align:middle}
+.tk .spike{margin-left:6px}
+.spike.lemah{border-color:var(--muted-foreground);background:transparent;color:var(--muted-foreground)}
+.skor-t{color:var(--up)}.skor-s{color:var(--warn)}.skor-r{color:var(--down)}
