@@ -4,6 +4,7 @@ import {SCREENERS,STOCKS} from "@/lib/data";
 import {Badges,Icon,Skeleton,SkBaris,Spike,kelasSkor,useNamaEmiten} from "@/components/ui";
 import TabPill from "@/components/TabPill";
 const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
+const WARNA_T={spike:"#9d6210",breakout:"#0e7992",ara:"#c33b6c",naik:"#137e58",earlyakum:"#7d5fb3",akum3:"#794bf8",tidur:"#836e05",uang:"#007b89",trend:"#367c5a",pullback:"#27779a",earlytrend:"#9954a5",reversal:"#a65a42",turun:"#c63c55",multibagger:"#607800"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
 const NAMA=Object.fromEntries(STOCKS.map(s=>[s.ticker,s.nama]));
 const LIVE_IDS=new Set(["spike","ara","akum3","tidur","uang","naik","turun"]);
@@ -103,7 +104,7 @@ export default function Radar(){
       const rows=anggotaLive(sc.id).filter(s=>!q||s.ticker.includes(q)).slice(0,sc.id==="spike"?15:8);
       const tersedia=LIVE_IDS.has(sc.id);
       const muat=tersedia&&!live?.length&&/^Scan(?! gagal)/.test(status);
-      return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
+      return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff","--aksen-t":WARNA_T[sc.id]||"#0e7992"}}>
         <div className="kolomjudul"><div className="kolomhead"><h2>{sc.nama}</h2>{muat?<Skeleton w={54} h={18}/>:tersedia&&live?.length?<span>{anggotaLive(sc.id).length} saham</span>:null}</div>
         <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p></div>
         {rows.length?rows.map((s,i)=>{
