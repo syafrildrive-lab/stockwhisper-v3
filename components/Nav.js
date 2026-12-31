@@ -4,6 +4,7 @@ import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useState} from "react";
 import {STOCKS} from "@/lib/data";
 import {Icon} from "@/components/ui";
+import CariSaham from "@/components/CariSaham";
 import ThemeToggle from "@/components/ThemeToggle";
 const MENU=[["/","Dashboard","dashboard"],["/radar","Radar","radar"],["/charttv","Chart","chart"],["/watchlist","Watchlist","star"]];
 export function Topbar(){
@@ -16,16 +17,7 @@ export function Topbar(){
     <button className="burger" aria-label="Buka menu" onClick={()=>window.dispatchEvent(new Event("sw-menu"))}>
       <Icon name="menu" size={20}/></button>
     <div className="mlogo">Stock<span>Whisper</span></div>
-    <div className="topsearch">
-      <Icon name="search" size={16}/>
-      <input placeholder="Cari kode atau nama saham (cth. BBCA)" value={q}
-        onChange={e=>setQ(e.target.value.toUpperCase())}/>
-      {hasil.length>0&&<div className="suggest">{hasil.map(s=>
-        <button key={s.ticker} onClick={()=>buka(s.ticker)}>
-          <span><b>{s.ticker}</b> <small>{s.nama}</small></span>
-          <span className={s.chg>=0?"up":"down"}>{s.chg>0?"+":""}{s.chg.toFixed(2)}%</span>
-        </button>)}</div>}
-    </div>
+    <CariSaham/>
     <ThemeToggle/>
   </div>
  </>;

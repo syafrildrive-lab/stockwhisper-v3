@@ -473,3 +473,35 @@ h1,h2,h3,b,.stat b,.ihsg,.logo,.topbar .mlogo,.ailabel,.live,.grup,.tk b,.kartua
 :root[data-theme="light"] .b-sinyal{color:color-mix(in srgb,var(--aksen) 50%,#0f172a)}
 .b-sinyal.biru,:root[data-theme="light"] .b-sinyal.biru{color:var(--link,#3b82f6)}
 .b-persen{font-size:13px;font-weight:600}
+
+/* ===== Radar: atas diam, hanya list yang bergerak ===== */
+html:has(.kolomwrap),body:has(.kolomwrap){overflow:hidden;overscroll-behavior:none}
+body:has(.kolomwrap) .shell{height:100vh;height:100dvh;min-height:0}
+body:has(.kolomwrap) .content{min-height:0;background:var(--background)}
+body:has(.kolomwrap) .topbar{flex:none;background:var(--popover)}
+body:has(.kolomwrap) .main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+body:has(.kolomwrap) .foot{display:none}
+.main:has(>.kolomwrap)>*{flex:none}
+.main:has(>.kolomwrap)>.pagehead{margin:0 0 8px}
+.main:has(>.kolomwrap) .filterbar{margin-bottom:10px}
+.main:has(>.kolomwrap) .chips.tabs{background:var(--popover)}
+.main>.kolomwrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:start;padding-bottom:0;border-radius:var(--radius) var(--radius) 0 0}
+.kolomwrap>*{flex:none}
+.kolomwrap .kolom{height:auto;overflow:visible;padding-top:0;background:var(--popover);border-radius:0 0 var(--radius) var(--radius)}
+.kolomjudul{position:sticky;top:0;z-index:2;margin:0 -14px;padding:12px 14px 2px;background:var(--popover);border-bottom:1px solid var(--border)}
+.kolomjudul .kolomhead,.kolomjudul .aturan{position:static!important}
+.kolomjudul .aturan{margin-bottom:6px}
+
+/* ===== pencarian header ===== */
+.topsearch .suggest{left:0;right:0;width:auto;min-width:0;max-height:60dvh;overflow-y:auto;overscroll-behavior:contain}
+.suggest .s-teks{display:flex;flex-direction:column;flex:1;min-width:0}
+.suggest .s-teks small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+.suggest .s-harga{font-size:13px}
+.suggest .s-kosong{padding:10px;font-size:12.5px;color:var(--muted-foreground)}
+@media(max-width:760px){
+ body:has(.kolomwrap) .main{padding-bottom:calc(65px + env(safe-area-inset-bottom))}
+ .bottomnav a{height:52px}.bottomnav small{line-height:17px}
+ .topsearch{max-width:none}
+ .topbar:has(.topsearch:focus-within) .mlogo{display:none}
+}
+@media(max-width:360px){.kolomjudul{margin:0 -10px;padding-inline:10px}}

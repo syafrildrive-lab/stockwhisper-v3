@@ -85,6 +85,7 @@ export default function Radar(){
   };
   // fade daftar hanya saat ganti tab; data scan yang masuk tidak memicunya
   const daftar=useRef(null),tabLama=useRef(grup);
+  useLayoutEffect(()=>{if(daftar.current)daftar.current.scrollTop=0;},[grup]);
   useLayoutEffect(()=>{
     if(tabLama.current===grup)return;
     tabLama.current=grup;
@@ -99,17 +100,14 @@ export default function Radar(){
     <header className="pagehead"><h1>Radar <span className="live">● 13 SCREENER</span></h1>
     <p className="aturan">{status}</p></header>
     <div className="filterbar">
-    <label className="cari"><Icon name="search" size={16}/>
-    <input className="search" placeholder="Cari kode saham, mis. ANTM"
-      value={q} onChange={e=>setQ(e.target.value.toUpperCase())}/></label>
     <TabPill aktif={grup}>{GRUP.map(g=><button key={g}
       className={grup===g?"on":""} onClick={()=>setGrup(g)}>{g}</button>)}</TabPill>
     </div>
     <div className="kolomwrap" ref={daftar}>{list.map(sc=>{
       const rows=anggotaLive(sc.id).filter(s=>!q||s.ticker.includes(q)).slice(0,sc.id==="spike"?15:8);
       return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
-        <div className="kolomhead"><h2>{sc.nama}</h2><span>{anggotaLive(sc.id).length} saham</span></div>
-        <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p>
+        <div className="kolomjudul"><div className="kolomhead"><h2>{sc.nama}</h2><span>{anggotaLive(sc.id).length} saham</span></div>
+        <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p></div>
         {rows.length?rows.map((s,i)=>{const sinyal=sinyalRingkas(labelLive(sc,s));
           return <div key={s.ticker} onClick={()=>setSel(s)} className="baris">
           <span className="rank">{i+1}</span>
