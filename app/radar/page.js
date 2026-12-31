@@ -1,7 +1,8 @@
 "use client";
-import {useEffect,useState,useRef} from "react";
+import {useEffect,useLayoutEffect,useState,useRef} from "react";
 import {SCREENERS,anggota,STOCKS} from "@/lib/data";
 import {Row,Badges,Icon} from "@/components/ui";
+import TabPill from "@/components/TabPill";
 const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
 const NAMA=Object.fromEntries(STOCKS.map(s=>[s.ticker,s.nama]));
@@ -77,6 +78,16 @@ export default function Radar(){
     if(id==="turun")return rows.sort((a,b)=>a.chg-b.chg);
     return rows.sort((a,b)=>b.skor-a.skor);
   };
+  // fade daftar hanya saat ganti tab; data scan yang masuk tidak memicunya
+  const daftar=useRef(null),tabLama=useRef(grup);
+  useLayoutEffect(()=>{
+    if(tabLama.current===grup)return;
+    tabLama.current=grup;
+    if(window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+    const anim=daftar.current.animate(
+      [{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:150,easing:"ease-out"});
+    return ()=>anim.cancel();
+  },[grup]);
   const aiSel=sel?ai?.saham?.find(x=>x.ticker===sel.ticker):null;
   const list=SCREENERS.filter(s=>grup==="Semua"||s.grup===grup);
   return <>
@@ -86,10 +97,10 @@ export default function Radar(){
     <label className="cari"><Icon name="search" size={16}/>
     <input className="search" placeholder="Cari kode saham, mis. ANTM"
       value={q} onChange={e=>setQ(e.target.value.toUpperCase())}/></label>
-    <div className="chips tabs">{GRUP.map(g=><button key={g}
-      className={grup===g?"on":""} onClick={()=>setGrup(g)}>{g}</button>)}</div>
+    <TabPill aktif={grup}>{GRUP.map(g=><button key={g}
+      className={grup===g?"on":""} onClick={()=>setGrup(g)}>{g}</button>)}</TabPill>
     </div>
-    <div className="kolomwrap">{list.map(sc=>{
+    <div className="kolomwrap" ref={daftar}>{list.map(sc=>{
       const rows=anggotaLive(sc.id).filter(s=>!q||s.ticker.includes(q)).slice(0,sc.id==="spike"?15:8);
       return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
         <div className="kolomhead"><h2>{sc.nama}</h2><span>{anggotaLive(sc.id).length} saham</span></div>

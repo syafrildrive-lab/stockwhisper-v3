@@ -113,7 +113,7 @@ h1 .live{background:var(--up-soft);border-radius:99px;padding:3px 9px}
 .phead span.live{color:var(--up)}
 /* "backwards" supaya tidak ada transform tersisa (overlay fixed di chart tetap benar) */
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.panel,.stat,.conf,.kolom{animation:fadeUp .4s ease backwards}
+.panel,.stat,.conf{animation:fadeUp .4s ease backwards}
 
 /* ===== kartu KPI (gaya Tremor) ===== */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
@@ -190,8 +190,14 @@ h1 .live{background:var(--up-soft);border-radius:99px;padding:3px 9px}
 .chips button:hover{border-color:var(--border-strong);color:var(--foreground)}
 .chips button.on{color:var(--primary-foreground);background:var(--primary);border-color:var(--primary);font-weight:600}
 .chips.tabs{margin:0;max-width:100%;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:3px;background:var(--muted);border-radius:10px;scrollbar-width:none}
-.chips.tabs button{flex:none;border:0;background:transparent;padding:7px 13px}
-.chips.tabs button.on{background:var(--primary);color:#fff}
+.chips.tabs{position:relative}
+.chips.tabs button{position:relative;z-index:1;flex:none;border:0;background:transparent;padding:7px 13px;font-weight:500;transition:color .3s}
+.chips.tabs button.on{background:var(--primary);color:#fff;font-weight:500} /* tebal sama supaya lebar tab tidak berubah */
+.chips.tabs[data-siap] button.on{background:transparent}
+.tabpill{position:absolute;left:0;top:3px;bottom:3px;width:0;overflow:hidden;pointer-events:none;border-radius:var(--radius-sm);background:var(--primary);
+ transition:transform .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1)}
+.kilap{position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);animation:kilap .6s ease-out}
+@keyframes kilap{to{transform:translateX(100%)}}
 .chips.sinyal{margin:8px 0}
 .chips.sinyal button{cursor:default;padding:4px 9px;font-size:11px;background:var(--muted)}
 .btnind{flex:none;white-space:nowrap;background:var(--primary);color:var(--primary-foreground);border:0;border-radius:var(--radius-sm);padding:8px 16px;font-size:13px;font-weight:600}
@@ -231,7 +237,7 @@ h1 .live{background:var(--up-soft);border-radius:99px;padding:3px 9px}
 .kartuangka b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;font-family:var(--mono);font-size:12px;letter-spacing:-.02em;color:var(--foreground)}
 .kartuangka b.up{color:var(--up)}.kartuangka b.down{color:var(--down)}
 .kartuangka b.aksentxt{color:#93c5fd}
-.kartu .skorbar{height:4px;margin:0}.kartu .skorbar i{background:var(--aksen)}
+.kartu .skorbar{height:4px;margin:0}.kartu .skorbar i{background:var(--aksen);animation:none}
 .kartu .skorbar b{display:none}
 @media(min-width:761px){
  .kolomwrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
@@ -382,4 +388,4 @@ h1 .live{background:var(--up-soft);border-radius:99px;padding:3px 9px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* HP sangat sempit: label angka di kartu radar jangan terpotong */
-@media(max-width:360px){.kolom{padding:10px}.kartu{padding:8px}.kartuangka{gap:2px}.kartuangka>span{font-size:9px}.kartuangka b{font-size:11px}}
+@media(max-width:360px){.chips.tabs button{padding:7px 3px;font-size:11px}.kolom{padding:10px}.kartu{padding:8px}.kartuangka{gap:2px}.kartuangka>span{font-size:9px}.kartuangka b{font-size:11px}}
