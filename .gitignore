@@ -1,0 +1,6 @@
+.next/
+*.bak
+*.bak-*
+*.bak2
+patch*.js
+pasang-*.cjs
