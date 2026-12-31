@@ -27,6 +27,11 @@ function labelLive(sc,s){
   if(sc.id==="spike")return "VS "+Number(s.vs).toFixed(1)+"x";
   return sc.label(s);
 }
+// Tampilan saja: "66.1x" jadi "x66,1". Sinyal yang cuma mengulang persen/skor disembunyikan.
+function sinyalRingkas(t){
+  if(/%$|^skor/.test(t))return "";
+  return t.replace(/^(VS|vol) ([\d.]+)x$/,"$1 x$2").replace(/^([\d.]+)x vol$/,"vol x$1").replace(".",",");
+}
 export default function Radar(){
   const [grup,setGrup]=useState("Semua"),[q,setQ]=useState(""),[sel,setSel]=useState(null),[ai,setAi]=useState(null);
   const [live,setLive]=useState(null),[status,setStatus]=useState("Scan screener...");
@@ -105,21 +110,15 @@ export default function Radar(){
       return <section className="kolom" key={sc.id} style={{"--aksen":WARNA[sc.id]||"#19d3ff"}}>
         <div className="kolomhead"><h2>{sc.nama}</h2><span>{anggotaLive(sc.id).length} saham</span></div>
         <p className="aturan">{sc.grup} · {String(sc.aturan).replace(/x vol/gi,"VS")}</p>
-        {rows.length?rows.map((s,i)=><div key={s.ticker} onClick={()=>setSel(s)} className="kartu"
-          style={{borderLeft:"3px solid "+(WARNA[sc.id]||"#19d3ff"),
-          ...(sc.id==="spike"?{"--aksen":s.chg>=0?"#22e6a1":"#ff4d6d"}:{})}}>
-          <div className="kartuhead"><span className="rank">{i+1}</span><b>{s.ticker}</b>
-            <span className="skorchip">{s.skor}</span></div>
-          {s.nama!==s.ticker&&<small className="kartunama">{s.nama}</small>}
-          <div className="kartuangka">
-            <span>Harga<b>Rp{s.price.toLocaleString("id-ID")}</b></span>
-            <span>{s.chg>=0?"Naik":"Turun"}<b className={s.chg>=0?"up":"down"}>{s.chg>0?"+":""}{s.chg.toFixed(2)}%</b></span>
-            <span>RSI<b>{s.rsi}</b></span>
-            <span>Volume/lot<b>{s.volLot?(s.volLot>=1000000?(s.volLot/1000000).toFixed(1).replace(".",",")+"jt":s.volLot>=1000?Math.round(s.volLot/1000)+"rb":Math.round(s.volLot)):"—"}</b></span>
-            <span>Sinyal<b className="aksentxt">{labelLive(sc,s)}</b></span>
-          </div>
-          <div className="skorbar"><i style={{width:s.skor+"%"}}/></div>
-        </div>):<p className="kosong">Tidak ada yang cocok</p>}
+        {rows.length?rows.map((s,i)=>{const sinyal=sinyalRingkas(labelLive(sc,s));
+          return <div key={s.ticker} onClick={()=>setSel(s)} className="baris">
+          <span className="rank">{i+1}</span>
+          <div className="b-atas"><b>{s.ticker}</b><span className="skorchip">{s.skor}</span></div>
+          <b className="b-harga">Rp{s.price.toLocaleString("id-ID")}</b>
+          <div className="b-bawah">{s.nama!==s.ticker&&<span className="b-nama">{s.nama}</span>}
+            {sinyal&&<span className={"b-sinyal"+(sc.id==="spike"?" biru":"")}>{sinyal}</span>}</div>
+          <span className={"b-persen "+(s.chg>=0?"up":"down")}>{s.chg>0?"+":""}{s.chg.toFixed(2).replace(".",",")}%</span>
+        </div>;}):<p className="kosong">Tidak ada yang cocok</p>}
       </section>;})}
     </div>
     {sel&&<div className="overlay" onClick={()=>setSel(null)}>

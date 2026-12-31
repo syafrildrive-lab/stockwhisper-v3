@@ -457,3 +457,19 @@ h1,h2,h3,b,.stat b,.ihsg,.logo,.topbar .mlogo,.ailabel,.live,.grup,.tk b,.kartua
 .kartuangka>span{font-size:14px;white-space:normal}
 .kartuangka b{font-size:15px}
 @media(max-width:760px){.stat b{font-size:26px}.topbar .mlogo{font-size:13px}.topbar{gap:8px}}
+
+/* ===== Radar: baris ringkas ===== */
+:root{--pemisah:rgba(255,255,255,.06);--tekan:rgba(255,255,255,.08)}
+:root[data-theme="light"]{--pemisah:rgba(15,23,42,.08);--tekan:rgba(15,23,42,.06)}
+.baris{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-content:center;align-items:center;gap:3px 8px;min-height:58px;padding:8px 2px;border-bottom:1px solid var(--pemisah);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .35s}
+.baris:last-child{border-bottom:0}
+.baris:active{background:var(--tekan);transition:none}
+.b-atas,.b-bawah{display:flex;align-items:center;gap:8px;min-width:0}
+.b-atas b,.b-harga{font-size:15px;font-weight:700;color:var(--foreground)}
+.b-harga,.b-persen{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.b-bawah{grid-column:2;font-size:12.5px}
+.b-nama{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted-foreground)}
+.b-sinyal{flex:none;font-size:12px;font-weight:500;color:color-mix(in srgb,var(--aksen) 80%,#fff)}
+:root[data-theme="light"] .b-sinyal{color:color-mix(in srgb,var(--aksen) 50%,#0f172a)}
+.b-sinyal.biru,:root[data-theme="light"] .b-sinyal.biru{color:var(--link,#3b82f6)}
+.b-persen{font-size:13px;font-weight:600}
