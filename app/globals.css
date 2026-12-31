@@ -181,6 +181,17 @@ h1 .live{background:var(--up-soft);border-radius:99px;padding:3px 9px}
 .airow small{flex-basis:100%;color:var(--muted-foreground);line-height:1.5}
 @media(min-width:761px){.ailist{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:761px) and (max-width:1023px){.ailist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Shine border: hanya kartu luar Analisa AI */
+@property --shine-sudut{syntax:"<angle>";inherits:false;initial-value:0deg}
+.aipanel{position:relative}
+.aipanel::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;
+ background:conic-gradient(from var(--shine-sudut),transparent 0deg,rgba(59,130,246,.9) 50deg,rgba(34,197,94,.85) 95deg,transparent 150deg,transparent 360deg);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+ mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+ animation:shinePutar 9s linear infinite paused}
+.aipanel.shine-on::before{animation-play-state:running}
+@keyframes shinePutar{to{--shine-sudut:360deg}}
+@media(prefers-reduced-motion:reduce){.aipanel::before{display:none}}
 
 /* ===== tombol, input, tab/filter, dropdown ===== */
 .filterbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}

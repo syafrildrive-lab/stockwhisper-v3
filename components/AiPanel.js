@@ -1,10 +1,19 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {SkeletonList} from "@/components/ui";
 export default function AiPanel(){
  const [data,setData]=useState(null);
+ const kartu=useRef(null);
+ // Tampilan saja: shine border hanya berjalan saat kartu terlihat di layar.
+ useEffect(()=>{
+  const el=kartu.current;
+  if(!el||!("IntersectionObserver" in window))return;
+  const io=new IntersectionObserver(([e])=>el.classList.toggle("shine-on",e.isIntersecting));
+  io.observe(el);
+  return ()=>io.disconnect();
+ },[]);
  useEffect(()=>{fetch("/api/ai",{cache:"no-store"}).then(r=>r.json()).then(setData).catch(()=>{});},[]);
- return <section className="panel aipanel">
+ return <section className="panel aipanel" ref={kartu}>
   <div className="phead"><h2>ANALISA AI</h2>
    <span>{data?(data.contoh?"contoh, key belum dipasang":"Gemini · 1x panggil per scan"):"menganalisa..."}</span></div>
   {!data?<><p className="aturan">Menunggu hasil analisa...</p><SkeletonList baris={2} tinggi={56}/></>:<>
