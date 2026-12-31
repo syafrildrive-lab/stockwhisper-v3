@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ambilKode, metaKode } from "./sumberIndikator";
+import TentangScript from "./TentangScript";
 const Ikon = ({ d }) => (
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
@@ -17,7 +18,7 @@ export const namaIndikator = (id) => NAMA[id] || id;
 // jumlah angka setelan utama yang tampil di legend
 const UTAMA = { "ema": 1, "sma": 1, "bb": 2, "ichimoku": 3, "keltner": 2, "donchian": 1, "supertrend": 2, "williams-alligator": 3, "envelope": 2, "ma-cross": 2, "ma-ribbon": 4, "zigzag": 2, "vwap": 0, "hull-suite": 1, "ssl-channel": 1, "alpha-trend": 2, "half-trend": 2, "ut-bot": 2, "chandelier-exit": 2, "rsi": 1, "macd": 3, "stoch": 3, "stoch-rsi": 4, "adx": 2, "atr": 1, "cci": 1, "mfi": 1, "obv": 0, "momentum": 1, "roc": 1, "williams-r": 1, "awesome-oscillator": 0, "dmi": 2, "aroon": 1, "vortex": 1, "tsi": 3, "squeeze-momentum": 4, "wavetrend": 2, "qqe-mod": 3, "macd-4c": 3, "rvol": 1, "chaikin-mf": 1, "bb-percent-b": 2, "connors-rsi": 3, "relative-volume-at-time": 1 };
 const PALET = ["#d1d4dc","#f23645","#ff9800","#ffeb3b","#089981","#00bcd4","#2962ff","#7e57c2","#e91e63","#787b86"];
-export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, terang, pine = [], onPineMata, onPineGir, onPineHapus, inputs = true, values = true }) {
+export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, terang, pine = [], onPineMata, onPineGir, onPineHapus, favorit = [], onBintang, inputs = true, values = true }) {
   const [siap, setSiap] = useState(false);
   useEffect(() => { setSiap(true); }, []);
   useEffect(() => {
@@ -101,7 +102,7 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
   function bukaTentang(id) {
     tentangRef.current = id;
     setTentang(id);
-    setTentangIsi({ desc: "", penulis: "", versi: "" });
+    setTentangIsi({ penulis: "", versi: "" }); // desc & kode undefined = memuat
     (async () => {
       let desc = "";
       try {
@@ -110,12 +111,10 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
       } catch (e) {}
       if (tentangRef.current !== id) return;
       setTentangIsi((prev) => ({ ...prev, desc }));
-      try {
-        const kode = await ambilKode(id);
-        if (!kode || tentangRef.current !== id) return;
-        const mt = metaKode(kode);
-        setTentangIsi((prev) => ({ ...prev, penulis: mt.penulis, versi: mt.versi }));
-      } catch (e) {}
+      let kode = "";
+      try { kode = (await ambilKode(id)) || ""; } catch (e) {}
+      if (tentangRef.current !== id) return;
+      setTentangIsi((prev) => ({ ...prev, ...(kode ? metaKode(kode) : {}), kode }));
     })();
   }
   async function salinKode(id) {
@@ -189,9 +188,12 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
                 )}
                 {menu === id && (
                   <div onClick={(e) => e.stopPropagation()} style={{ ...kotak, position:"absolute", top:"100%", right:0, width:"auto", zIndex:1, whiteSpace:"nowrap", padding:4, display:"flex", flexDirection:"column", gap:2 }}>
+                    <button style={tulisMenu} onClick={() => { setMenu(""); onBintang(id); }}>{favorit.includes(id) ? "Hapus dari favorit" : "Tambah ke favorit"}</button>
                     <button style={tulisMenu} onClick={() => { setMenu(""); bukaTentang(id); }}>Tentang script ini</button>
                     <button style={tulisMenu} onClick={() => { setMenu(""); salinKode(id); }}>Salin kode</button>
+                    <button style={tulisMenu} onClick={() => { setMenu(""); toggleHide(id); }}>{tersembunyi ? "Tampilkan" : "Sembunyikan"}</button>
                     <button style={tulisMenu} onClick={() => { setMenu(""); resetSemua(id); }}>Reset ke default</button>
+                    <button style={tulisMenu} onClick={() => { setMenu(""); hapus(id); }}>Hapus</button>
                   </div>
                 )}
               </div>
@@ -254,20 +256,8 @@ export default function SetelanTV({ aktif, posisi, onUbah, onHapus, onSembunyi, 
           </div>
         </div>, document.body
       )}
-      {tentang && createPortal(
-        <div style={{ position:"fixed", inset:0, zIndex:1100, background:"rgba(0,0,0,.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={tutupTentang}>
-          <div onClick={(e) => e.stopPropagation()} style={{ width:"100%", maxWidth:460, maxHeight:"80dvh", overflowY:"auto", background:"#1e222d", color:"#d1d4dc", border:"1px solid #363c4e", borderRadius:10, padding:"14px 16px", boxSizing:"border-box", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif", fontSize:13, lineHeight:1.55 }}>
-            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:10, marginBottom:8 }}>
-              <b style={{ fontSize:15 }}>{namaIndikator(tentang)}</b>
-              <button aria-label="Tutup" style={{ ...ikon, color:"#d1d4dc", flexShrink:0 }} onClick={tutupTentang}><Silang /></button>
-            </div>
-            <div style={{ opacity:.92 }}>{tentangIsi.desc || "Tidak ada deskripsi"}</div>
-            {tentangIsi.penulis && <div style={{ opacity:.65, marginTop:10, fontSize:12 }}>Penulis: {tentangIsi.penulis}</div>}
-            {tentangIsi.versi && <div style={{ opacity:.65, marginTop:4, fontSize:12 }}>Versi: {tentangIsi.versi}</div>}
-          </div>
-        </div>, document.body
-      )}
-      {toast && <div role="status" style={{ position:"fixed", top:18, left:"50%", transform:"translateX(-50%)", zIndex:1300, background:"#1e222d", color:"#d1d4dc", border:"1px solid #2962ff", borderRadius:6, padding:"7px 12px", fontSize:12, pointerEvents:"none", whiteSpace:"nowrap", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif" }}>{toast}</div>}
+      {tentang && <TentangScript key={tentang} judul={namaIndikator(tentang)} isi={tentangIsi} terang={terang} favorit={favorit.includes(tentang)} onFav={() => onBintang(tentang)} onSalin={() => salinKode(tentang)} onTutup={tutupTentang} />}
+      {toast && createPortal(<div role="status" style={{ position:"fixed", top:18, left:"50%", transform:"translateX(-50%)", zIndex:1300, background:"#1e222d", color:"#d1d4dc", border:"1px solid #2962ff", borderRadius:6, padding:"7px 12px", fontSize:12, pointerEvents:"none", whiteSpace:"nowrap", fontFamily:"-apple-system, BlinkMacSystemFont, Roboto, Ubuntu, sans-serif" }}>{toast}</div>, document.body)}
     </span>
   );
 }
