@@ -13,7 +13,7 @@ export default function Berita({ticker}){
    .catch(()=>{if(hidup)setItems([]);});
   return()=>{hidup=false;};},[ticker]);
  return <section className="panel berita">
-  <div className="phead"><h2>BERITA · {ticker}</h2>
+  <div className="phead"><h2>Berita · {ticker}</h2>
    <span className="live">7 hari terakhir</span></div>
   {items===null&&<><p className="aturan">Memuat berita...</p><SkeletonList baris={3} tinggi={44}/></>}
   {items&&items.length===0&&

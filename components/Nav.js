@@ -4,6 +4,7 @@ import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useState} from "react";
 import {STOCKS} from "@/lib/data";
 import {Icon} from "@/components/ui";
+import ThemeToggle from "@/components/ThemeToggle";
 const MENU=[["/","Dashboard","dashboard"],["/radar","Radar","radar"],["/charttv","Chart","chart"],["/watchlist","Watchlist","star"]];
 export function Topbar(){
  const router=useRouter();
@@ -14,7 +15,7 @@ export function Topbar(){
   <div className="topbar">
     <button className="burger" aria-label="Buka menu" onClick={()=>window.dispatchEvent(new Event("sw-menu"))}>
       <Icon name="menu" size={20}/></button>
-    <div className="mlogo">STOCK<span>WHISPER</span></div>
+    <div className="mlogo">Stock<span>Whisper</span></div>
     <div className="topsearch">
       <Icon name="search" size={16}/>
       <input placeholder="Cari kode atau nama saham (cth. BBCA)" value={q}
@@ -25,6 +26,7 @@ export function Topbar(){
           <span className={s.chg>=0?"up":"down"}>{s.chg>0?"+":""}{s.chg.toFixed(2)}%</span>
         </button>)}</div>}
     </div>
+    <ThemeToggle/>
   </div>
  </>;
 }
@@ -88,7 +90,7 @@ export default function Nav(){
       <div className="sidebody">
        <div className="sidehead">
         <div className="logodot" aria-hidden="true">S</div>
-        <div className="logo">STOCK<span>WHISPER</span></div>
+        <div className="logo">Stock<span>Whisper</span></div>
         <button type="button" className="sidebtn collapsebtn" aria-label={hp?"Tutup menu":"Menciutkan sidebar"} title={hp?"Tutup menu":"Menciutkan sidebar"} onClick={lipat}><Icon name={hp?"close":"panel"} size={16}/></button>
        </div>
        <nav className="menunav">

@@ -13,7 +13,7 @@ export default function AiDetail({ticker,a}){
   setLoading(false);};
  const rad=(180-a.skor*1.8)*Math.PI/180;
  return <section className="panel aidetail">
-  <div className="phead"><h2>AI STOCKWHISPER · {ticker}</h2>
+  <div className="phead"><h2>AI StockWhisper · {ticker}</h2>
    <button className="btnind" onClick={analisaBaru} disabled={loading}>
     {loading?"Menganalisa...":"Analisis"}</button></div>
   <p className="aturan">{a.fakta.length} indikator aktif · angka dihitung kode, AI menulis narasi</p>
@@ -44,10 +44,10 @@ export default function AiDetail({ticker,a}){
     <b>{rp(a.tp2)}</b><span>+{a.tp2Pct}% · ATR {a.atr}</span></div>
   </div>
   {narasi&&<div className="ainarasi">
-   <h3>ALASAN BELI / JUAL</h3><p>{narasi.alasan}</p>
-   <h3>AREA BELI & TARGET / SL</h3><p>{narasi.area}</p>
-   <h3>PROSPEK & ALASANNYA</h3><p>{narasi.prospek}</p>
-   <h3>CATATAN RISIKO</h3><p>{narasi.risiko}</p>
+   <h3>Alasan beli / jual</h3><p>{narasi.alasan}</p>
+   <h3>Area beli & target / SL</h3><p>{narasi.area}</p>
+   <h3>Prospek & alasannya</h3><p>{narasi.prospek}</p>
+   <h3>Catatan risiko</h3><p>{narasi.risiko}</p>
    <small>{narasi.contoh?"Narasi contoh, Gemini belum menjawab.":"Narasi Gemini dari fakta di bawah."}</small>
   </div>}
   <h3 className="rincian">Rincian Fakta Indikator ({a.fakta.length})</h3>

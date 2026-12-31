@@ -33,7 +33,7 @@ export default function ChartCustom({ticker,onAnalisa}){
   let mn=Math.min(...view.map(x=>x.l)),mx=Math.max(...view.map(x=>x.h));
   const pad=(mx-mn)*0.08;mn-=pad;mx+=pad;
   const Y=v=>36+(mx-v)/(mx-mn)*(430*2-70);
-  ctx.clearRect(0,0,W,H);ctx.font="21px monospace";
+  ctx.clearRect(0,0,W,H);ctx.font="22px "+getComputedStyle(document.body).fontFamily;
   const garis=(arr,col,w=2.4)=>{ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=w;
    let mulai=false;arr.slice(off).forEach((v,i)=>{if(v==null)return;
     mulai?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));mulai=true;});ctx.stroke();};
@@ -45,7 +45,7 @@ export default function ChartCustom({ticker,onAnalisa}){
    ctx.beginPath();ctx.moveTo(X(i),Y(x.h));ctx.lineTo(X(i),Y(x.l));ctx.stroke();
    ctx.fillRect(i*bw+1.5,Y(Math.max(x.o,x.c)),Math.max(2,bw-3),
     Math.max(3,Math.abs(Y(x.o)-Y(x.c))));});
-  if(aktif.includes("ema"))[[9,"#fff"],[20,"#22e6a1"],[50,"#ffd60a"]]
+  if(aktif.includes("ema"))[[9,"#94a3b8"],[20,"#22e6a1"],[50,"#ffd60a"]]
    .forEach(([n,col])=>garis(ema(c,n),col));
   if(aktif.includes("vwap"))garis(vwapRoll(cd,20),"#4dc3ff",2.6);
   if(aktif.includes("bollinger")){const b=bollinger(c,set.bb);
@@ -55,7 +55,7 @@ export default function ChartCustom({ticker,onAnalisa}){
     ctx.strokeStyle=L.p===.618?"#ffd60a":"rgba(255,214,10,.45)";ctx.lineWidth=1.8;
     ctx.beginPath();ctx.moveTo(0,Y(L.harga));ctx.lineTo(W-140,Y(L.harga));ctx.stroke();
     ctx.fillStyle="#ffd60a";ctx.fillText(L.nama+" "+rp(L.harga),10,Y(L.harga)-6);});}
-  ctx.fillStyle="#c7d2e4";
+  ctx.fillStyle="#64748b";
   ctx.fillText(DAFTAR.filter(d=>aktif.includes(d.id)&&d.jenis==="Overlay")
    .map(d=>d.nama).join("  ·  "),12,28);
   let top=430*2;
@@ -89,7 +89,7 @@ export default function ChartCustom({ticker,onAnalisa}){
    <button className="btnind" onClick={()=>setBuka(!buka)}>+ Indikator {aktif.length}/10</button>
   </div>
   {buka&&<div className="picker">
-   <div className="phead"><h2>PILIH INDIKATOR {aktif.length}/10</h2>
+   <div className="phead"><h2>Pilih indikator {aktif.length}/10</h2>
     <button onClick={()=>setAktif([])}>Bersihkan</button></div>
    <input placeholder="Cari indikator..." value={cari}
     onChange={e=>setCari(e.target.value)}/>

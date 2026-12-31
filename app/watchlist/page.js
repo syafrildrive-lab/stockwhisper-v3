@@ -17,7 +17,7 @@ export default function Watchlist(){
      <Badges list={s.badge}/></div>)}
    {!list.length&&<p className="kosong">Kosong. Tambah dari daftar di bawah.</p>}
   </div>
-  <h3 className="grup">TAMBAH SAHAM</h3>
+  <h3 className="grup">Tambah saham</h3>
   <div className="chips">{STOCKS.map(s=><button key={s.ticker}
     className={list.includes(s.ticker)?"on":""} onClick={()=>toggle(s.ticker)}>
     {list.includes(s.ticker)?"★ ":""}{s.ticker}</button>)}</div>

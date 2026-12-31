@@ -91,7 +91,7 @@ export default function Dashboard(){
       <div className="ohlc"><span>Prev close <b>{fmt2(prev.c)}</b></span><span>Open <b>{fmt2(last.o)}</b></span>
       <span>High <b>{fmt2(last.h)}</b></span><span>Low <b>{fmt2(last.l)}</b></span></div>
       </>:<><p className="aturan">Mengambil data IHSG…</p><SkeletonList baris={1} tinggi={220}/></>}</div>
-    <div className="panel"><div className="phead"><h2>NAIK TERBESAR</h2></div>
+    <div className="panel"><div className="phead"><h2>Naik Terbesar</h2></div>
       {naik.length?naik.map((s,i)=><div className="row barlist" key={s.ticker}>
         <i className={"bar "+cls(s.chg)} style={{width:Math.abs(s.chg)/maxNaik*100+"%"}} aria-hidden="true"/>
         <span className="rank">{i+1}</span>
@@ -100,7 +100,7 @@ export default function Dashboard(){
       </div>):muat?<SkeletonList baris={6}/>:<p className="kosong">{status}</p>}
     </div>
   </section>
-  <section className="panel"><div className="phead"><h2>TOP CONFLUENCE</h2>
+  <section className="panel"><div className="phead"><h2>Top Confluence</h2>
     <span>kena banyak screener sekaligus</span></div>
     <div className="confgrid">{conf.length?conf.map(s=><div className="conf" key={s.ticker}>
       <div className="confhead"><b>{s.ticker}</b><span className={cls(s.chg)}>{pct(s.chg)}</span></div>

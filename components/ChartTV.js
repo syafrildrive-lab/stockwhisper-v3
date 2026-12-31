@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { gantiTema } from "./ThemeToggle";
 import DrawingTV, { pasangGambar } from "./DrawingTV";
 import SetelanTV, { namaIndikator } from "./SetelanTV";
 // Bar Replay: diadaptasi dari Tradingwise (MIT), lihat ReplayTV.js
@@ -520,9 +521,8 @@ export default function ChartTV({ ticker, onTicker }) {
   const chartRef = useRef(null);
   const [gambarG, setGambarG] = useState(null);
   const [sheetGambar, setSheetGambar] = useState(false);
-  useEffect(() => { const t = localStorage.getItem("swTemaTV") === "terang"; terangRef.current = t; setTerang(t); }, []);
-  useEffect(() => { terangRef.current = terang; try { localStorage.setItem("swTemaTV", terang ? "terang" : "gelap"); } catch (e) {} }, [terang]);
-  useLayoutEffect(() => { const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#131722" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
+  useEffect(() => { const baca = () => { const t = document.documentElement.dataset.theme === "light"; terangRef.current = t; setTerang(t); }; baca(); window.addEventListener("sw-tema", baca); return () => window.removeEventListener("sw-tema", baca); }, []);
+  useLayoutEffect(() => { const c = chartRef.current; if (c) c.applyOptions({ layout: { background: { color: terang ? "#ffffff" : "#131722" }, textColor: terang ? "#475569" : "#d1d4dc" }, grid: { vertLines: { color: terang ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terang ? "#e0e3eb" : "#1e222d" } } }); }, [terang]);
   const [cari, setCari] = useState("");
   const [grupInd, setGrupInd] = useState("Favorit");
   const [indFav, setIndFav] = useState(() => { try { const f = JSON.parse(localStorage.getItem("swIndikatorFavoritTV")); if (Array.isArray(f)) return f; } catch (e) {} return []; });
@@ -596,7 +596,7 @@ export default function ChartTV({ ticker, onTicker }) {
         if (mati) return;
         chart = LW.createChart(el, {
           width: el.clientWidth, height: tinggi(), rightPriceScale: { minimumWidth: 44 },
-        layout: { background: { color: terangRef.current ? "#ffffff" : "#131722" }, textColor: terangRef.current ? "#131722" : "#d1d4dc", fontSize: 11 },
+        layout: { background: { color: terangRef.current ? "#ffffff" : "#131722" }, textColor: terangRef.current ? "#475569" : "#d1d4dc", fontSize: 12, fontFamily: getComputedStyle(document.body).fontFamily },
         grid: { vertLines: { color: terangRef.current ? "#e0e3eb" : "#1e222d" }, horzLines: { color: terangRef.current ? "#e0e3eb" : "#1e222d" } },
           timeScale: { timeVisible: false }, handleScale: { axisPressedMouseMove: { price: true, time: true }, pinch: true }, handleScroll: { vertTouchDrag: true, horzTouchDrag: true, pressedMouseMove: true },
         });
@@ -878,7 +878,7 @@ export default function ChartTV({ ticker, onTicker }) {
         <button aria-label="Gambar" onClick={() => setSheetGambar(true)} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", flexShrink: 0 }}><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" style={{ display: "block" }}><path d="M3 17l1-4L14 3l3 3L7 16zM12 5l3 3" /></svg></button>
         <ChartSettingsButton onClick={atur.open} style={{ background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 8px", cursor: "pointer", display: "flex", alignItems: "center", flexShrink: 0 }} />
         <span style={{ width: 1, alignSelf: "stretch", margin: "4px 4px", background: terang ? "#e0e3eb" : "#2a2e39", flexShrink: 0 }} />
-        <button aria-label="Mode gelap terang" onClick={() => setTerang(!terang)} style={{ flexShrink: 0, background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
+        <button aria-label="Mode gelap terang" onClick={gantiTema} style={{ flexShrink: 0, background: "transparent", color: terang ? "#131722" : "#d1d4dc", border: 0, borderRadius: 6, padding: "6px 10px", fontSize: 15, cursor: "pointer" }}>{terang ? "\u263e" : "\u2600"}</button>
       </div>
       {(menuTf || menuTipe) && <div onClick={() => { setMenuTf(false); setMenuTipe(false); }} style={{ position: "fixed", inset: 0, zIndex: 59 }} />}
         {menuTf && (
