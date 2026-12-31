@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useLayoutEffect,useState,useRef} from "react";
 import {SCREENERS,STOCKS} from "@/lib/data";
-import {Badges,Icon,Skeleton,SkBaris,Spike,kelasSkor} from "@/components/ui";
+import {Badges,Icon,Skeleton,SkBaris,Spike,kelasSkor,useNamaEmiten} from "@/components/ui";
 import TabPill from "@/components/TabPill";
 const WARNA={spike:"#ff9f1a",breakout:"#19d3ff",ara:"#ff4d8d",naik:"#22e6a1",earlyakum:"#b388ff",akum3:"#7c4dff",tidur:"#ffd60a",uang:"#00e5ff",trend:"#69f0ae",pullback:"#40c4ff",earlytrend:"#ea80fc",reversal:"#ff8a65",turun:"#ff4d6d",multibagger:"#ccff00"};
 const GRUP=["Semua","Momentum","Akumulasi","Trend","Waspada"];
@@ -30,6 +30,7 @@ function sinyalRingkas(t){
 }
 export default function Radar(){
   const [grup,setGrup]=useState("Semua"),[q,setQ]=useState(""),[sel,setSel]=useState(null),[ai,setAi]=useState(null);
+  const namaEmiten=useNamaEmiten();
   const [live,setLive]=useState(null),[status,setStatus]=useState("Scan screener...");
   useEffect(()=>{if(live&&live.length)window.dispatchEvent(new CustomEvent("sw-live",{detail:live}));},[live]);
   const mulai=useRef(false);
@@ -108,10 +109,11 @@ export default function Radar(){
         {rows.length?rows.map((s,i)=>{
           // info VS sudah jadi badge; sisakan sinyal lain
           const t=sc.id==="spike"?"":sinyalRingkas(sc.label(s)),sinyal=/^(VS|vol)\b/.test(t)?"":t;
-          return <div key={s.ticker} onClick={()=>setSel(s)} className="baris">
+          const nama=s.nama&&s.nama!==s.ticker?s.nama:namaEmiten[s.ticker]||"";
+          return <div key={s.ticker} onClick={()=>setSel({...s,nama})} className="baris">
           <span className="rank">{i+1}</span>
           <div className="b-atas"><b>{s.ticker}</b><Spike vs={s.vs}/></div>
-          <div className="b-bawah">{s.nama!==s.ticker&&<span className="b-nama">{s.nama}</span>}</div>
+          <div className="b-bawah"><span className="b-nama">{nama}</span></div>
           <div className="b-skor"><span className={kelasSkor(s.skor)}>Skor {s.skor}</span>{sinyal&&<span className="b-sinyal">{sinyal}</span>}</div>
           <div className="b-kanan"><b className="b-harga">Rp{s.price.toLocaleString("id-ID")}</b>
           <span className={"b-persen "+(s.chg>=0?"up":"down")}>{s.chg>0?"+":""}{s.chg.toFixed(2).replace(".",",")}%</span></div>

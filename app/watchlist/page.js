@@ -1,9 +1,10 @@
 "use client";
 import {useEffect,useState} from "react";
 import {STOCKS} from "@/lib/data";
-import {Row,Badges,SkRow} from "@/components/ui";
+import {Row,Badges,SkRow,useNamaEmiten} from "@/components/ui";
 export default function Watchlist(){
  const [list,setList]=useState(["BBCA","ANTM","BRMS"]);
+ const namaEmiten=useNamaEmiten();
  const [data,setData]=useState(null); // hasil scan asli; null = belum dibaca
  useEffect(()=>{let d=[];try{d=JSON.parse(localStorage.getItem("radar-live-v6"))?.data||[];}catch(e){}
    setData(d);},[]);
@@ -17,7 +18,7 @@ export default function Watchlist(){
    {list.map(t=>{const x=data?.find(d=>d.ticker===t),ada=x&&Number.isFinite(x.price)&&Number.isFinite(x.chg);
      return <div className="watchitem" key={t}>
      <div className="watchrow"><button className="star on" aria-label={"Hapus "+t+" dari watchlist"} onClick={()=>toggle(t)}>★</button>
-     <div className="watchisi">{!data?<SkRow/>:ada?<Row s={x}/>
+     <div className="watchisi">{!data?<SkRow/>:ada?<Row s={{...x,nama:x.nama&&x.nama!==t?x.nama:namaEmiten[t]||""}}/>
        :<div className="row"><div className="tk"><b>{t}</b><small>Belum ada data scan. Buka Radar untuk memuat.</small></div></div>}</div></div>
      {ada&&<Badges list={x.badge}/>}</div>;})}
    {!list.length&&<p className="kosong">Kosong. Tambah dari daftar di bawah.</p>}

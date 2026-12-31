@@ -54,6 +54,23 @@ export function Spike({vs}){
   <svg viewBox="0 0 10 10" width="9" height="9" fill="currentColor" aria-hidden="true"><path d="M6 0L1 6h3l-1 4 6-6H6z"/></svg>{Number(vs).toFixed(1)}x</span>;}
 export const kelasSkor=n=>n>=70?"skor-t":n>=45?"skor-s":"skor-r";
 
+// Nama emiten untuk tampilan saja, dari daftar emiten yang sama dengan daftar kode screener
+const URL_NAMA="https://raw.githubusercontent.com/wildangunawan/Dataset-Saham-IDX/master/List%20Emiten/all.csv";
+export function useNamaEmiten(){
+ const [peta,setPeta]=useState({});
+ useEffect(()=>{
+  try{const c=JSON.parse(localStorage.getItem("sw-nama"));if(c){setPeta(c);return;}}catch(e){}
+  fetch(URL_NAMA).then(r=>r.ok?r.text():"").then(t=>{
+   const baris=t.trim().split(/\r?\n/).map(l=>(l.match(/("[^"]*"|[^,]*)(,|$)/g)||[]).map(x=>x.replace(/,$/,"").replace(/^"|"$/g,"").trim()));
+   const i=(baris[0]||[]).findIndex(h=>/^(name|nama)$/i.test(h));
+   if(i<0)return;
+   const m=Object.fromEntries(baris.slice(1).filter(b=>b[i]).map(b=>[b[0].toUpperCase().replace(/\.JK$/,""),b[i]]));
+   setPeta(m);try{localStorage.setItem("sw-nama",JSON.stringify(m));}catch(e){}
+  }).catch(()=>{});
+ },[]);
+ return peta;
+}
+
 export function Badges({list}){return <span className="badges">{list.map(id=>
  <em key={id}>{byId(id)?.nama||id}</em>)}</span>;}
 export function Row({s}){return <div className="row">

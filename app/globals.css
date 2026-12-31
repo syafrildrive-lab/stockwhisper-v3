@@ -574,3 +574,22 @@ button,input,select,textarea{font-family:inherit}
 .tk .spike{margin-left:6px}
 .spike.lemah{border-color:var(--muted-foreground);background:transparent;color:var(--muted-foreground)}
 .skor-t{color:var(--up)}.skor-s{color:var(--warn)}.skor-r{color:var(--down)}
+
+/* baris nama tetap ada walau kosong */
+.b-bawah,.tk small{min-height:15px}
+
+/* ===== tab Radar aktif: surge electric ===== */
+@property --sudut{syntax:"<angle>";inherits:false;initial-value:0deg}
+.filterbar .chips.tabs button.on{background:transparent;color:#fff;text-shadow:0 0 6px rgba(34,211,238,.8);animation:neon 4s linear infinite}
+.filterbar .tabpill{background:rgba(8,14,38,.82);box-shadow:0 0 0 1px rgba(56,189,248,.25),0 0 9px rgba(59,130,246,.65),inset 0 0 8px rgba(99,102,241,.35)}
+.filterbar .tabpill::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--sudut),#22d3ee,#3b82f6,#a855f7,#3b82f6,#22d3ee);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:putar 5s linear infinite}
+.tabpill .arus{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arus rect{width:calc(100% - 4px);height:calc(100% - 4px);fill:none;stroke:#a5f3fc;stroke-width:1;stroke-dasharray:9 41;animation:alir 3s linear infinite}
+:root[data-theme="light"] .filterbar .tabpill{background:rgba(15,23,60,.92);box-shadow:0 0 4px rgba(59,130,246,.4)}
+:root[data-theme="light"] .filterbar .chips.tabs button.on{text-shadow:0 0 3px rgba(34,211,238,.5)}
+.chips.tabs.diam *,.chips.tabs.diam .tabpill::before{animation-play-state:paused!important}
+@keyframes putar{to{--sudut:360deg}}
+@keyframes alir{to{stroke-dashoffset:-100}}
+@keyframes neon{0%,44%,48%,100%{opacity:1}46%{opacity:.86}}
+@media(prefers-reduced-motion:reduce){.filterbar .chips.tabs button.on,.filterbar .tabpill::before{animation:none}.tabpill .arus{display:none}}
