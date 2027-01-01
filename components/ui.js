@@ -12,6 +12,7 @@ const PATH={
  search:<><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></>,
  panel:<><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></>,
  close:<path d="M6 6l12 12M18 6L6 18"/>,
+ chat:<path d="M4 5h16v11H10l-5 4v-4H4z"/>,
 };
 export function Icon({name,size=18}){
  return <svg className="ikon" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"

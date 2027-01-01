@@ -6,7 +6,7 @@ import {STOCKS} from "@/lib/data";
 import {Icon} from "@/components/ui";
 import CariSaham from "@/components/CariSaham";
 import ThemeToggle from "@/components/ThemeToggle";
-const MENU=[["/","Dashboard","dashboard"],["/radar","Radar","radar"],["/charttv","Chart","chart"],["/watchlist","Watchlist","star"]];
+const MENU=[["/","Dashboard","dashboard"],["/radar","Radar","radar"],["/charttv","Chart","chart"],["/watchlist","Watchlist","star"],["/ai","AI Chat","chat"]];
 export function Topbar(){
  const router=useRouter();
  const [q,setQ]=useState("");
