@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 
 const KUNCI="sw-ai-posisi", DIAM=3000;
-const BAWAH_MIN=80, ATAS=72, UKURAN=48; // jarak dari menu bawah dan header
+const BAWAH_MIN=112, ATAS=72, UKURAN=48; // jarak dari menu bawah dan header
 
 export default function FloatingMenu(){
  const path=usePathname()||"";
